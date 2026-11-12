@@ -4,6 +4,32 @@ import { loomWindowStart, loomY, loomTodayRows, loomOmen } from './loom-render.m
 import { loomReminderRows, thread, loomCourseRows, loomThread, itemThread, loomItemRows, loomObjectRows, blockedPage } from './loom-pages.mjs';
 import { atlasToday, rippleToday, stageToday, atlasFields, rippleCourses, rippleGroups, atlasMarks, stageLead, stagePitRatio, stageWeekAct } from './loom-layouts.mjs';
 import { normalizeItem } from './planning.mjs';
+import { loomItemBrowser } from './loom-pages.mjs';
+import { loomCalendarRows } from './loom-pages.mjs';
+
+test('经纬日历跨范围安排落在可见起始日，保留真实区间及课次调整身份',()=>{
+  const model={entries:[{id:'span',itemId:'item',kind:'plan',type:'schedule',title:'跨日',start:'2026-11-10',end:'2026-11-15',allDay:true},
+    ...['cancelled','moved','normal'].map((status,i)=>({id:status,title:'课程',start:'2026-11-12',end:'2026-11-12',course:{courseId:status,originalDate:'2026-11-09',status,isMovedIn:i===2},containerId:'table'}))]};
+  const before=JSON.stringify(model),groups=loomCalendarRows(model,'2026-11-12',{start:'2026-11-12',end:'2026-11-12'});
+  assert.equal(groups.length,1);assert.match(groups[0].title,/今天/);
+  const span=groups[0].items.find(r=>r.id==='span');assert.match(span.lines.join(' '),/持续中 · 2026-11-10 — 2026-11-15/);
+  assert.deepEqual(new Set(groups[0].items.filter(r=>r.course).map(r=>r.margin[0])),new Set(['停课','调出','调入']));
+  assert.equal(groups[0].items.find(r=>r.id==='moved').course.date,'2026-11-09');assert.equal(JSON.stringify(model),before);
+});
+
+test('紧凑事项保留跨集合身份、同名归属分组与完成恢复，不泄露正文', () => {
+  const records = [
+    {...normalizeItem({id:'same',title:'<作业>',note:'不应展示的正文',anchor:{type:'floating'}},'task'),ownerId:'a',ownerTitle:'同名归属'},
+    {...normalizeItem({id:'same',title:'计划',done:true,anchor:{type:'floating'}},'plan'),ownerId:'b',ownerTitle:'同名归属'},
+    normalizeItem({id:'none',title:'独立事项',anchor:{type:'floating'}},'task')
+  ];
+  const before=JSON.stringify(records), closed=loomItemBrowser(records,'2026-11-12',{grouping:'owner'});
+  assert.match(closed,/&lt;作业&gt;/);assert.match(closed,/无归属/);
+  assert.doesNotMatch(closed,/不应展示的正文|data-loom-open-collection="plan"/);
+  const open=loomItemBrowser(records,'2026-11-12',{grouping:'owner',completed:true});
+  assert.match(open,/data-loom-open-collection="task"/);assert.match(open,/data-loom-open-collection="plan"/);
+  assert.match(open,/aria-label="恢复计划"/);assert.equal(JSON.stringify(records),before);
+});
 
 test('经纬时窗沿用小样的五点边界与真实时间换算', () => {
   assert.equal(loomWindowStart(300), 0);

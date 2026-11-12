@@ -19,6 +19,11 @@ export function createCalendarUI({ panel, calendar, items, enabled, bindings, fe
     <div class="desktop-calendar-filters" aria-label="显示内容">${[['courses','课程'],['items','事项'],['phases','阶段'],['completed','已完成']].map(([key,title])=>`<label><input type="checkbox" data-cal-filter="${key}" />${title}</label>`).join('')}<span><i class="cal-legend-plan"></i>时段 / 区间 <i class="cal-legend-deadline"></i>截止时间点</span></div>
     <div id="desktop-calendar-grid"></div><p class="desktop-calendar-footnote">跨日色条表示持续区间；有时间的事项直接标明时间，周 / 日视图按时刻定位。截止是时间点，不代表占用时段。</p></section>
     <aside class="desktop-calendar-aside" aria-label="所选日期与事项"><section class="panel"><h2 id="desktop-calendar-day-heading"></h2><div id="desktop-calendar-agenda"></div></section><section class="panel" id="desktop-calendar-detail"></section><section class="panel"><div class="panel-head"><h2>未安排日期</h2><span id="desktop-calendar-floating-count"></span></div><div id="desktop-calendar-floating"></div></section></aside></div>`;
+  const oldFloating = panel.querySelector('#desktop-calendar-floating-count').closest('section');
+  const undated = document.createElement('details'); undated.className = 'desktop-calendar-undated';
+  undated.innerHTML = '<summary>未定日期 <span id="desktop-calendar-floating-count"></span> 项 · 展开 / 收起</summary><p>按当前对象及显示筛选统计，不占用日期安排。</p>';
+  undated.append(panel.querySelector('#desktop-calendar-floating')); oldFloating.remove();
+  panel.querySelector('.intro').after(undated);
   const grid = panel.querySelector('#desktop-calendar-grid'), agenda = panel.querySelector('#desktop-calendar-agenda'), detail = panel.querySelector('#desktop-calendar-detail');
   const scopeLine = document.createElement('p'); scopeLine.className = 'desktop-section-copy'; scopeLine.hidden = true;
   panel.querySelector('.intro').after(scopeLine);

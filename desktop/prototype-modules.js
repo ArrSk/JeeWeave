@@ -678,7 +678,7 @@ import { createSearchUI } from './search-ui.mjs';
     if (dateTitle) dateTitle.textContent = `今天 · 周${dayNames[weekday - 1]} · ${today}`;
     if (count) count.textContent = `${courseError?'课程暂不可用':`${courses.filter(c=>c.status==='normal').length} 次课`} · ${todayItems.length} 项今日事项`;
     todayOtherButton.hidden = !enabled('items'); todayOtherButton.disabled = !!model.errors.items;
-    todayOtherButton.textContent = `其他待处理事项 · ${model.otherItems.length}`;
+    todayOtherButton.textContent = `未定日期 · ${model.otherGroups.find(group=>group.id==='undated')?.items.length || 0} 项｜其他待处理 · ${model.otherItems.length} 项`;
     todayOtherPanel.querySelector('#desktop-today-other-list').innerHTML = model.otherGroups.filter(group=>group.items.length).map(group=>todayGroupHtml(group.id,group.title,group.items,model)).join('') || '<p class="empty">没有其他待处理事项。</p>';
     if (!list) return;
     const statusHtml = !enabled('courses') ? '' : `<article id="desktop-today-course-state" class="desktop-today-course-state"><strong>${courseError||(!semester?.startDate?'请设置开学日以计算今天的课次':state.ongoing.length?'上课中 · '+escapeHtml(state.ongoing.map(e=>e.title).join('、')):state.next?'下一节 · '+escapeHtml(state.next.title):courses.some(c=>c.status==='normal')?'今天的课程已结束':'今天没有课程')}</strong>${state.ongoing.length?state.ongoing.map(e=>`<small>${escapeHtml(courseTimes(semester,e).start)}–${escapeHtml(courseTimes(semester,e).end)} · ${escapeHtml(e.location||'地点未填')}</small>`).join(''):state.next?`<small>${escapeHtml(courseTimes(semester,state.next).start)}–${escapeHtml(courseTimes(semester,state.next).end)} · ${escapeHtml(state.next.location||'地点未填')}</small>`:''}</article>`;
@@ -695,6 +695,7 @@ import { createSearchUI } from './search-ui.mjs';
     if (event.target.dataset.todayGroup) todayGroups.set(event.target.dataset.todayGroup,event.target.open);
   },true);
   const openTodayOther = () => {
+    todayGroups.set('undated',true);
     if (!enabled('today')) throw Error('今天功能已关闭，请在插件管理中开启。');
     if (!enabled('items')) throw Error('事项功能已关闭，请在插件管理中开启。');
     renderToday();

@@ -109,7 +109,9 @@ module.exports=async({run,click,disk,shot,window})=>{
   await click('#desktop-course-open-object');assert.equal(await run('document.querySelector("#desktop-object-detail h2").textContent'),object.title);
   await click('[data-view="plugins"]');await click('#desktop-module-objects');
   assert.equal(await run('document.querySelector(".nav [data-view=objects]").hidden'),true);
-  await click('[data-view="plans"]');await click(`[data-task-edit="${item.id}"]`);
+  await click('[data-view="plans"]');
+  await run('(()=>{const b=document.querySelector("[data-item-completed]");if(b?.getAttribute("aria-expanded")==="false")b.click();return true})()');
+  await click(`[data-task-edit="${item.id}"]`);
   assert.equal(await run('document.querySelector("#desktop-plan-form [name=objectId]").closest("label").hidden'),true);
   await run('document.querySelector("#desktop-plan-form [name=note]").value="对象模块关闭时仍保留归属";document.querySelector("#desktop-plan-form").requestSubmit();true');
   assert.equal(disk().data.objectView.links.filter(l=>l.objectId===object.id).length,3);

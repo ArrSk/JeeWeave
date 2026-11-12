@@ -46,7 +46,7 @@ if (!process.versions.electron) {
     const disk = () => JSON.parse(fs.readFileSync(path.join(dir, 'data/workspace.json'), 'utf8'));
     const business = () => { const data = disk().data; delete data.preferences; delete data.extensions['jiwei-desktop-skeleton-v1']; return JSON.stringify(data); };
     const order = () => run('[...document.querySelector(".main").children].map(n=>n.id+":"+n.tagName+":"+n.className)');
-    const capture = async name => { if(process.env.JEEWEAVE_TEST_NO_CAPTURE==='1')return;await sleep(400); fs.writeFileSync(path.join(dir, name + '.png'), (await win.webContents.capturePage()).toPNG()); };
+    const capture = async name => { if(process.env.JEEWEAVE_TEST_NO_CAPTURE==='1'||process.env.JEEWEAVE_NEXT002_SHOTS==='1'&&!name.startsWith('items-next002'))return;await sleep(400); fs.writeFileSync(path.join(dir, name + '.png'), (await win.webContents.capturePage()).toPNG()); };
     const reload = async () => {
       win.reload();
       await sleep(200);
@@ -200,6 +200,27 @@ if (!process.versions.electron) {
     await run('const f=document.querySelector("#desktop-plan-form");f.elements.title.value="经纬真实事项";f.requestSubmit();true');
     const item=disk().data.tasks.find(t=>t.title==='经纬真实事项');assert.ok(item);
     await call('items.toggle',{collection:'task',id:item.id});assert.equal(disk().data.tasks.find(t=>t.id===item.id).done,true);
+    // NEXT-002: the browser writes only the original record and keeps its browsing state.
+    await go('plans');
+    assert.equal(await run(`!!document.querySelector('.loom-item-browser [data-loom-row-open="${item.id}"]')`),false,'completed records start folded');
+    await click('[data-loom-item-completed]');
+    assert.equal(await run(`!!document.querySelector('.loom-item-browser [data-loom-row-open="${item.id}"]')`),true);
+    await click('[data-loom-item-group="owner"]');
+    await capture('items-next002-owner-1440');
+    await click(`.loom-item-browser [data-loom-item-toggle="${item.id}"]`);
+    assert.equal(disk().data.tasks.find(t=>t.id===item.id).done,false,'restore original record');
+    await click(`.loom-item-browser [data-loom-row-open="${item.id}"]`);
+    await key('Escape');
+    assert.equal(await run('document.querySelector("[data-loom-item-group=owner]").getAttribute("aria-pressed")'),'true','cancel keeps grouping');
+    assert.equal(await run('document.querySelector("[data-loom-item-completed]").getAttribute("aria-expanded")'),'true');
+    await go('today');await go('plans');
+    assert.equal(await run('document.querySelector("[data-loom-item-group=owner]").getAttribute("aria-pressed")'),'true','navigation keeps grouping');
+    win.setSize(900,640);await capture('items-next002-owner-900');
+    await run('document.querySelector(".loom-completed-bar").scrollIntoView({block:"center"});true');
+    assert.equal(await run('(()=>{const n=document.querySelector(".loom-completed-bar");return getComputedStyle(n).whiteSpace==="nowrap"&&n.scrollWidth<=n.clientWidth+1})()'),true,'completed label, count and action fit one row');
+    await capture('items-next002-completed-900');
+    assert.equal(await run('document.documentElement.scrollWidth<=innerWidth+1'),true,'compact browser fits narrow window');
+    win.setSize(1440,960);await click('[data-loom-item-group="time"]');await click('[data-loom-item-completed]');
     const exported=await call('workspace.export');assert.ok(exported);
 
     // Repair brief: real same-time items, read-only count, geometry and original actions.
@@ -212,7 +233,9 @@ if (!process.versions.electron) {
     assert.equal(await run('getComputedStyle(document.querySelector(".loom-today h1")).outlineStyle'),'none');
     assert.equal(await run('!!document.querySelector(".loom-now-dot")&&document.querySelectorAll(".loom-slip-margin").length===document.querySelectorAll(".loom-paper").length'),true);
     for(const width of [1440,1100,900]){
-      win.setSize(width,960);await sleep(150);
+      win.setSize(width,960);
+      for(let attempt=0;attempt<30;attempt++){if(Math.abs(await run('innerWidth')-width)<=1)break;await sleep(100);}
+      assert.ok(Math.abs(await run('innerWidth')-width)<=1,'native resize must reach requested viewport (one CSS pixel DPI rounding) before media assertions');
       assert.equal(await run('getComputedStyle(document.documentElement).getPropertyValue("--warp-x").trim()'),width===900?'56px':'120px');
       assert.equal(await run('(()=>{const rows=[...document.querySelectorAll(".loom-paper")];return rows.every((r,i)=>!i||parseFloat(r.style.top)>=parseFloat(rows[i-1].style.top)+rows[i-1].offsetHeight+10.9)})()'),true);
       assert.equal(await run('document.documentElement.scrollWidth<=innerWidth+1'),true);
@@ -295,7 +318,7 @@ if (!process.versions.electron) {
     await call('items.save',{type:'event',title:'经纬计划事项',date:'2099-01-05',timed:false});
     const planRecord=disk().data.plans.find(item=>item.title==='经纬计划事项');assert.ok(planRecord,'plan saved into the plan collection');
     await go('plans');await sleep(150);
-    assert.equal(await run('!!document.querySelector(".loom-rows")'),true,'plans page renders rows instead of a read failure');
+    assert.equal(await run('!!document.querySelector(".loom-item-browser")'),true,'plans page renders compact rows instead of a read failure');
     assert.equal(await run('(()=>{const o=document.querySelector(\'.main>[data-page="plans"]\');return !!o&&!!o.querySelector(\'#desktop-plan-list\')&&!document.querySelector(\'.loom-content\').contains(o)})()'),true,'old plans section stays out of loom content');
     assert.equal(await run(`(()=>{const w=document.querySelector('.loom-content>[data-page="plans"]');return !!w&&w.classList.contains('loom-independent')&&!!w.querySelector('[data-loom-row-open="${planRecord.id}"]')})()`),true,'plan rows come from the independent host');
     assert.equal(await run(`document.querySelector('[data-loom-row-open="${planRecord.id}"]').dataset.loomOpenCollection`),'plan');
@@ -423,7 +446,30 @@ if (!process.versions.electron) {
     assert.equal(await run('(()=>{const o=document.querySelector(\'.main>[data-page="overview"]\');return !!o&&!document.querySelector(".loom-content").contains(o)})()'),true,'old overview section stays out of loom content');
     await win.setSize(1440,960);await sleep(150);await capture('jingwei-overview-1440');
     await go('calendar');await sleep(150);
+    assert.equal(await run('!!document.querySelector("[data-loom-undated] > summary")'),true,'undated calendar records have a top-level disclosure');
+    await run('document.querySelector("[data-loom-undated]").open=true;true');await sleep(80);
+    const floatingExpected=(await call('calendar.query',{start:day,end:day,days:[day]},(await call('calendar.preferences')).filters)).floating.length;
+    assert.equal(await run('Number(document.querySelector("[data-loom-undated] summary b").textContent)'),floatingExpected);
+    await capture('items-next002-undated-calendar');
     const monthHead=await run('document.querySelector(".loom-content>[data-page=calendar] .loom-omen").textContent');
+    await run('(()=>{const j=document.querySelector("[data-loom-cal-jump]");j.value="2099-01-03";j.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+    assert.match(await run('document.querySelector(".loom-content>[data-page=calendar] .loom-omen").textContent'),/2099/);
+    await run('(()=>{const j=document.querySelector("[data-loom-cal-jump]");j.value="";j.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+    assert.match(await run('document.querySelector(".loom-content>[data-page=calendar] [role=alert]").textContent'),/日期/);
+    await click('[data-loom-cal-today]');
+    await run('(()=>{const f=document.querySelector("[data-loom-cal-filter=tasks]");f.checked=false;f.dispatchEvent(new Event("change",{bubbles:true}));return true})()');
+    assert.equal((await call('calendar.preferences')).filters.tasks,false,'loom filter persists through the public calendar service');
+    const resetRename=fs.renameSync;
+    try {
+      fs.renameSync=(from,to)=>{if(path.resolve(to)===path.join(dir,'data/workspace.json'))throw Error('simulated filter save failure');return resetRename(from,to);};
+      await click('[data-loom-cal-reset]');
+      assert.equal((await call('calendar.preferences')).filters.tasks,false,'failed reset preserves original preference');
+      assert.equal(await run('!!document.querySelector(".loom-content>[data-page=calendar] [role=alert]")'),true,'failed reset has a visible explanation');
+    } finally { fs.renameSync=resetRename; }
+    await click('[data-loom-cal-reset]');
+    assert.equal((await call('calendar.preferences')).filters.tasks,true);
+    await run('document.querySelector(".loom-cal-filters").open=true;true');await capture('items-next002-calendar-filters');
+    await run('document.querySelector(".loom-cal-filters").open=false;true');
     assert.match(monthHead,/年/,'calendar names the month it is reading');
     assert.equal(await run('document.querySelectorAll(".loom-content>[data-page=calendar] [data-loom-cal-step]").length'),2);
     assert.equal(await run('document.querySelectorAll(".loom-content>[data-page=calendar] .loom-row").length>0'),true,'calendar lists the real month entries');
@@ -645,7 +691,7 @@ if (!process.versions.electron) {
     for(const [time,title] of [['14:00','给导师回信'],['15:30','组会 · 讨论方案'],['17:00','跑步与复盘']])await call('items.save',{type:'event',title,date:day,startTime:time,endTime:time==='14:00'?'14:15':time==='15:30'?'16:30':'17:40',timed:true,note:'来自真实服务的隔离示例，用于核对纸条版式。'});
     await go('today');win.setSize(1440,960);await sleep(150);await click('[data-loom-now]');assert.equal(await run('document.querySelector("#loom-surface").scrollTop>0&&document.querySelector(".main").scrollTop===0'),true);win.webContents.sendInputEvent({type:'mouseMove',x:4,y:80});await capture('jingwei-repaired-today-1440');
     // Reference is isolated and read-only; close it before cleanup.
-    if(process.env.JEEWEAVE_TEST_NO_CAPTURE!=='1') {
+    if(process.env.JEEWEAVE_TEST_NO_CAPTURE!=='1'&&process.env.JEEWEAVE_NEXT002_SHOTS!=='1') {
     const reference=new BrowserWindow({width:1440,height:960,show:false,webPreferences:{offscreen:true,backgroundThrottling:false,contextIsolation:true,sandbox:true,partition:'loom-design-reference'}});
     await reference.loadFile(path.resolve(__dirname,'../design-lab/jingwei.html'));await sleep(1400);
     fs.writeFileSync(path.join(dir,'jingwei-reference-1440.png'),(await reference.webContents.capturePage()).toPNG());reference.destroy();
@@ -717,6 +763,19 @@ if (!process.versions.electron) {
       if(assistantViaBand!==true) await paletteGo('assistant');
       assert.equal(await run('document.querySelector("#desktop-assistant-dialog").open'),true,name+' 可以打开全局助手');
       await click('#desktop-assistant-dialog [data-close]');
+      await run('document.querySelector("[data-loom-assistant]").focus();true');
+      assert.equal(await run('!!document.querySelector("[data-loom-assistant] svg[aria-hidden=true]")'),true);
+      await click('[data-loom-assistant]');
+      assert.equal(await run('document.querySelector("#desktop-assistant-dialog").open'),true,'shared heading opens the existing assistant');
+      await click('#desktop-assistant-dialog [data-close]');
+      assert.equal(await run('document.activeElement.hasAttribute("data-loom-assistant")'),true,'closing returns keyboard focus to the visible heading entry');
+      if(name==='jingwei') {
+        await click('#desktop-module-assistant');
+        assert.equal(await run('document.querySelector("[data-loom-assistant]").hidden'),true);
+        await click('#desktop-module-assistant');
+        assert.equal(await run('document.querySelector("[data-loom-assistant]").getClientRects().length>0'),true);
+        win.setSize(900,640);await capture('items-next002-assistant-heading-900');win.setSize(1440,960);
+      }
       if(name!=='jingwei') {
         await call('plugins.set','notes',false);
         assert.equal(await run(`[...document.querySelectorAll('.loom-chrome [data-loom-band]')].filter(n=>n.getClientRects().length).some(n=>!!n.querySelector('[data-loom-go="notes"]'))`),false,name+' 关掉笔记插件后条带里不再有它');
@@ -727,6 +786,7 @@ if (!process.versions.electron) {
       if(await bandGo('today')!==true) await paletteGo('today');await sleep(200);
       const signature = { jingwei:'.loom-warp', atlas:'.loom-atlas-route', ripple:'.loom-ripple-rows', stage:'.loom-stage-lead' }[name];
       assert.equal(await run(`!!document.querySelector('.loom-content>[data-page=today] ${signature}')`),true,name+' 的今天用自己的摆位');
+      assert.equal(await run('!!document.querySelector(".loom-undated-notice [data-loom-today-other]")'),true,'all layouts expose undated records');
       if(name!=='jingwei') {
         assert.ok(await run(`document.querySelectorAll('.loom-content>[data-page=today] [data-loom-paper-action="open"]').length`),name+' 的今天有可打开的记录');
         await click('.loom-content>[data-page=today] [data-loom-paper-action="open"]');
@@ -800,8 +860,8 @@ if (!process.versions.electron) {
       }
       // 页面级摆位：涟漪把本周读成水道、事项/笔记/对象读成水纹行；舆图把事项立成界标、对象铺成地块。
       const pageSignature = {
-        ripple: [['courses','.loom-ripple-week'],['plans','.loom-rp-rows'],['notes','.loom-rp-rows'],['objects','.loom-rp-rows']],
-        atlas: [['plans','.loom-marks'],['objects','.loom-atlas-fields']],
+        ripple: [['courses','.loom-ripple-week'],['plans','.loom-item-browser'],['notes','.loom-rp-rows'],['objects','.loom-rp-rows']],
+        atlas: [['plans','.loom-item-browser'],['objects','.loom-atlas-fields']],
         jingwei: [['objects','.loom-rows']],
         stage: [['objects','.loom-rows']]
       }[name] || [];
@@ -825,6 +885,31 @@ if (!process.versions.electron) {
     assert.equal(await layoutNow(),'jingwei');
     win.setSize(1440,960);await sleep(120);
     await go('settings');await click('[data-loom-skeleton="workbench"]');assert.deepEqual(await order(),children);
+    await click('.nav [data-view="plans"]');
+    assert.equal(await run('document.querySelector("#desktop-plan-list").classList.contains("is-compact")'),true);
+    assert.equal(await run('document.querySelector("[data-item-completed]").getAttribute("aria-expanded")'),'false');
+    await click('[data-item-group="owner"]');
+    assert.equal(await run('document.querySelector("[data-item-density=detail]").textContent'),'宽松');
+    assert.equal(await run('document.querySelectorAll(".desktop-browse-set[role=group]").length'),2,'labels belong to distinct option groups');
+    assert.equal(await run(`(()=>{const n=document.querySelector('[data-item-action="edit"][data-id="${routeItem.id}"] strong');return !!n&&n.getBoundingClientRect().width>20&&getComputedStyle(n.parentElement).opacity==='1'})()`),true,'compact title remains visible after button enhancement');
+    assert.match(await run('document.querySelector("#desktop-plan-list").textContent'),/高数路径验证/,'workbench groups by public owner');
+    await click('[data-item-completed]');
+    assert.ok(await run('document.querySelectorAll(".desktop-compact-row").length>=100'),'dense examples exercise over one hundred original records');
+    assert.ok(await run('document.querySelector(".desktop-compact-row").getBoundingClientRect().height<90'),'compact row has no detailed-card blank space');
+    await capture('items-next002-workbench-1440');
+    await click(`[data-item-action="edit"][data-id="${routeItem.id}"]`);await key('Escape');
+    assert.equal(await run('document.querySelector("[data-item-group=owner]").getAttribute("aria-pressed")'),'true');
+    assert.equal(await run('document.querySelector("[data-item-completed]").getAttribute("aria-expanded")'),'true');
+    const beforeComplete=disk().data.tasks.find(t=>t.id===routeItem.id).done;
+    await click(`[data-item-action="toggle"][data-id="${routeItem.id}"]`);
+    assert.notEqual(disk().data.tasks.find(t=>t.id===routeItem.id).done,beforeComplete);
+    await click(`[data-item-action="toggle"][data-id="${routeItem.id}"]`);
+    assert.equal(disk().data.tasks.find(t=>t.id===routeItem.id).done,beforeComplete,'workbench restores original record');
+    win.setSize(900,640);await capture('items-next002-workbench-900');
+    assert.equal(await run('document.documentElement.scrollWidth<=innerWidth+1'),true);
+    await click('[data-item-density="detail"]');
+    assert.equal(await run('document.querySelector("#desktop-plan-list").classList.contains("is-compact")'),false);
+    await click('[data-item-density="compact"]');
     // Old course surface remains the positioning boundary, independently of the modal's shared DOM owner.
     for(const width of [1440,900]) {
       win.setSize(width,width===900?640:960);await sleep(150);
@@ -837,6 +922,9 @@ if (!process.versions.electron) {
     }
     await call('objects.open',routeObject.id);
     await click('.main>[data-page="objects"] [data-object-calendar="month"]');
+    await run('document.querySelector(".main").scrollTop=0;true');
+    assert.equal(await run('(()=>{const n=document.querySelector(".desktop-calendar-undated>summary"),r=n.getBoundingClientRect();return r.height>0&&r.top>=0&&r.bottom<innerHeight-80})()'),true,'workbench undated entry is in the initial viewport');
+    await capture('items-next002-workbench-calendar-undated');
     assert.equal(await page(),'calendar');
     assert.match(await run('document.querySelector("[data-cal-clear-object]").parentElement.textContent'),/高数路径验证/,'workbench uses the same scoped calendar query');
     await click('[data-cal-view="day"]');await click('[data-cal-view="week"]');

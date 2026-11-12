@@ -98,7 +98,9 @@ module.exports = async ({ run, click, disk, shot, window, note }) => {
   assert.equal(await run('document.querySelector("#desktop-calendar-detail").textContent.includes("执行安排")'),true);
   await shot('connections-calendar-day-wide.png');
   await click(`[data-cal-complete="${item.id}"]`);assert.equal(disk().data.tasks.find(t=>t.id===item.id).done,true);
-  await click('[data-view="plans"]');await click(`[data-task-toggle="${item.id}"]`);assert.equal(disk().data.tasks.find(t=>t.id===item.id).done,false);
+  await click('[data-view="plans"]');
+  await run('(()=>{const b=document.querySelector("[data-item-completed]");if(b?.getAttribute("aria-expanded")==="false")b.click();return true})()');
+  await click(`[data-task-toggle="${item.id}"]`);assert.equal(disk().data.tasks.find(t=>t.id===item.id).done,false);
   await click(`[data-task-edit="${item.id}"]`);await click('#desktop-item-open-source');
   await run('(()=>{const text=document.querySelector("#desktop-journal-form").elements.body;text.setSelectionRange(10,20);return true})()');
   await click('#desktop-note-extract-selection');

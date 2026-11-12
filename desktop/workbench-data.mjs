@@ -69,6 +69,30 @@ export function loadWorkbenchExamples(storage,scope,today=calendar.today()) {
     for(const ref of refs)if(!state.links.some(l=>refKey(l.ref)===refKey(ref)))state.links.push({objectId:id,ref,title:'虚构示例记录',example:true});
     changes[objectKey]=state;
   }
+  // Stable IDs make repeated imports additive without overwriting edited examples.
+  if (all || ['items','plans','tasks','today','calendar'].includes(scope)) {
+    const themes = ['高等数学','大学英语','课程项目','实验报告','读书积累','社团活动','个人事务','求职准备'];
+    const verbs = ['核对提交要求','整理课堂笔记','补充参考资料','准备讨论提纲','复盘本周进展','完成练习并记录疑问','确认小组分工','预约下次讨论'];
+    const ownerState = enabled('objects') ? (changes[objectKey] || readObjects(storage)) : null;
+    if (ownerState) for (let i=0;i<themes.length;i++) {
+      const id='demo-density-owner-'+i;
+      if (!ownerState.objects.some(o=>o.id===id)) ownerState.objects.push({id,type:'general',title:'示例：'+themes[i],status:'active',example:true,createdAt:new Date().toISOString()});
+    }
+    for (const kind of ['task','plan']) {
+      const key=kind==='task'?dataKeys.tasks:dataKeys.plans;
+      if (!changes[key]) continue;
+      const samples=Array.from({length:kind==='task'?80:40},(_,i)=>{
+        const id=`demo-density-${kind}-${i}`, date=nextDay((i%19)-5);
+        const anchor=kind==='task' ? (i%3===0?{type:'floating'}:{type:'deadline',date,...(i%2?{time:'18:30'}:{})})
+          : i%3===0?{type:'range',start:date,end:nextDay((i%19)+2)}:i%3===1?{type:'absolute',start:date+'T14:00:00+08:00',end:date+'T15:30:00+08:00'}:{type:'weekly',startDate:nextDay(-7),weekdays:[1,3,5],startTime:'19:00',endTime:'19:30'};
+        const sample=normalizeItem({id,title:`示例：${themes[i%themes.length]} · ${verbs[Math.floor(i/8)%verbs.length]}${i%13===0?'，将原始要求、容易遗漏的细节和需要向老师确认的问题一起记录下来':''}（${i+1}）`,anchor,done:i%4===0&&anchor.type!=='weekly',note:'虚构密集样例：包含原始要求、准备材料和后续跟进，用于检验详细阅览。',example:true},kind);
+        if(ownerState && i%5!==0 && !ownerState.links.some(l=>refKey(l.ref)===refKey({collection:kind,id}))) ownerState.links.push({objectId:'demo-density-owner-'+i%themes.length,ref:{collection:kind,id},title:sample.title,example:true});
+        return sample;
+      });
+      changes[key]=mergeExamples(changes[key],samples);
+    }
+    if(ownerState) changes[objectKey]=ownerState;
+  }
   if (!Object.keys(changes).length) throw new Error('没有已开启的示例功能，请先在插件管理中选择。');
   writeTogether(storage,changes);
   return Object.fromEntries(Object.entries(changes).map(([key,value])=>[key,Array.isArray(value)?value.length:key===objectKey?value.objects.length:key===journalKey?value.entries.length:value.tables.length]));

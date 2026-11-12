@@ -98,6 +98,7 @@ app.whenReady().then(async () => {
     await click('#desktop-add-phase');
     await run(`(()=>{const r=document.querySelector('.desktop-phase-row');r.querySelector('[data-phase-field=title]').value='需求与资料';r.querySelector('[data-phase-field=startDate]').value='2026-10-19';r.querySelector('[data-phase-field=endDate]').value='2026-10-25';document.querySelector('#desktop-plan-form').requestSubmit();return true;})()`);
     const plan = disk().data.plans.find(p => p.title === '四周小项目'); assert.ok(plan); assert.equal(plan.phases.length, 1);
+    await click('[data-item-density="detail"]');
     await click(`[data-phase-toggle="${plan.phases[0].id}"]`); assert.equal(disk().data.plans.find(p => p.id === plan.id).phases[0].done, true);
     await click(`[data-plan-edit="${plan.id}"]`);
     await run(`document.querySelector('#desktop-plan-form [name=endDate]').value='2026-10-20';document.querySelector('#desktop-plan-form').requestSubmit();true`);

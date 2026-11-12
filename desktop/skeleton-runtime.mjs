@@ -458,7 +458,7 @@ export function createSkeletonRuntime({ root, main, host, getPage, modules, stor
     }
     const openCourse = event.target.closest('[data-loom-open-course]');
     if (openCourse) {
-      try { host.run('courses.edit', openCourse.dataset.loomOpenCourse, '', openCourse.dataset.loomCourseTable || ''); }
+      try { host.run('courses.edit', openCourse.dataset.loomOpenCourse, openCourse.dataset.loomCourseDate || '', openCourse.dataset.loomCourseTable || ''); }
       catch (error) { nav.report(error); }
       return;
     }

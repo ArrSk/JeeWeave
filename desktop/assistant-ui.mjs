@@ -12,7 +12,7 @@ export function installDesktopAssistant({bridge,execute,catalog=()=>[],context=(
   settingsSection.insertAdjacentHTML('beforeend',"<form data-config-form><label>DeepSeek 文本模型 · 默认 Flash-1017<input name=\"textModel\" required value=\"deepseek-flash\" /></label><label>DeepSeek 密钥<input name=\"textKey\" type=\"password\" autocomplete=\"off\" placeholder=\"留空保留已保存密钥\" /></label><label>视觉 API 地址<input type=\"url\" name=\"visionUrl\" placeholder=\"https://…/chat/completions\" /></label><label>视觉模型<input name=\"visionModel\" /></label><label>视觉密钥<input name=\"visionKey\" type=\"password\" autocomplete=\"off\" placeholder=\"留空保留\" /></label><button class=\"secondary\">保存设置</button></form><button type=\"button\" class=\"secondary\" data-clear>清除 API 配置</button><p class=\"assistant-hint\">默认使用 DeepSeek V4.1 Flash-1017（接口名称 deepseek-flash）；普通输出上限2048token，格式纠正最多一次；模型可自行更换。密钥由Windows加密保存在本机，不进入工作区导出。图片可包含个人信息，请核对后发送。</p>");
   settingsPanel.querySelector('.desktop-settings-panel').append(settingsSection);
   const settingsLink=document.createElement('button');settingsLink.type='button';settingsLink.className='secondary';settingsLink.textContent='API 与模型设置';
-  settingsLink.onclick=()=>{dialog.close();navigateSettings();settingsSection.scrollIntoView({block:'start'});config.elements.textKey.focus();};
+  settingsLink.onclick=()=>{returnFocus=null;dialog.close();navigateSettings();settingsSection.scrollIntoView({block:'start'});config.elements.textKey.focus();};
   dialog.querySelector('.assistant-compose').append(settingsLink);
   const q=selector=>dialog.querySelector(selector)||settingsSection.querySelector(selector),text=q('textarea'),config=q('[data-config-form]');
   q('[data-voice]').innerHTML=svg('<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>');
@@ -25,7 +25,8 @@ export function installDesktopAssistant({bridge,execute,catalog=()=>[],context=(
   const invalidate=()=>{intent=null;progress={results:[]};q('[data-preview]').hidden=true;};
   text.addEventListener('input',invalidate);
   const loadConfig=async()=>{try{const c=await call('settings-get');for(const name of ['textModel','visionUrl','visionModel'])config.elements[name].value=c[name]||'';config.elements.textKey.placeholder=c.textKeySaved?'密钥已保存；留空保留':'填入 DeepSeek 密钥';}catch(e){configStatus(e.message);}};
-  open.onclick=()=>{dialog.showModal();text.focus();};
+  let returnFocus=null;
+  open.onclick=()=>{returnFocus=document.activeElement;dialog.showModal();text.focus();};
   const observer=new MutationObserver(()=>{if(!settingsPanel.hidden)loadConfig();});
   observer.observe(settingsPanel,{attributes:true,attributeFilter:['hidden']});loadConfig();
   q('[data-close]').onclick=()=>dialog.close();
@@ -116,13 +117,13 @@ export function installDesktopAssistant({bridge,execute,catalog=()=>[],context=(
       const outputs=progress.results.filter((result,index)=>result!==undefined&&current.steps[index].action==='call'&&/\.(list|get|detail|query|onDate|current|preferences)$/.test(current.steps[index].name));
       describe(current);q('[data-time]').textContent=outputs.length?JSON.stringify(outputs,null,2).slice(0,4000):'所有安排已完成。';
       intent=null;text.value='';image='';q('[data-image-preview]').hidden=true;q('[data-confirm]').hidden=true;status('已完成 '+current.steps.length+' 项安排');
-      if(current.steps.some(step=>step.action==='open'||step.action==='call'&&/\.(open|new|edit|adjust|settings|import|batch|schedule|ai)$/.test(step.name)))dialog.close();
+      if(current.steps.some(step=>step.action==='open'||step.action==='call'&&/\.(open|new|edit|adjust|settings|import|batch|schedule|ai)$/.test(step.name))){returnFocus=null;dialog.close();}
     }catch(e){
       describe(current);status('已完成 '+progress.results.length+' / '+current.steps.length+' 项。'+e.message+'；可以修改剩余草稿后继续。');
     }finally{busy=false;lockInput(false);q('[data-confirm]').disabled=false;}
   };
   config.onsubmit=async event=>{event.preventDefault();try{await call('settings-save',Object.fromEntries(new FormData(config)));config.elements.textKey.value='';config.elements.visionKey.value='';configStatus('API 配置已加密保存');}catch(e){configStatus(e.message);}};
   q('[data-clear]').onclick=async()=>{try{await call('settings-clear');config.reset();configStatus('API 配置已清除');}catch(e){configStatus(e.message);}};
-  dialog.addEventListener('close',()=>{config.elements.textKey.value='';config.elements.visionKey.value='';open.focus();});
+  dialog.addEventListener('close',()=>{config.elements.textKey.value='';config.elements.visionKey.value='';if(returnFocus?.isConnected&&returnFocus.getClientRects().length)returnFocus.focus({preventScroll:true});else if(returnFocus&&open.getClientRects().length)open.focus({preventScroll:true});});
   return {open:()=>open.click(),openSettings:()=>settingsLink.click(),dispose:()=>{disposed=true;intent=null;image='';observer.disconnect();if(dialog.open)dialog.close();dialog.remove();settingsSection.remove();open.remove();}};
 }

@@ -2,6 +2,7 @@ import { today } from '../shared/packages/core/src/semester-calendar.mjs';
 import { courseTimes } from './course-occurrences.mjs';
 import { completionDatesOnDate, deadlineOf, itemTimeParts } from './planning.mjs';
 import { escapeHtml as esc } from './ui-text.mjs';
+import { loomItemBrowser } from './loom-pages.mjs';
 import { journalKindLabel } from './journal.mjs';
 import { objectTypes } from './object-view.mjs';
 import { head, thread, loomItemRows, loomNoteRows, loomObjectRows, loomReminderRows, loomCourseRows, loomOverviewRows, loomCalendarRows, loomModuleRows, loomShortcuts, itemThread } from './loom-pages.mjs';
@@ -95,7 +96,59 @@ export function loomTodayRows(model) {
 // Presentation only: synchronous public queries and DOM layout, never business writes.
 export function createLoomRenderer({ host, bindings, context, loomLayout = () => 'jingwei', homework }) {
   const view = document.createElement('div'); view.className = 'loom-today';  let active = false, disposed = false, timer, frame, date = '', rows = [], currentPage = '', calendarCursor = '', calendarView = '', captureId = '', reminderRows = null, reminderError = '', reminderToken = 0, stageCue = '', cueDate = '';
-  let calendarObject = '';
+  let calendarObject = '', undatedOpen = false, filtersOpen = false;
+  bindings.listen(view, 'toggle', event => { if (event.target.matches('[data-loom-undated]')) undatedOpen = event.target.open; if (event.target.matches('.loom-cal-filters')) filtersOpen = event.target.open; }, true);
+  const itemBrowse = { grouping: 'time', completed: false };
+  bindings.listen(view, 'change', event => {
+    const input = event.target;
+    if (!input.matches('[data-loom-cal-jump],[data-loom-cal-filter]')) return;
+    try {
+      const service = host.client('calendar');
+      if (input.hasAttribute('data-loom-cal-jump')) {
+        calendarRange(input.value, calendarView || 'month');
+        calendarCursor = input.value;
+      } else {
+        const preferences = service.preferences();
+        service.savePreferences({ ...preferences, filters: { ...preferences.filters, [input.dataset.loomCalFilter]: input.checked } });
+      }
+      renderPage('calendar');
+      const target = input.hasAttribute('data-loom-cal-jump') ? view.querySelector('[data-loom-cal-jump]') : [...view.querySelectorAll('[data-loom-cal-filter]')].find(node=>node.dataset.loomCalFilter===input.dataset.loomCalFilter);
+      target?.focus({preventScroll:true});
+    } catch (error) {
+      renderPage('calendar');
+      const message = document.createElement('p'); message.className='loom-note'; message.setAttribute('role','alert'); message.textContent=error.message; view.prepend(message);
+    }
+  });
+  bindings.listen(view, 'click', event => {
+    if (!event.target.closest('[data-loom-cal-reset]')) return;
+    try {
+      const service = host.client('calendar'), preferences = service.preferences();
+      service.savePreferences({ ...preferences, filters: {courses:true,tasks:true,plans:true,phases:true,completed:false} });
+      renderPage('calendar');
+      view.querySelector('[data-loom-cal-reset]')?.focus({preventScroll:true});
+    } catch (error) {
+      renderPage('calendar');
+      const message=document.createElement('p');message.className='loom-note';message.setAttribute('role','alert');message.textContent=error.message;view.prepend(message);
+    }
+  });
+  bindings.listen(view, 'click', event => {
+    const group = event.target.closest('[data-loom-item-group]');
+    const completed = event.target.closest('[data-loom-item-completed]');
+    const toggle = event.target.closest('[data-loom-item-toggle]');
+    if (!group && !completed && !toggle) return;
+    const surface = view.closest('.loom-surface'), scroll = surface?.scrollTop || 0;
+    try {
+      if (group) itemBrowse.grouping = group.dataset.loomItemGroup;
+      if (completed) itemBrowse.completed = !itemBrowse.completed;
+      if (toggle) host.run('items.toggle', { collection: toggle.dataset.kind, id: toggle.dataset.loomItemToggle }, today());
+      renderPage('plans');
+      const target = toggle ? [...view.querySelectorAll('[data-loom-item-toggle]')].find(node => node.dataset.loomItemToggle === toggle.dataset.loomItemToggle && node.dataset.kind === toggle.dataset.kind) : null;
+      (target || view.querySelector(group ? `[data-loom-item-group="${itemBrowse.grouping}"]` : '[data-loom-item-completed]'))?.focus({ preventScroll: true });
+      if (surface) surface.scrollTop = scroll;
+    } catch (error) {
+      const notice = document.createElement('p'); notice.className = 'loom-note'; notice.setAttribute('role', 'alert'); notice.textContent = error.message; view.prepend(notice);
+    }
+  });
   // 同一批分组，四种读法：涟漪铺成水纹行，舆图的事项立成界标，其余仍沿那条纬线。
   const grouped = (pageId, groups, options) => loomLayout() === 'ripple' ? rippleGroups(groups, options)
     : loomLayout() === 'atlas' && pageId === 'plans' ? atlasMarks(groups, options)
@@ -229,7 +282,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
       light: document.documentElement.dataset.loomLight === 'warm',
       omen: loomOmen(rows, now),
       openCount: rows.filter(row => (row.at ?? Infinity) >= now).length,
-      alerts: Object.values(model.errors).map(message => `<p role="alert">${esc(message)}</p>`).join('')
+      alerts: Object.values(model.errors).map(message => `<p role="alert">${esc(message)}</p>`).join('') + (model.otherGroups?.length && !model.errors.items ? `<aside class="loom-undated-notice"><span>未定日期 <b>${model.otherGroups?.find(group=>group.id==='undated')?.items.length || 0}</b> 项 · 不占用今天的时间轴</span><button type="button" data-loom-today-other>查看事项</button></aside>` : '')
     };
     // 经纬仍是默认摆位；涟漪 / 舆图 / 夜场用同一批真实记录换一套版式。
     view.innerHTML = loomLayoutToday(loomLayout(), ctx) || jingweiToday(ctx);
@@ -267,6 +320,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
      每页只取公共查询、只画，不做业务判断；数据变化沿用同一套 render。 */
   const renderPage = pageId => {
     if (disposed || document.hidden) return;
+    const surface = view.closest('.loom-surface'), scroll = surface?.scrollTop || 0;
     const date = today();
     let html = '';
     try {
@@ -280,7 +334,11 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
             right: pending ? '<button type="button" data-loom-goto="web-capture">去整理</button>' : '' }) +
           thread(groups, { empty: '还没有内容。先从课程表或事项写起。' });
       } else if (pageId === 'plans') {
-        const items = host.client('items').list();
+        const service = host.client('items');
+        const items = service.list().map(item => {
+          const context = service.context({ collection: item.kind, id: item.id });
+          return { ...item, ownerId: context.owner, ownerTitle: context.objects.find(object => object.id === context.owner)?.title || (context.owner ? '归属暂不可用' : '') };
+        });
         const groups = loomItemRows(items, date);
         const count = groups.reduce((sum, group) => sum + group.items.length, 0);
         html = (loomLayout() === 'atlas'
@@ -291,7 +349,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
               ? `共 <b>${count}</b> 件，最近的一件有明确时段`
               : `共 <b>${count}</b> 件，都还没有排定时间`,
             { date, meta: `${items.filter(item => !item.done).length} 件未完成`, right: '<button type="button" data-loom-new="item">新增</button>' })) +
-          grouped('plans', groups, { empty: '还没有事项。' });
+          loomItemBrowser(items, date, itemBrowse);
       } else if (pageId === 'notes') {
         const service = host.client('journal');
         const notes = service.list({ status: 'active' });
@@ -363,18 +421,20 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
         let model;
         try { model = host.client('calendar').query(range, preferences.filters, { objectId: calendarObject }); }
         catch (error) { model = { entries: [], floating: [], errors: [error.message], object: { id: calendarObject, title: '对象暂不可用' } }; }
-        const groups = loomCalendarRows(model, date);
+        const groups = loomCalendarRows({ ...model, floating: [] }, date, range);
+        const undatedGroups = loomCalendarRows({ entries: [], floating: model.floating || [] }, date);
         const unit = { month: '月', week: '周', day: '日' }[calendarView];
         const title = calendarView === 'month'
           ? `${Number(cursor.slice(0, 4))} 年 ${Number(cursor.slice(5, 7))} 月`
           : calendarView === 'week' ? `${range.start.slice(5)} – ${range.end.slice(5)}` : range.start;
         const viewButton = (id, name) => `<button type="button" data-loom-cal-view="${id}" aria-pressed="${calendarView === id}">${name}</button>`;
         html = head('日历', `${title} · 共 <b>${(model.entries || []).length}</b> 条安排`,
-          { date: cursor, meta: (model.floating || []).length ? `${model.floating.length} 项未定日期` : '',
+          { date: range.start === range.end ? range.start : `${range.start} — ${range.end}`, meta: '',
             right: `<span class="loom-cal-views">${viewButton('month', '月')}${viewButton('week', '周')}${viewButton('day', '日')}</span>` +
-              `<button type="button" data-loom-cal-step="-1">上${unit}</button><button type="button" data-loom-cal-today>回到今天</button><button type="button" data-loom-cal-step="1">下${unit}</button>` }) +
+              `<button type="button" data-loom-cal-step="-1">上${unit}</button><button type="button" data-loom-cal-today>回到今天</button><button type="button" data-loom-cal-step="1">下${unit}</button><label class="loom-cal-jump">跳转<input type="date" data-loom-cal-jump value="${esc(cursor)}" /></label><details class="loom-cal-filters" ${filtersOpen?'open':''}><summary>显示内容</summary><div>${[['courses','课程'],['tasks','待办'],['plans','计划'],['phases','阶段'],['completed','已完成']].map(([key,label])=>`<label><input type="checkbox" data-loom-cal-filter="${key}" ${preferences.filters[key]?'checked':''} />${label}</label>`).join('')}<button type="button" data-loom-cal-reset>恢复默认显示</button></div></details>` }) +
           (calendarObject ? `<p class="loom-note" role="status">只看：${esc(model.object?.title || '所选对象')} <button type="button" class="loom-inline-action" data-loom-cal-clear>返回全部日历</button></p>` : '') +
           (model.errors?.length ? `<p class="loom-note" role="alert">${esc(model.errors.join('；'))}</p>` : '') +
+          `<details class="loom-undated-disclosure" data-loom-undated ${undatedOpen && model.floating?.length ?'open':''}><summary>未定日期 <b>${(model.floating||[]).length}</b> 项 · 展开 / 收起</summary><p class="loom-note">按当前${calendarObject?'对象及':''}显示筛选统计；不占用日期安排。${!preferences.filters.tasks||!preferences.filters.plans?'部分事项类型已隐藏，可在上方显示内容调整。':''}${!preferences.filters.completed?'已完成事项未计入。':''}</p>${thread(undatedGroups,{empty:'当前范围与筛选下没有未定日期事项。'})}</details>` +
           thread(groups, { empty: `这个${unit}还没有安排。` });
       } else if (pageId === 'settings') {
         const ctx = context?.() || {};
@@ -387,7 +447,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
           `<div class="loom-ribbon">` +
           `<section class="loom-group"><h2 class="loom-group-title">骨架<b>2</b></h2><div class="loom-choices">` +
             choice('loom', '经纬', '现在 · 本周 · 长线') + choice('workbench', '工作台', '原七种布局') +
-          `</div><p class="loom-note">页头只留查找与命令；骨架、织法和配色都在这一页切换，改动即时保存。</p></section>` +
+          `</div><p class="loom-note">页头提供助手、查找与全部页面；骨架、织法和配色都在这一页切换，改动即时保存。</p></section>` +
           // 四套经纬布局共用同一批本机数据，这里只换导航与摆位。
           (currentSkeleton === 'loom' ? `<section class="loom-group"><h2 class="loom-group-title">经纬布局<b>4</b></h2><div class="loom-choices">` +
             loomLayouts.map(item => `<button type="button" class="loom-choice" data-loom-layout-choice="${item.id}" aria-pressed="${currentLayout === item.id}"><strong>${item.name}</strong><small>${item.copy}</small></button>`).join('') +
@@ -469,6 +529,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
       return true;
     }
     view.innerHTML = html;
+    if (['plans','calendar'].includes(pageId) && surface) surface.scrollTop = scroll;
     return true;
   };
 
