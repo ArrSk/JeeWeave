@@ -61,3 +61,12 @@ verify-report.txt
 *.key
 *.p12
 *.pfx
+
+# Qoder Sites 发布产物（由 scripts/build-site.mjs 生成）
+/sites/jeeweave/dist/
+/sites/jeeweave/dist-stale-*/
+/sites/jeeweave/functions/vendor/
+
+# Qoder Sites 本地绑定（含云端发布标识，不提交）
+/.JeeWeave 几微.qoder.site
+/sites/jeeweave/.JeeWeave 几微.qoder.site

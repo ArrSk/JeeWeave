@@ -38,7 +38,8 @@
     "smoke": "node scripts/smoke.mjs",
     "status": "node scripts/status.mjs",
     "check:repo": "node scripts/audit-repository.mjs",
-    "save": "node scripts/save.mjs"
+    "save": "node scripts/save.mjs",
+    "site:build": "node scripts/build-site.mjs"
   },
   "build": {
     "appId": "cn.jeeweave.app",
