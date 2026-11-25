@@ -45,8 +45,11 @@ try {
 }
 await mkdir(DIST, { recursive: true })
 
-// 新版作为站点根入口
-await copyDirectory(WORKBENCH, DIST)
+// 新版作为站点根入口；只复制公开产物，预览脚本等开发文件不进包
+await copyFile(path.join(WORKBENCH, 'index.html'), path.join(DIST, 'index.html'))
+await copyFile(path.join(WORKBENCH, 'manifest.webmanifest'), path.join(DIST, 'manifest.webmanifest'))
+await copyDirectory(path.join(WORKBENCH, 'assets'), path.join(DIST, 'assets'))
+await copyDirectory(path.join(WORKBENCH, 'shots'), SHOTS_OUT)
 
 // 旧版原样保留在 /classic/，便于对照和回退
 await copyDirectory(CLASSIC, CLASSIC_OUT)

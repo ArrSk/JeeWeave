@@ -2293,6 +2293,48 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
   font-size: 12.5px; color: var(--ink-4);
 }
 
+/* ---------- 日历：周视图 ---------- */
+.cal-weekview {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.cw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cw-col { min-width: 0; border-left: 1px solid var(--line-soft); }
+.cw-col:first-child { border-left: 0; }
+.cw-col.is-today { background: color-mix(in oklab, var(--accent) 5%, transparent); }
+.cw-head {
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 9px 9px 7px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cw-head b { font-size: 12px; font-weight: 620; }
+.cw-head span { font-size: 10px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.cw-col.is-today .cw-head b { color: var(--accent); }
+.cw-body {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 6px; min-height: 120px;
+}
+.cw-item {
+  position: relative;
+  padding: 6px 7px 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--c) 10%, var(--surface));
+}
+.cw-item::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px;
+  width: 2.5px; border-radius: 99px; background: var(--c);
+}
+.cw-item b { display: block; font-size: 11px; font-weight: 580; line-height: 1.35; }
+.cw-item span {
+  display: block; margin-top: 1px;
+  font-size: 9.5px; color: var(--ink-4);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cw-empty { padding: 10px 4px; text-align: center; font-size: 10.5px; color: var(--ink-4); }
+
 /* ============================================================
    响应式：所有媒体查询统一放在最后
    ============================================================
@@ -2476,6 +2518,10 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
   .week-mode { height: 36px; }
   .week-chip { height: 34px; }
 .cal-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cw-grid { grid-template-columns: minmax(0, 1fr); }
+  .cw-col { border-left: 0; border-top: 1px solid var(--line-soft); }
+  .cw-col:first-child { border-top: 0; }
+  .cw-body { min-height: 0; }
   .cal-wrap .panel { overflow: hidden; }
 .cs-tab { height: 34px; font-size: 13px; }
   .cs-period-row input { font-size: 16px; padding: 7px; }
@@ -3381,6 +3427,7 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
       </div>
       <div class="cal-grid" id="cal-grid"><!-- 由 renderCalendar 生成 --></div>
       <div class="cal-dayview" id="cal-dayview" hidden></div>
+      <div class="cal-weekview" id="cal-weekview" hidden></div>
     </div>
 
     <aside class="stack">
@@ -4503,7 +4550,7 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
 </div>
 
 <div class="demo-badge">
-  <i></i>新版工作台 <b class="build-tag">v20261125-9698</b>
+  <i></i>新版工作台 <b class="build-tag">v20261125-9701</b>
   <a class="badge-link" href="../classic/index.html">回旧版</a>
 </div>
 
@@ -6617,9 +6664,10 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
     for (var d = 1; d <= daysInMonth; d++) {
       cells.push({ out: false, num: d, year: year, month: month });
     }
-    // 补满 6 行（42 格）以保持高度稳定
+    // 补满一行（末行不足 7 格）以保持高度稳定
+    var nextNum = 1;
     while (cells.length % 7 !== 0 || cells.length < 35) {
-      cells.push({ out: true, num: cells.length });
+      cells.push({ out: true, num: nextNum++ });
     }
 
     cells.forEach(function (cell) {
@@ -9486,22 +9534,7 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
   var calViewMode = 'month';   // month | week | day
   var calDayCursor = 12;      // 日视图当前看的日期（11 月）
 
-  function renderCalDayView() {
-    var host = document.getElementById('cal-dayview');
-    var grid = document.getElementById('cal-grid');
-    if (!host) return;
-
-    var isDay = calViewMode === 'day';
-    if (grid) grid.hidden = isDay;
-    host.hidden = !isDay;
-    if (!isDay) return;
-
-    var dayNum = calDayCursor;
-    var dt = new Date(2026, 10, dayNum);
-    var wk = ['日', '一', '二', '三', '四', '五', '六'][dt.getDay()];
-
-    // 当天：课表 + 事项
-    var dayIdx = (dt.getDay() + 6) % 7;
+  function calDayItems(dayIdx) {
     var classes = store.courses.filter(function (c) {
       return c.day === dayIdx && 11 >= (c.weekFrom || 1) && 11 <= (c.weekTo || 16);
     }).sort(function (a, b) { return a.start - b.start; });
@@ -9509,8 +9542,13 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
     var blocks = store.blocks.filter(function (b) { return b.day === dayIdx; })
       .sort(function (a, b) { return a.start - b.start; });
 
+    // 同一天同一门课已经作为课次出现在事项里，只保留信息更全的那条
+    var blockTitles = {};
+    blocks.forEach(function (b) { blockTitles[b.title] = true; });
+
     var items = [];
     classes.forEach(function (c) {
+      if (blockTitles[c.name]) return;
       var pStart = PERIODS[(c.start || 1) - 1];
       var pEnd = PERIODS[Math.min((c.end || c.start || 1) - 1, PERIODS.length - 1)];
       if (!pStart) return;
@@ -9533,6 +9571,26 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
       });
     });
     items.sort(function (a, b) { return a.start - b.start; });
+    return items;
+  }
+
+  function renderCalDayView() {
+    var host = document.getElementById('cal-dayview');
+    var weekHost = document.getElementById('cal-weekview');
+    var grid = document.getElementById('cal-grid');
+    if (!host) return;
+
+    if (grid) grid.hidden = calViewMode !== 'month';
+    host.hidden = calViewMode !== 'day';
+    if (weekHost) weekHost.hidden = calViewMode !== 'week';
+    if (calViewMode === 'week') { renderCalWeekView(); return; }
+    if (calViewMode !== 'day') return;
+
+    var dayNum = calDayCursor;
+    var dt = new Date(2026, 10, dayNum);
+    var wk = ['日', '一', '二', '三', '四', '五', '六'][dt.getDay()];
+
+    var items = calDayItems((dt.getDay() + 6) % 7);
 
     var html = '<div class="cal-dayview-head">' +
       '<button class="icon-btn" type="button" data-cal-day-prev aria-label="前一天">' +
@@ -9559,6 +9617,33 @@ i.sep-dot { display: inline-block; margin: 0 2px; vertical-align: middle; }
       html += '</div>';
     }
 
+    host.innerHTML = html;
+  }
+
+  function renderCalWeekView() {
+    var host = document.getElementById('cal-weekview');
+    if (!host) return;
+
+    var dow = ['一', '二', '三', '四', '五', '六', '日'];
+    var html = '<div class="cw-grid">';
+    for (var i = 0; i < 7; i++) {
+      var items = calDayItems(i);
+      html += '<div class="cw-col' + (i === 3 ? ' is-today' : '') + '">' +
+        '<div class="cw-head"><b>周' + dow[i] + '</b><span>11/' + (9 + i) + '</span></div>' +
+        '<div class="cw-body">';
+      if (!items.length) {
+        html += '<div class="cw-empty">没有安排</div>';
+      } else {
+        items.forEach(function (it) {
+          html += '<div class="cw-item" style="--c:' + it.color + '">' +
+            '<b>' + esc(it.title) + (it.done ? '（已完成）' : '') + '</b>' +
+            '<span>' + fmtTime(it.start) + (it.sub ? ' · ' + esc(it.sub) : '') + '</span>' +
+          '</div>';
+        });
+      }
+      html += '</div></div>';
+    }
+    html += '</div>';
     host.innerHTML = html;
   }
 
