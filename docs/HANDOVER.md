@@ -7,7 +7,8 @@
 - 用户要求读 11-25 交接、完成剩余任务并部署最新版。已把 `sites/jeeweave/workbench/`（单文件工作台，资源标记 `20261125-9698`）发布为站点根路径；旧版概念页保留在 `/classic/`，设计说明仍在 `/about/`。
 - 按用户选择：`/about/` 的「打开概念 Demo」继续指向新版根路径（文案未改，仍称「概念 Demo」）；旧版截图同时复制到根 `/shots/`，参赛帖 13 张配图继续可用。构建脚本 [build-site.mjs](../scripts/build-site.mjs) 增加一步 shots 复制。
 - 验证：真实浏览器（本机 Edge 无头 + CDP 真实输入）在 1440×900、390×844 下八个页面无横向溢出、0 非预期控制台错误；184px 下对象胶囊的点击、抖动、拖后点击、长按、筛选态均能打开抽屉，此前「点击无响应」未复现。手机真机未验。
-- 线上核验：非 HTML 与本地构建逐字节一致，HTML 仅多平台注入的 `data-qoder-watermark`；`/next/index.html` 404，`/classic/`、`/shots/` 目录名按平台规则回落到根首页。访问策略仍为 public，Project/Site ID 未变。本次未提交源码或推送。
+- 线上核验：非 HTML 与本地构建逐字节一致，HTML 仅多平台注入的 `data-qoder-watermark`；`/next/index.html` 404，`/classic/`、`/shots/` 目录名按平台规则回落到根首页。访问策略仍为 public，Project/Site ID 未变。
+- 源码在工作台提交 `18fe447`（`pc` 分支）中收录新版工作台、`/classic` 与根 `/shots` 的构建步骤及本轮记录，未推送远端；`docs/competition/`、桌面端在途改动与既有概念页未提交改动不在该提交内。本轮测试脚本、profile 与截图已在结束后清理。
 
 ## 参赛站发布 2026.11.24.2 · 2026-11-24
 
