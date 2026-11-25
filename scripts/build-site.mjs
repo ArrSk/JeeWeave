@@ -1,10 +1,13 @@
 /**
  * Assemble the static Qoder Sites bundle for the competition edition.
  *
- * The concept demo is the entry at the bundle root and the design explainer
- * lives under /about/. Source of truth stays in sites/jeeweave/concept/ and
- * sites/jeeweave/demo/. The generated sites/jeeweave/dist directory is what
- * gets published, so edits there do not survive a rebuild.
+ * Entry layout (2026-11-24 起):
+ *   /            → 新版工作台（sites/jeeweave/workbench/）
+ *   /classic/    → 旧版参赛页（sites/jeeweave/concept/），保留用于对照与回退
+ *   /about/      → 设计说明（sites/jeeweave/demo/）
+ *
+ * Source of truth 分别在 workbench/、concept/ 和 demo/。
+ * 生成目录 dist/ 不保留手改，改源码后重新构建。
  */
 import { readdir, mkdir, copyFile, rm, rename } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
@@ -12,10 +15,14 @@ import path from 'node:path'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const SITE = path.join(ROOT, 'sites', 'jeeweave')
-const CONCEPT = path.join(SITE, 'concept')
+const WORKBENCH = path.join(SITE, 'workbench')
+const CLASSIC = path.join(SITE, 'concept')
 const DEMO = path.join(SITE, 'demo')
 const DIST = path.join(SITE, 'dist')
 const ABOUT = path.join(DIST, 'about')
+const CLASSIC_OUT = path.join(DIST, 'classic')
+// 参赛帖使用根路径 /shots/ 的绝对图片地址；旧版截图同时留在根上
+const SHOTS_OUT = path.join(DIST, 'shots')
 
 async function copyDirectory(source, target) {
   await mkdir(target, { recursive: true })
@@ -37,11 +44,20 @@ try {
   await rm(stale, { recursive: true, force: true }).catch(() => {})
 }
 await mkdir(DIST, { recursive: true })
-await copyDirectory(CONCEPT, DIST)
+
+// 新版作为站点根入口
+await copyDirectory(WORKBENCH, DIST)
+
+// 旧版原样保留在 /classic/，便于对照和回退
+await copyDirectory(CLASSIC, CLASSIC_OUT)
+
+// 根路径 /shots/ 保留参赛帖引用的截图
+await copyDirectory(path.join(CLASSIC, 'shots'), SHOTS_OUT)
 
 // The explainer keeps its own relative assets and links back to the concept
 // demo with ../; the competition edition ships no other pages.
 await copyDirectory(DEMO, ABOUT)
 
 const files = await readdir(DIST)
-console.log(`site bundle ready: ${DIST} (${files.length} entries)`)
+console.log(`site bundle ready: ${DIST} (${files.length} entries, classic preserved)`)
+

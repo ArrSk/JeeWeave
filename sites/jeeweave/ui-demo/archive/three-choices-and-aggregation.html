@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几微 · 三个选择 + 插件之间怎么互相喂数据</title>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:14px;line-height:1.6;background:#f4f6fa;color:#0f1522;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+code{font-family:var(--mono);font-size:.9em}
+.wrap{max-width:1080px;margin:0 auto;padding:30px 20px 90px}
+
+/* 头部 */
+.head h1{font-size:26px;font-weight:660;letter-spacing:-.028em;line-height:1.25}
+.head .lead{margin-top:10px;font-size:14px;color:#525d75;line-height:1.8;max-width:740px}
+.head .lead b{color:#0f1522;font-weight:620}
+.head .lead em{font-style:normal;color:#2a48c4;font-weight:620}
+
+/* 区块 */
+.sect{margin-top:40px}
+.sect-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sect-h .no{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:#edf0fe;color:#2a48c4}
+.sect-h h2{font-size:19px;font-weight:655;letter-spacing:-.022em}
+.sect-sub{font-size:12.5px;color:#8d96a6;line-height:1.6;margin-bottom:16px;max-width:760px}
+
+/* 问题卡 */
+.qcard{background:#fff;border:1px solid #e7ebf3;border-radius:15px;padding:16px 18px;margin-bottom:13px;box-shadow:0 1px 2px rgba(15,21,34,.05)}
+.qcard .qno{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.06em;color:#a3aab9;text-transform:uppercase;margin-bottom:8px}
+.qcard .qno i{width:16px;height:16px;border-radius:5px;background:#edf0fe;color:#2a48c4;display:grid;place-items:center;font-style:normal;font-size:9.5px}
+.qcard h3{font-size:15.5px;font-weight:640;letter-spacing:-.015em;line-height:1.45}
+.qcard .why{margin-top:5px;font-size:12.5px;color:#7f8899;line-height:1.65}
+
+.opts{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.opt{display:flex;gap:10px;padding:11px 13px;border-radius:11px;border:1px solid #e7ebf3;background:#fbfcfe;cursor:pointer;transition:border-color .15s var(--ease),background .15s var(--ease),box-shadow .15s var(--ease);text-align:left;width:100%}
+.opt:hover{border-color:#cdd8fb;background:#fff}
+.opt.on{border-color:#3457e0;background:#f7f9ff;box-shadow:0 0 0 3px rgba(52,87,224,.09)}
+.opt .k{flex:none;width:21px;height:21px;border-radius:6px;display:grid;place-items:center;background:#eef1f8;color:#7f8899;font-size:10.5px;font-weight:700;margin-top:1px;transition:background .15s,color .15s}
+.opt.on .k{background:#3457e0;color:#fff}
+.opt .b{flex:1;min-width:0}
+.opt .t{font-size:13px;font-weight:600;color:#0f1522;line-height:1.5}
+.opt .o{margin-top:3px;font-size:12px;color:#7f8899;line-height:1.65}
+.opt .tag{display:inline-block;margin-top:5px;font-size:10px;font-weight:620;letter-spacing:.02em;padding:1.5px 6px;border-radius:4px;background:#e9f6ef;color:#1a8a5f}
+.opt .tag.w{background:#fdf4e3;color:#b8770f}
+
+.hintbox{margin-top:11px;padding:9px 12px;border-radius:9px;background:#f0f3f9;font-size:12px;color:#525d75;line-height:1.65;display:none}
+.hintbox.show{display:block}
+.hintbox b{color:#0f1522}
+
+/* 二、聚合演示 */
+.wire{display:flex;align-items:center;justify-content:center;gap:0;padding:14px 0 6px;flex-wrap:wrap}
+.node{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:74px}
+.node .box{padding:7px 11px;border-radius:9px;background:#fff;border:1px solid #e7ebf3;font-size:11.5px;font-weight:580;color:#525d75;white-space:nowrap;transition:opacity .2s,border-color .2s}
+.node .box.core{background:#0f1522;color:#f4f6fa;border-color:#0f1522;font-weight:620}
+.node .lbl{font-size:9px;color:#a3aab9;letter-spacing:.04em}
+.node.off .box{opacity:.35;text-decoration:line-through}
+.wire .conn{display:flex;align-items:center;color:#c3c9d4;padding:0 3px;font-size:11px}
+
+.demo{display:grid;grid-template-columns:250px minmax(0,1fr);gap:15px;align-items:start;margin-top:8px}
+@media(max-width:880px){.demo{grid-template-columns:1fr}}
+
+.panel{background:#fff;border:1px solid #e7ebf3;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(15,21,34,.05)}
+.panel-h{padding:11px 14px;border-bottom:1px solid #eef1f8;display:flex;align-items:center;gap:8px}
+.panel-h h3{font-size:12px;font-weight:660}
+.panel-h .n{margin-left:auto;font-size:10px;color:#a3aab9;font-variant-numeric:tabular-nums}
+.panel-b{padding:8px}
+
+.srcrow{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;transition:background .15s}
+.srcrow:hover{background:#f8fafd}
+.srcrow .dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.srcrow .nm{font-size:11.5px;font-weight:560;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srcrow .kind{font-size:9px;color:#a3aab9;padding:1px 5px;border-radius:4px;background:#f0f3f9}
+.srcrow.off .nm{color:#a3aab9;text-decoration:line-through}
+.srcrow.off .dot{opacity:.3}
+.sw{position:relative;flex:none;width:27px;height:15px;border-radius:99px;background:#d9e0ec;transition:background .16s var(--ease)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .16s var(--ease)}
+.sw.on{background:#3457e0}
+.sw.on::after{transform:translateX(12px)}
+
+/* 今天预览 */
+.today{padding:13px}
+.today .ttl{font-size:17px;font-weight:660;letter-spacing:-.022em}
+.today .sub{margin-top:3px;font-size:10.5px;color:#8d96a6}
+.tlist{margin-top:11px;display:flex;flex-direction:column;gap:4px;min-height:60px}
+.trow{display:flex;gap:7px;align-items:flex-start;animation:fadeIn .2s var(--ease)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+.trow .tm{width:36px;flex:none;text-align:right;font-size:10px;color:#a3aab9;padding-top:8px;font-variant-numeric:tabular-nums;line-height:1.3}
+.trow .cd{flex:1;position:relative;padding:6px 9px;border-radius:8px;background:#fbfcfe;border:1px solid #eef1f8;overflow:hidden;min-width:0}
+.trow .cd::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.5px;background:var(--c)}
+.trow .cd .ti{font-size:11.5px;font-weight:600;color:#0f1522;line-height:1.4}
+.trow .cd .me{font-size:10px;color:#8d96a6;margin-top:1px}
+.trow .cd .src{position:absolute;right:7px;top:6px;font-size:8.5px;font-weight:620;letter-spacing:.03em;color:var(--c);background:color-mix(in oklab,var(--c) 10%,#fff);padding:1px 5px;border-radius:4px;opacity:.9}
+
+.warn{display:flex;gap:7px;align-items:flex-start;padding:7px 9px;border-radius:8px;background:#fffaf3;border:1px dashed #f0dfba;font-size:10.5px;color:#8a5d0a;line-height:1.5}
+.warn .d{flex:none;width:5px;height:5px;border-radius:50%;background:#e0952a;margin-top:5px}
+
+.empty{padding:16px 8px;text-align:center;font-size:11px;color:#a3aab9}
+
+.sidecards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+@media(max-width:520px){.sidecards{grid-template-columns:1fr}}
+.sc{padding:9px 10px;border-radius:9px;background:#fbfcfe;border:1px solid #eef1f8}
+.sc .h{display:flex;align-items:center;gap:5px;font-size:9.5px;color:#8d96a6;font-weight:600}
+.sc .h .d{width:4px;height:4px;border-radius:50%;background:var(--c)}
+.sc .v{margin-top:3px;font-size:14px;font-weight:650;letter-spacing:-.02em;color:#0f1522}
+.sc .n{margin-top:1px;font-size:9.5px;color:#a3aab9}
+
+/* 说明 */
+.note{margin-top:14px;padding:14px 16px;border-radius:13px;background:#fff;border:1px solid #e7ebf3;border-left:3px solid #3457e0}
+.note h4{font-size:12.5px;font-weight:650;color:#2a48c4}
+.note p{margin-top:6px;font-size:12.5px;color:#525d75;line-height:1.72}
+.note p b{color:#0f1522}
+.note p code{background:#f0f3f9;padding:1px 4px;border-radius:3px;color:#2a48c4;font-size:10.5px}
+
+/* 对比 */
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+@media(max-width:820px){.vs{grid-template-columns:1fr}}
+.vsc{padding:13px 15px;border-radius:12px;border:1px solid #e7ebf3;background:#fff}
+.vsc.bad{border-left:3px solid #c1495e}
+.vsc.good{border-left:3px solid #1a8a5f}
+.vsc h4{font-size:12px;font-weight:650;letter-spacing:.01em}
+.vsc.bad h4{color:#c1495e}
+.vsc.good h4{color:#1a8a5f}
+.vsc p{margin-top:5px;font-size:12px;color:#525d75;line-height:1.68}
+.vsc ul{margin:7px 0 0;padding-left:15px;font-size:11.5px;color:#7f8899;line-height:1.75}
+.vsc li::marker{color:#c3c9d4}
+
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);padding:8px 14px;border-radius:99px;background:#0f1522;color:#f4f6fa;font-size:12px;font-weight:520;box-shadow:0 20px 44px -20px rgba(15,21,34,.6);opacity:0;pointer-events:none;transition:opacity .18s var(--ease),transform .18s var(--ease);z-index:90;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <h1>三个选择，用大白话</h1>
+    <p class="lead">
+      下面是三个要你拍板的事。每题点一下就能看到「选了会怎样」。<br>
+      第二部分是你说的问题：<b>「今天」自己不存数据，它怎么拿到课表和待办？</b>——那里可以拨开关，看它怎么坏、怎么不坏。
+    </p>
+  </div>
+
+  <!-- ================= 三个问题 ================= -->
+  <div class="sect">
+    <div class="sect-h"><span class="no">一</span><h2>要你选的三个</h2></div>
+    <div class="sect-sub">不用懂技术，看「好處 / 代价」就行。选完告诉我是几号。</div>
+
+    <!-- Q1 -->
+    <div class="qcard">
+      <div class="qno"><i>1</i> 谁来画那些长得不一样的页面</div>
+      <h3>课表那张大网格、日历那个月历、消费分析那根柱状图——长得都不一样，谁负责把它们画出来？</h3>
+      <p class="why">这决定了以后加新功能时，新功能长得跟系统像不像。</p>
+      <div class="opts" data-q="q1">
+        <button class="opt" data-v="A">
+          <span class="k">A</span>
+          <span class="b">
+            <span class="t">全部由基座统一画</span>
+            <span class="o">基座提前做好几种「模板」：列表、网格、月历、柱状图。插件只能挑一个，不能自己发明。</span>
+            <span class="tag">到处长得一样</span>
+            <span class="tag w">基座要做很多模板</span>
+          </span>
+        </button>
+        <button class="opt" data-v="B">
+          <span class="k">B</span>
+          <span class="b">
+            <span class="t">插件自己画</span>
+            <span class="o">每个功能自己写界面，只规定必须用同样的颜色和字号。</span>
+            <span class="tag">想怎么画怎么画</span>
+            <span class="tag w">容易各画各的，风格乱</span>
+          </span>
+        </button>
+        <button class="opt on" data-v="C">
+          <span class="k">C</span>
+          <span class="b">
+            <span class="t">常见的样子基座画，特殊的插件自己画</span>
+            <span class="o">列表、表单、抽屉这些天天用的，基座做；课表网格、月历、图表这种只此一家的，允许插件自己画，但颜色字号必须跟系统走。</span>
+            <span class="tag">我推荐这个</span>
+            <span class="tag w">我要盯住"特殊"的边界</span>
+          </span>
+        </button>
+      </div>
+      <div class="hintbox" data-hint="q1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="qcard">
+      <div class="qno"><i>2</i> 「只是换个地方看」算不算命令</div>
+      <h3>按 <code>/</code> 输入「去今天」「打开这条详情」——这种只是挪个地方、不改任何数据的动作，要不要也算一条命令？</h3>
+      <p class="why">如果算，你以后可以用打字去任何地方；不算，就只能用鼠标点。</p>
+      <div class="opts" data-q="q2">
+        <button class="opt on" data-v="A">
+          <span class="k">A</span>
+          <span class="b">
+            <span class="t">算，但按撤销不会跳回上一页</span>
+            <span class="o">打字能去任何地方；但撤销只撤销"真的改了东西"的操作，不会因为撤销把你弹回上一个页面。</span>
+            <span class="tag">我推荐这个</span>
+            <span class="tag w">要说清"能跳页"和"能撤销"是两回事</span>
+          </span>
+        </button>
+        <button class="opt" data-v="B">
+          <span class="k">B</span>
+          <span class="b">
+            <span class="t">不算，想去哪就用鼠标点</span>
+            <span class="o">命令只处理"改数据"的事。切页面就老老实实点导航。</span>
+            <span class="tag">规则最简单</span>
+            <span class="tag w">打字只能改东西，不能去地方</span>
+          </span>
+        </button>
+      </div>
+      <div class="hintbox" data-hint="q2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="qcard">
+      <div class="qno"><i>3</i> 首页那行输入框，打完字回车变成什么</div>
+      <h3>你在首页那行框里打「周五交报告」按回车。这一下之后，它是什么？</h3>
+      <p class="why">这决定了"先记后理"到底是不是真的。</p>
+      <div class="opts" data-q="q3">
+        <button class="opt on" data-v="A">
+          <span class="k">A</span>
+          <span class="b">
+            <span class="t">马上变成一条记录，暂时不属于任何对象</span>
+            <span class="o">回车就存下来，在"今天"和"全部"里能看见它。之后你有空再决定归到哪门课。</span>
+            <span class="tag">我推荐这个</span>
+            <span class="tag">符合"先记后理"</span>
+          </span>
+        </button>
+        <button class="opt" data-v="B">
+          <span class="k">B</span>
+          <span class="b">
+            <span class="t">先丢进收件箱，等你整理时才变成正式记录</span>
+            <span class="o">它先待在收件箱，不进今天的日程。你要处理一次，它才真正出现。</span>
+            <span class="tag">收件箱更干净</span>
+            <span class="tag w">多一道手续，容易忘</span>
+          </span>
+        </button>
+      </div>
+      <div class="hintbox" data-hint="q3"></div>
+    </div>
+  </div>
+
+  <!-- ================= 二、聚合 ================= -->
+  <div class="sect">
+    <div class="sect-h"><span class="no">二</span><h2>「今天」怎么拿到别人的数据</h2></div>
+    <div class="sect-sub">
+      你说的这个问题，是整个插件化最容易崩的地方。<b>左边拨开关，右边立刻能看到今天变成什么样。</b>
+    </div>
+
+    <div class="panel" style="margin-bottom:15px">
+      <div class="panel-b" style="padding:6px 10px 12px">
+        <div class="wire" id="wire"></div>
+        <p style="text-align:center;font-size:10.5px;color:#a3aab9;line-height:1.6">
+          「今天」只认识中间那个汇总口，<b style="color:#525d75">不认识任何一个插件</b>
+        </p>
+      </div>
+    </div>
+
+    <div class="demo">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>有哪些数据源</h3>
+          <span class="n" id="srccount">5 / 5</span>
+        </div>
+        <div class="panel-b" id="srclist"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-h">
+          <h3>今天（实时）</h3>
+          <span class="n" id="stat">时间线 5 条 · 来自 3 处</span>
+        </div>
+        <div class="panel-b" style="padding:0">
+          <div class="today">
+            <p class="ttl">今天</p>
+            <p class="sub">11 月 24 日 星期二 · 第 13 周</p>
+            <div class="tlist" id="tlist"></div>
+            <div class="sidecards" id="sidecards"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note">
+      <h4>关键点：这个"汇总口"由基座提供</h4>
+      <p>
+        课表插件说「我能往时间线上交东西」，事项插件也这么说，物品插件也这么说。<br>
+        基座就记下这批贡献者。今天要显示时间线时，只问基座一句：<code>给我今天的条目</code>，
+        基座挨个去问，合在一起按时间排好，再标上「这条来自课表」。
+      </p>
+      <p>
+        <b>好处是：今天永远不需要知道有几个插件。</b>以后加"健身"插件，只要声明"我能交时间线条目"，
+        今天页自动就多出健身的内容，<b>今天这部分代码一行都不用改</b>。
+      </p>
+    </div>
+
+    <div class="vs">
+      <div class="vsc bad">
+        <h4>如果不用汇总口，会怎样</h4>
+        <p>今天自己去 import 课表、事项、物品、费用……</p>
+        <ul>
+          <li>每加一个插件，今天的代码就要改一次</li>
+          <li>关掉某个插件，今天可能直接崩</li>
+          <li>插件之间互相认识，改一个牵连一片</li>
+        </ul>
+      </div>
+      <div class="vsc good">
+        <h4>用汇总口，会怎样</h4>
+        <p>今天只跟基座说话，插件只跟基座说话。</p>
+        <ul>
+          <li>加插件，今天的代码不用动</li>
+          <li>关插件，只有那一块变成提示，其他照常</li>
+          <li>插件之间不直接认识（换掉一个不影响另一个）</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="note" style="border-left-color:#1a8a5f">
+      <h4 style="color:#136b4a">关掉之后：直接当作不存在</h4>
+      <p>
+        比如「归还移动硬盘」这条，来自物品插件。关掉物品插件后，今天<b>直接不显示它</b>——
+        不提示、不占位、不说「暂不可查」。
+      </p>
+      <p>
+        理由：关掉一个功能，就是告诉系统「我不需要它了」。这时候还在页面上留一句「它已关闭」，
+        等于每次打开都提醒你一次「你关了个东西」。<b>安静地消失才是关闭该有的样子。</b>
+        资料在数据里没丢，重新打开它自己回来。
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+  /* ================= 一、三个选择 ================= */
+  var HINTS={
+    q1:{
+      A:'基座要提前做很多模板，做法笨但整齐。课表这种网格很难塞进"列表"里，可能要花几周。',
+      B:'最自由，但第三方插件也会这么干，最后可能一个功能一个样。',
+      C:'日常页面整齐，特殊页面也画得出来。代价是我要守住一条线：插件自绘的部分必须用同一套颜色字号，不能自己发明。'
+    },
+    q2:{
+      A:'好处：熟练用户打字就能去任何地方，不用找。代价：要明说"能跳页"和"能撤销"是两件事，不然用户会困惑。',
+      B:'最省事。但打字就只能改东西，去别的地方还是得点。'
+    },
+    q3:{
+      A:'回车就落地。它就在"今天"里，你能看见、能编辑、能设提醒，只是暂时没归到哪门课。这就是"先记后理"。',
+      B:'收件箱更干净，但那条记录在"今天"里看不见。用户可能记完就忘了，这恰好是"先记后理"想避免的事。'
+    }
+  };
+
+  $$('.opts').forEach(function(group){
+    var q=group.dataset.q;
+    var hint=document.querySelector('[data-hint="'+q+'"]');
+    group.addEventListener('click',function(e){
+      var btn=e.target.closest('.opt');
+      if(!btn) return;
+      $$('.opt',group).forEach(function(o){ o.classList.remove('on'); });
+      btn.classList.add('on');
+      if(hint){
+        hint.textContent='选了 '+btn.dataset.v+'：'+HINTS[q][btn.dataset.v];
+        hint.classList.add('show');
+      }
+    });
+  });
+
+  /* ================= 二、聚合演示 ================= */
+  var SOURCES=[
+    { id:'courses', name:'课表', color:'#5b6ee8', kind:'timeline', on:true,
+      entries:[
+        {tm:'08:00', ti:'材料力学', me:'实验楼 A302 · 张老师'},
+        {tm:'10:00', ti:'大学英语', me:'文科楼 B201 · Unit 5'}
+      ]},
+    { id:'items', name:'事项', color:'#e0952a', kind:'timeline', on:true,
+      entries:[
+        {tm:'14:00', ti:'结构建模', me:'实验楼 3 层 · 进行中'},
+        {tm:'16:00', ti:'约见王老师', me:'地点待定'},
+        {tm:'21:30', ti:'交报名表草稿', me:'今晚截止'}
+      ]},
+    { id:'belongings', name:'物品', color:'#c1495e', kind:'timeline', on:true,
+      entries:[
+        {tm:'全天', ti:'归还移动硬盘', me:'明天到期 · 摄影社器材柜'}
+      ]},
+    { id:'costs', name:'费用', color:'#28a06a', kind:'side', on:true,
+      side:{k:'今日支出', v:'¥182.50', n:'比昨天多 ¥40'}},
+    { id:'notes', name:'随记', color:'#9a6bf0', kind:'side', on:true,
+      side:{k:'今天记了', v:'2 条', n:'结构建模 · 外拍路线'}}
+  ];
+
+  /* ---- 顶部连线图 ---- */
+  function renderWire(){
+    var w=$('#wire');
+    if(!w) return;
+    var html='';
+    SOURCES.forEach(function(s){
+      html+='<div class="node'+(s.on?'':' off')+'">'+
+        '<span class="box" style="border-color:color-mix(in oklab,'+s.color+' 30%,#e7ebf3)">'+s.name+'</span>'+
+        '<span class="lbl">'+(s.kind==='timeline'?'交时间线':'交侧栏')+'</span>'+
+        '</div>';
+      html+='<span class="conn">→</span>';
+    });
+    html+='<div class="node"><span class="box core">基座汇总</span><span class="lbl">只此一个接口</span></div>';
+    html+='<span class="conn">→</span>';
+    html+='<div class="node"><span class="box" style="border-color:#cdd8fb;color:#2a48c4">今天</span><span class="lbl">不认识上面任何</span></div>';
+    w.innerHTML=html;
+  }
+
+  /* ---- 数据源列表 ---- */
+  function renderSources(){
+    var list=$('#srclist');
+    if(!list) return;
+    list.innerHTML='';
+    SOURCES.forEach(function(s){
+      var row=document.createElement('div');
+      row.className='srcrow'+(s.on?'':' off');
+      row.innerHTML='<span class="dot" style="--c:'+s.color+'"></span>'+
+        '<span class="nm">'+s.name+'</span>'+
+        '<span class="kind">'+(s.kind==='timeline'?'时间线':'侧栏')+'</span>'+
+        '<span class="sw'+(s.on?' on':'')+'" role="switch" aria-checked="'+(s.on?'true':'false')+'" data-src="'+s.id+'"></span>';
+      list.appendChild(row);
+    });
+  }
+
+  /* ---- 今天渲染（核心） ---- */
+  function renderToday(){
+    var tlist=$('#tlist');
+    var sidecards=$('#sidecards');
+    if(!tlist) return;
+
+    /* 1. 向所有"交时间线"的源要数据 */
+    var contributions=[];   // {source, entries|error}
+    SOURCES.forEach(function(s){
+      if(s.kind!=='timeline') return;
+      if(!s.on){
+        contributions.push({source:s, error:'已关闭'});
+        return;
+      }
+      contributions.push({source:s, entries:s.entries});
+    });
+
+    /* 2. 合并 + 按时间排序 */
+    var merged=[];
+    contributions.forEach(function(c){
+      if(c.error) return;
+      c.entries.forEach(function(e){
+        merged.push({tm:e.tm, ti:e.ti, me:e.me, color:c.source.color, src:c.source.name});
+      });
+    });
+    merged.sort(function(a,b){
+      var ka=a.tm==='全天'?9999:parseInt(a.tm.replace(':',''),10);
+      var kb=b.tm==='全天'?9999:parseInt(b.tm.replace(':',''),10);
+      return ka-kb;
+    });
+
+    /* 3. 渲染时间线 */
+    tlist.innerHTML='';
+    if(!merged.length){
+      tlist.innerHTML='<div class="empty">今天没有可显示的内容</div>';
+    }
+    merged.forEach(function(e){
+      var row=document.createElement('div');
+      row.className='trow';
+      row.style.setProperty('--c',e.color);
+      row.innerHTML='<span class="tm">'+e.tm+'</span>'+
+        '<div class="cd"><span class="src">'+e.src+'</span>'+
+        '<div class="ti">'+e.ti+'</div><div class="me">'+e.me+'</div></div>';
+      tlist.appendChild(row);
+    });
+
+    /* 4. 已关闭的源：直接不显示（不提示、不占位） */
+
+    /* 5. 侧栏卡片 */
+    sidecards.innerHTML='';
+    var hasSide=false;
+    SOURCES.forEach(function(s){
+      if(s.kind!=='side'||!s.on||!s.side) return;
+      hasSide=true;
+      var el=document.createElement('div');
+      el.className='sc';
+      el.style.setProperty('--c',s.color);
+      el.innerHTML='<div class="h"><span class="d"></span>'+s.side.k+'</div>'+
+        '<div class="v">'+s.side.v+'</div><div class="n">'+s.side.n+'</div>';
+      sidecards.appendChild(el);
+    });
+    /* 侧栏全关时也只留空白，不写"都已关闭" */
+
+    /* 6. 统计 */
+    var onSrc=SOURCES.filter(function(s){return s.on&&s.kind==='timeline'}).length;
+    var st=$('#stat');
+    if(st) st.textContent='时间线 '+merged.length+' 条 · 来自 '+onSrc+' 处';
+
+    var sc=$('#srccount');
+    if(sc){
+      var on=SOURCES.filter(function(s){return s.on}).length;
+      sc.textContent=on+' / '+SOURCES.length;
+    }
+  }
+
+  function renderAll(){
+    renderWire();
+    renderSources();
+    renderToday();
+  }
+
+  /* ---- 开关 ---- */
+  var srclist=$('#srclist');
+  if(srclist){
+    srclist.addEventListener('click',function(e){
+      var sw=e.target.closest('.sw');
+      if(!sw) return;
+      var id=sw.dataset.src;
+      SOURCES.forEach(function(s){ if(s.id===id) s.on=!s.on; });
+      renderAll();
+    });
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
