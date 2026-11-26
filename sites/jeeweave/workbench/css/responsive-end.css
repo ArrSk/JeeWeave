@@ -1,0 +1,353 @@
+/* ============================================================
+   几微工作台 · responsive-end.css
+   全局媒体查询（必须最后加载）
+   按原 <style> 顺序拆分；加载顺序见 index.html，勿随意调换。
+   ============================================================ */
+
+/* ============================================================
+   响应式：所有媒体查询统一放在最后
+   ============================================================
+   顺序说明：基础规则在上，媒体查询在下。
+   按断点从宽到窄排列，窄屏规则后出现、可覆盖宽屏规则。
+   ============================================================ */
+
+@media (max-width: 1180px) {
+  .grid-2 { grid-template-columns: minmax(0,1fr) 284px; }
+  .plugins-layout { grid-template-columns: minmax(0,1fr) 252px; }
+  .dock.is-open { width: 320px; }
+  .dock-inner { width: 320px; }
+  /* 空间紧张时对象栏先收成色点 */
+  .objs { width: 52px; }
+  .objs .objs-head span,
+  .objs .obj-item .o-nm,
+  .objs .obj-item .o-n,
+  .objs .objs-clear span,
+  .objs .add-obj span { display: none; }
+  .objs .obj-item { justify-content: center; padding: 9px 0; }
+  .objs .objs-foot .add-obj { justify-content: center; padding: 8px 0; }
+  .objs .objs-clear { justify-content: center; padding: 8px 0; border: 1px dashed var(--line-strong); }
+  .objs .objs-clear:hover { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
+  .objs .objs-head { justify-content: center; padding: 11px 0 5px; }
+  .objs .objs-collapse { display: none; }
+}
+
+@media (max-width: 1023px) {
+  .tt-scroll { overflow-x: hidden; }
+  .tt-grid { grid-template-columns: 46px repeat(7, minmax(0, 1fr)); min-width: 0; padding: 0 6px 8px; }
+  .tt-block { padding: 5px 6px 6px; }
+  .tt-block span { display: none; }
+}
+
+@media (max-width: 1000px) {
+.capture-bar-inner { height: 46px; padding-left: 10px; }
+  .capture-bar input { font-size: 16px; }
+  .capture-submit { height: 34px; }
+.edit-field { gap: 5px; }
+  .edit-field label { font-size: 11.5px; letter-spacing: .03em; }
+  .edit-field input, .edit-field select, .edit-field textarea {
+    font-size: 16px;
+    padding: 7px 11px;
+    line-height: 1.35;
+  }
+  .edit-field select {
+    padding-right: 30px;
+    background-position: right 10px center;
+  }
+  .edit-field textarea { padding: 8px 11px; }
+  .edit-row2 { gap: 8px; }
+.demo-badge { display: none; }
+.grid-2 { grid-template-columns: minmax(0,1fr); }
+  .plugins-layout { grid-template-columns: minmax(0,1fr); }
+  .market-panel { position: static; }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .dock { position: fixed; z-index: 64; top: var(--topbar-h); right: 0; bottom: 0; }
+  .dock.is-open { width: min(352px, 100vw); }
+
+  /* ---- 对象：窄屏改为可拖动浮胶囊 ---- */
+  .objs {
+    position: fixed; z-index: 61;
+    left: 0; top: 0;
+    width: auto; height: auto;
+    flex-direction: row; align-items: center;
+    border: 0; background: none;
+    padding: 0;
+    overflow: visible;
+    transform: translate3d(var(--x, 0px), var(--y, 0px), 0);
+    will-change: transform;
+    touch-action: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  /* 胶囊本体 */
+  .objs-capsule {
+    display: flex; align-items: center; gap: 6px;
+    height: 38px; padding: 0 12px 0 11px;
+    border-radius: 99px;
+    background: color-mix(in oklab, var(--surface) 94%, transparent);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 2px 6px -2px rgba(15,21,34,.14), 0 10px 24px -14px rgba(15,21,34,.4);
+    backdrop-filter: blur(14px) saturate(1.6);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+    transition: transform 160ms var(--ease), box-shadow 160ms var(--ease), border-color 160ms var(--ease);
+  }
+  .objs.is-dragging .objs-capsule {
+    cursor: grabbing;
+    transform: scale(1.04);
+    box-shadow: 0 4px 10px -2px rgba(15,21,34,.2), 0 18px 40px -18px rgba(15,21,34,.55);
+  }
+  .objs.is-scoped .objs-capsule {
+    border-color: color-mix(in oklab, var(--c) 46%, var(--line-strong));
+    background: color-mix(in oklab, var(--c) 10%, var(--surface));
+  }
+  .objs-capsule .c-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--c, var(--ink-4)); flex: none;
+    transition: background 160ms var(--ease);
+  }
+  .objs.is-scoped .objs-capsule .c-dot {
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 22%, transparent);
+  }
+  .objs-capsule .c-name {
+    font-size: 12.5px; font-weight: 560; color: var(--ink-2);
+    white-space: nowrap;
+    max-width: 128px; overflow: hidden; text-overflow: ellipsis;
+  }
+  .objs.is-scoped .objs-capsule .c-name {
+    color: color-mix(in oklab, var(--c) 66%, var(--ink));
+    font-weight: 620;
+  }
+  .objs-capsule .c-chev { color: var(--ink-4); flex: none; }
+  .objs.is-scoped .objs-capsule .c-chev { display: none; }
+
+  /* 清除筛选的 × */
+  .objs-x {
+    display: none;
+    place-items: center;
+    width: 22px; height: 22px; margin-left: -2px; margin-right: -4px;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--c) 18%, transparent);
+    color: color-mix(in oklab, var(--c) 70%, var(--ink));
+    flex: none;
+  }
+  .objs.is-scoped .objs-x { display: grid; }
+  .objs-x:active { background: color-mix(in oklab, var(--c) 30%, transparent); }
+
+  /* 手机浮胶囊与旧触发条：桌面端一律隐藏 */
+  .objs .objs-trigger { display: none; }
+  /* 桌面栏结构在窄屏全部隐藏 */
+  .objs .objs-head,
+  .objs .objs-list,
+  .objs .objs-foot { display: none; }
+/* 可聚焦文本输入：16px（防 iOS 自动缩放） */
+  .capture-bar input,
+  .palette-input input,
+  .edit-field input:not([type="checkbox"]):not([type="radio"]),
+  .edit-field textarea,
+  .dock-input textarea {
+    font-size: 16px;
+  }
+
+  /* 收紧内边距，避免 16px 撑成大方块 */
+  .edit-field input,
+  .edit-field textarea {
+    padding: 6px 10px;
+    line-height: 1.3;
+  }
+  .edit-field { gap: 4px; }
+
+  /* select 不是文本输入，iOS 不会因它缩放；保持桌面字号，只加高触控区 */
+  .edit-field select {
+    font-size: 13px;
+    padding: 6px 28px 6px 10px;
+    height: 38px;
+  }
+
+  /* 触控目标加高，但字号不变 */
+  .btn { height: 34px; }
+  .btn-sm { height: 30px; }
+  .rail-item { height: 34px; }
+  .obj-item { height: 33px; }
+  .tree-row, .tree-leaf { height: 32px; }
+
+  /* 胶囊略大（拇指操作），字号只加 0.5px */
+  .objs-capsule .c-name { font-size: 13px; }
+
+  /* 对象抽屉的卡片留出点击余量 */
+  .obj-sheet-foot .btn { height: 42px; }
+.obj-chip { padding: 9px 13px; font-size: 13.5px; }
+.undo-hint { left: 12px; right: 12px; bottom: 80px; justify-content: space-between; }
+.course-head { gap: 10px; padding-bottom: 12px; }
+  .course-head-center { order: 3; width: 100%; margin: 4px 0 0; justify-content: center; }
+  .course-head-right { order: 2; margin-left: auto; }
+  .course-name-btn { font-size: 15px; }
+  .course-toolbar { gap: 8px; }
+  .course-tip { display: none; }
+  .cg-course b { font-size: 12px; }
+  .cg-course .cg-meta { font-size: 10px; }
+  .cg-period b { font-size: 11.5px; }
+  .cg-period span { font-size: 9.5px; }
+.color-pick { min-width: 46px; height: 34px; }
+  .week-mode { height: 36px; }
+  .week-chip { height: 34px; }
+.cal-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cw-grid { grid-template-columns: minmax(0, 1fr); }
+  .cw-col { border-left: 0; border-top: 1px solid var(--line-soft); }
+  .cw-col:first-child { border-top: 0; }
+  .cw-body { min-height: 0; }
+  .cal-wrap .panel { overflow: hidden; }
+.cs-tab { height: 34px; font-size: 13px; }
+  .cs-period-row input { font-size: 16px; padding: 7px; }
+  .cs-batch-row { padding: 10px 8px; }
+.course-overview { grid-template-columns: minmax(0, 1fr); }
+  .co-stats { gap: 6px; }
+  .co-stat b { font-size: 17px; }
+  .co-today-body b { font-size: 13.5px; }
+  .co-today-body span { font-size: 11.5px; }
+}
+
+@media (max-width: 860px) {
+.rail { position: fixed; z-index: 62; top: var(--topbar-h); left: 0; bottom: 0; width: 236px; background: var(--rail-solid); transform: translateX(-100%); transition: transform 260ms var(--ease); box-shadow: var(--shadow-3); }
+  .rail.is-open { transform: none; }
+  .stage { padding: 16px 14px 70px; }
+  .pagehead { flex-wrap: wrap; }
+  .pagehead h1 { font-size: 21px; }
+  .pagehead-actions { width: 100%; }
+  .pagehead-actions .btn { flex: 1; }
+  .search-pill { min-width: 0; width: 31px; padding: 0; justify-content: center; }
+  .search-pill > span, .search-pill kbd { display: none; }
+  .crumb { display: none; }
+  .grid-3, .stat-row { grid-template-columns: minmax(0,1fr); }
+  .tl-item { grid-template-columns: 42px 10px minmax(0,1fr); gap: 0 7px; }
+  .tl-list { padding: 0 12px 2px; }
+  .tl-group { padding-left: 12px; padding-right: 12px; }
+  .now-line { margin-left: 12px; margin-right: 12px; }
+  .done-fold { margin-left: 12px; width: calc(100% - 24px); }
+  .drawer { top: var(--topbar-h); width: 100vw; }
+  .cal-day { min-height: 56px; }
+.rail-toggle { display: grid; }
+}
+
+@media (max-width: 719px) {
+  .tt-scroll { overflow-x: hidden; }
+  .tt-grid { display: none; }
+  .tt-daypicker { display: flex; }
+  .tt-single { display: flex; }
+}
+
+@media (max-width: 620px) {
+.course-head-right .btn span { display: none; }
+  .course-stats { display: none; }
+
+  /* 关键：取消横滑，7 列平分 */
+  .course-grid-scroll { overflow-x: hidden; }
+  .course-grid-head { overflow-x: visible; }
+
+  .course-grid-head,
+  .course-grid-body {
+    grid-template-columns: 30px repeat(7, minmax(0, 1fr)) !important;
+    min-width: 0;
+  }
+
+  /* 表头压缩 */
+  .course-grid-head > div {
+    padding: 6px 1px 7px;
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+  .course-grid-head > div:first-child { font-size: 9px; }
+  .course-grid-head .ch-sub { font-size: 8.5px; margin-top: 0; }
+
+  /* 节次列压缩 */
+  .cg-period { padding: 5px 3px 5px 0; }
+  .cg-period b { font-size: 10.5px; line-height: 1.25; }
+  .cg-period span { font-size: 8.5px; line-height: 1.35; }
+
+  /* 单元格行高 44px（原 38px 太挤） */
+  .cg-cell { min-height: 44px; }
+
+  /* 课程卡：窄屏只留课程名，居中，不拥挤 */
+  .cg-course {
+    inset: 2px;
+    padding: 4px 3px;
+    border-left-width: 2.5px;
+    border-radius: 6px;
+    gap: 0;
+  }
+  .cg-course b {
+    font-size: 10.5px;
+    line-height: 1.25;
+    -webkit-line-clamp: 3;
+    word-break: break-word;
+    letter-spacing: 0;
+  }
+  /* 窄屏：隐藏教师和节次，保留教室 */
+  .cg-course .cg-meta { display: none; }
+  .cg-course .cg-meta.is-room { display: block; font-size: 9px; line-height: 1.25; }
+/* 月份头压缩 */
+  .cal-head { padding: 9px 12px; }
+  .cal-month { font-size: 14px; }
+  .cal-month span { font-size: 11px; margin-left: 4px; }
+  .cal-head .icon-btn { width: 28px; height: 28px; }
+
+  /* 网格：7 列平分，无内边距浪费 */
+  .cal-grid {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    padding: 4px 4px 6px;
+  }
+
+  .cal-dow {
+    padding: 3px 0 4px;
+    font-size: 9.5px;
+    letter-spacing: 0;
+  }
+
+  /* 格子：高度压到 44px，靠内容撑高 */
+  .cal-day {
+    min-height: 44px;
+    padding: 2px 2px 3px;
+    margin: 0;
+    border-radius: 4px;
+  }
+
+  .cal-num {
+    width: 16px; height: 16px;
+    font-size: 10px;
+  }
+
+  .cal-evs { margin-top: 1px; gap: 1.5px; }
+
+  .cal-ev {
+    font-size: 8px;
+    line-height: 1.2;
+    padding: 1px 2px;
+    border-radius: 2px;
+    gap: 2px;
+  }
+  .cal-ev::before { width: 2px; height: 2px; }
+
+  /* 「+N」折叠提示 */
+  .cal-evs .cal-ev[style*="--ink-4"] {
+    font-size: 8px;
+    font-weight: 600;
+    color: var(--ink-4);
+    background: none;
+    padding: 0 2px;
+  }
+}
+
+@media (max-width: 520px) {
+  .guide { padding: 18px 18px 14px; }
+  .guide-step h2 { font-size: 16.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+}
+.demo-badge .build-tag { font-size: 9.5px; font-weight: 500; color: var(--ink-4); font-family: var(--mono); }

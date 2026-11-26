@@ -3,7 +3,7 @@ const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require
 app.whenReady().then(async()=>{
  w=new BrowserWindow({show:false,width:1440,height:950,useContentSize:true,webPreferences:{sandbox:true,offscreen:true,backgroundThrottling:false}});w.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message)})
  const run=async c=>{try{return await w.webContents.executeJavaScript(c)}catch(error){console.error('Operation:',c,errors);throw error}},pause=(ms=260)=>new Promise(r=>setTimeout(r,ms)),check=async(c,label)=>{assert.ok(await run(c),label);n++}
- const click=async selector=>{const p=await run(`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b)throw Error('missing '+${JSON.stringify(selector)});b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b}})()`);assert.ok(p.hit,'reachable '+selector);w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,x:p.x,y:p.y});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,x:p.x,y:p.y});await pause()}
+ const click=async selector=>{const p=await run(`(()=>{const b=document.querySelector(${JSON.stringify(selector)});if(!b)throw Error('missing '+${JSON.stringify(selector)});b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return{x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),hit:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}})()`);assert.ok(p.hit,'reachable '+selector);w.webContents.sendInputEvent({type:'mouseDown',button:'left',clickCount:1,x:p.x,y:p.y});w.webContents.sendInputEvent({type:'mouseUp',button:'left',clickCount:1,x:p.x,y:p.y});await pause()}
  const submit=async(code)=>{await run(`(()=>{const f=document.querySelector('#project-editor-form');${code};f.requestSubmit();return true})()`);await pause()}
  const shot=async name=>{if(process.argv.includes('--capture'))fs.writeFileSync(path.join(out,name+'.png'),(await w.webContents.capturePage()).toPNG())}
  await w.loadFile(path.resolve(__dirname,'../concept/index.html'));await pause()
@@ -27,12 +27,14 @@ app.whenReady().then(async()=>{
    n++
  }
  const formType=async(width)=>{
-   await typeSignature(['.capture-fields .field>span','#item-form .field>span','#course-form .field>span','.course-batch .feature-form>label','#drawer-attachments .field>span'],['11px','500','16.5px'],width+' field labels')
-   await check(`(()=>{const tabs=[...document.querySelectorAll('#source-tabs .source-tab')],labels=[...document.querySelectorAll('.capture-fields .field>span')];const reference=getComputedStyle(tabs[0]);return tabs.length===5&&labels.length===2&&reference.fontSize==='11.5px'&&reference.fontWeight==='550'&&labels.every(node=>{const style=getComputedStyle(node);return style.fontFamily===reference.fontFamily&&style.fontSize==='11px'&&style.fontWeight==='500'})})()`,width+' field labels are smaller and lighter than the source tabs')
+   await typeSignature(['.capture-fields .field>span','#item-form .field>span','#course-form .field>span','.course-batch .feature-form>label','#drawer-attachments .field>span'],['11px','600','16.5px'],width+' field labels')
+   await check(`(()=>{const tabs=[...document.querySelectorAll('#source-tabs .source-tab')],labels=[...document.querySelectorAll('.capture-fields .field>span')];const reference=getComputedStyle(tabs[0]);return tabs.length===5&&labels.length===2&&reference.fontSize==='12px'&&reference.fontWeight==='600'&&labels.every(node=>{const style=getComputedStyle(node);return style.fontFamily===reference.fontFamily&&style.fontSize==='11px'&&style.fontWeight==='600'})})()`,width+' field labels are smaller and lighter than the source tabs')
    await typeSignature(['#capture-help','#drawer-capture .drawer-note','#drawer-item .form-hint','#drawer-attachments .drawer-sub','.course-settings-pane .form-hint'],['12px','400','19.2px'],width+' form help')
  }
+ const checkboxType=()=>run(`[...document.querySelectorAll('label:has(>input[type="checkbox"][id])')].map(label=>{const style=getComputedStyle(label);return [label.firstElementChild.id,style.fontFamily,style.fontSize,style.fontWeight,style.lineHeight,style.color]})`)
+ const desktopCheckboxType=await checkboxType()
  await scan('desktop today');await shot('today-desktop');
- await check(`(()=>{const preview=document.querySelector('[data-today-inbox]');return preview&&getComputedStyle(preview.querySelector('small')).fontSize==='10.5px'&&getComputedStyle(document.querySelector('.top-search span')).fontSize==='11.5px'})()`,'today inbox notes and search hint are compact')
+ await check(`(()=>{const preview=document.querySelector('[data-today-inbox]');return preview&&getComputedStyle(preview.querySelector('small')).fontSize==='11px'&&getComputedStyle(document.querySelector('.top-search span')).fontSize==='12px'})()`,'today inbox notes and search hint are compact')
  const previewId=await run(`document.querySelector('[data-today-inbox]').dataset.todayInbox`)
  await click('[data-today-inbox]')
  await check(`document.body.dataset.page==='inbox'&&document.activeElement.dataset.inboxId===${JSON.stringify(previewId)}&&[...document.querySelectorAll('.inbox-record-actions button')].every(button=>button.clientWidth===28&&button.getAttribute('aria-label'))`,'preview opens the exact receipt and row actions have named icons')
@@ -50,9 +52,9 @@ app.whenReady().then(async()=>{
  await click('.fn-rail [data-view="today"]')
  await check(`(()=>{const button=document.querySelector('#today-timeline [data-alarm]');button.focus();const id=button.dataset.alarm,on=button.getAttribute('aria-pressed');button.click();return document.activeElement.dataset.alarm===id&&document.activeElement.getAttribute('aria-pressed')!==on})()`,'activating a focused reminder updates state and retains focus')
  await click('[data-collection="notes"]');await scan('desktop notes');await shot('notes-desktop');
- await check(`(()=>{const card=document.querySelector('.note-preview'),copy=card.querySelector('.note-preview-body');return getComputedStyle(document.querySelector('#record-search'),'::placeholder').fontSize==='11.5px'&&card.querySelectorAll('[data-record-edit]').length===1&&copy.clientWidth>=card.clientWidth-26&&getComputedStyle(card.querySelector('footer')).borderTopWidth==='1px'})()`,'note body spans the card and project metadata has its own band')
+ await check(`(()=>{const card=document.querySelector('.note-preview'),copy=card.querySelector('.note-preview-body');return getComputedStyle(document.querySelector('#record-search'),'::placeholder').fontSize==='12px'&&card.querySelectorAll('[data-record-edit]').length===1&&copy.clientWidth>=card.clientWidth-26&&getComputedStyle(card.querySelector('footer')).borderTopWidth==='1px'})()`,'note body spans the card and project metadata has its own band')
  await click('[data-record-new]');await scan('desktop note editor');
- await typeSignature(['.capture-fields .field>span','#feature-page-notes .record-toolbar>label','#record-form .field>span'],['11px','500','16.5px'],'desktop capture, filters and record editor labels')
+ await typeSignature(['.capture-fields .field>span','#feature-page-notes .record-toolbar>label','#record-form .field>span'],['11px','600','16.5px'],'desktop capture, filters and record editor labels')
  await click('#drawer-record [data-close]');
  await click('[data-object="contest"]');await click('[data-tab="tasks"]');await scan('desktop object');
  w.setContentSize(390,844);await pause();await scan('phone object');await inline('phone project');await shot('object-phone');await check(`[...document.querySelectorAll('.task-body')].filter(e=>e.checkVisibility()).every(e=>e.getBoundingClientRect().width>=120)`,'phone object text has room next to inline actions');
@@ -64,7 +66,18 @@ app.whenReady().then(async()=>{
  await check(`!document.querySelector('#capture-types').checkVisibility()`,'capture filters stay hidden before a draft')
  await click('#capture-run');await pause(1050)
  await check(`document.querySelector('#capture-types').checkVisibility()&&[...document.querySelectorAll('#capture-types button')].filter(node=>!node.hidden).length===3`,'only available types appear after generating a multi-type draft')
- await check(`['#capture-custom','#capture-custom-type','#extract-list [data-extract-text]'].every(selector=>{const style=getComputedStyle(document.querySelector(selector));return style.fontSize==='16px'&&style.fontWeight==='400'})`,'phone input, select and editable drafts share control typography')
+ await check(`['#capture-custom-type','#extract-list [data-extract-text]'].every(selector=>{const style=getComputedStyle(document.querySelector(selector));return style.fontSize==='13px'&&style.fontWeight==='400'})&&getComputedStyle(document.querySelector('#capture-custom')).fontSize==='16px'`,'phone shows the draft and capture dropdown at desktop size')
+ const previewType=await run(`getComputedStyle(document.querySelector('[data-extract-text]')).fontSize`)
+ w.webContents.debugger.attach('1.3')
+ await w.webContents.debugger.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true})
+ await click('[data-extract-text]')
+ const focusedType=await run(`(()=>{const input=document.querySelector('[data-extract-text]');return [document.activeElement===input,input.matches(':focus'),getComputedStyle(input).fontSize]})()`)
+ assert.deepEqual(focusedType,[true,true,'16px'],'tapping draft text focuses the phone input')
+ const blurredType=await run(`(()=>{const input=document.querySelector('[data-extract-text]');input.blur();return getComputedStyle(input).fontSize})()`)
+ w.webContents.debugger.detach()
+ const editedType=[previewType,focusedType[2],blurredType]
+ assert.deepEqual(editedType,['13px','16px','13px'],'only the focused draft field uses the phone typing size');n++
+ assert.deepEqual((await checkboxType()).filter(([id])=>desktopCheckboxType.some(([desktopId])=>desktopId===id)),desktopCheckboxType,'checkbox label typography matches the desktop');n++
  await run(`document.querySelector('#capture-types').scrollIntoView({block:'center'});true`);await pause();await shot('capture-draft-phone')
  await click('#drawer-capture [data-close]')
  await click('.mobile-launch');await check(`!document.querySelector('#mobile-menu-content [data-open="capture"]')`,'capture has no independent mobile entry')

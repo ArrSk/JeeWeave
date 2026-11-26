@@ -44,6 +44,7 @@
   --ink-3: #626d80;
   --ink-search: #55647a;
   --on-accent: #ffffff;
+  --on-accent-dim: rgba(255, 255, 255, .84);
   --ink-on-night: #f2f5fb;
 
   /* ---------- 线与边界 ---------- */
@@ -98,7 +99,9 @@
   --bad-ink: #a62640;
   --bad-ink-strong: #b42318;
 
-  /* ---------- 数据色线：课程 / 项目 / 社团 / 生活 / 截止 ---------- */
+  /* ---------- 对象色线：课程 / 项目 / 社团 / 生活 / 截止 ----------
+     这组是数据语义色，被 .dot-* / .kind-* / .bar-* 等直接引用，
+     不能只有 --chip-* 那一套（那是课程表里的科目配色）。 */
   --course: #3550c8;
   --course-bg: #eef2ff;
   --project: #8a5d0a;
@@ -113,9 +116,23 @@
   --deadline: #b23a5a;
   --deadline-bg: #fbeaf0;
   --mark-held: #a8b1c2;
-  --violet: #6b46c1;
-  --violet-bg: #f1ecff;
-  --violet-line: #d8ccff;
+
+  /* ---------- 课程色线（CSS 变量形式，供 .color-* 类内部使用） ---------- */
+  --chip-course: #3550c8;
+  --chip-course-bg: #eef2ff;
+  --chip-course-line: #c9d5ff;
+  --chip-physics: #0f7480;
+  --chip-physics-bg: #e1f2f4;
+  --chip-physics-line: #bfe2e6;
+  --chip-english: #6b46c1;
+  --chip-english-bg: #f1ecff;
+  --chip-english-line: #d8ccff;
+  --chip-math: #8a5d0a;
+  --chip-math-bg: #fbf2de;
+  --chip-math-line: #eed9a8;
+  --chip-lab: #167a54;
+  --chip-lab-bg: #e6f3ec;
+  --chip-lab-line: #bfe0cd;
 
   /* ---------- 夜间面板（账号演示） ---------- */
   --night: #101218;
@@ -149,6 +166,7 @@
   --text-label: 11px;
   --text-meta: 12px;
   --text-body: 13px;
+  --text-checkbox: 13px;
   --text-section: 15px;
   --text-title: 24px;
   --text-title-sm: 22px;
@@ -160,17 +178,21 @@
   --type-body: var(--text-body);
   --type-meta: var(--text-meta);
   --type-field-value: var(--text-body);
-  --type-compact-label: 11.5px;
 
-  /* ---------- 字重：两档（550/650 在中文下等于 700，下一批删除） ---------- */
+  /* ---------- 字重 ----------
+     原来的 550/650/680/700 在中文里全都落到 Microsoft YaHei UI 的 Bold(700)：
+     YaHei 只有 Regular(400) 与 Bold(700)，而 CSS 对 >500 的目标优先向上匹配。
+     因此把这几档统一到 --weight-bold = 600：
+       · 中文：600 仍向上匹配到 700，观感与改动前一致；
+       · 拉丁文：Segoe UI Variable 有真实 600 实例，54 处原本就是 600 的不变，
+         只有写 700 的少量标题略细，比把 54 处都加粗更接近原样。
+     下一批若要更精确，按截图逐处决定是否另立 700 档。 */
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-bold: 600;
-  --weight-compact-label: 550;
 
   /* ---------- 字体 ---------- */
   --font: "Segoe UI Variable Text", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-search: "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   --mono: "Cascadia Code", "SFMono-Regular", "Segoe UI Mono", Consolas, monospace;
 
   /* ---------- 间距：六档 + 1px 线（逐处替换留到下一批） ---------- */
@@ -182,11 +204,18 @@
   --space-6: 32px;
   --space-hair: 1px;
 
-  /* ---------- 圆角：五档 + 胶囊/圆 ---------- */
+  /* ---------- 圆角 ----------
+     这一步只做「等值改名」，不合并相近值：
+     现有规则里 2/3/5/7/9/10/11/13/14/18px 等仍保留字面量，因为把 9px 改成 8px
+     会让每个卡片肉眼可见地变方，属于下一批的工作。
+
+     旧名沿用旧值，不能改：基线里 --radius 是 12px、--radius-lg 是 16px，
+     已有 7 处引用 var(--radius)、1 处引用 var(--radius-lg)，改值就会变样。 */
   --radius-xs: 4px;
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius: 12px;
+  --radius-lg: 16px;
   --radius-xl: 16px;
   --radius-pill: 999px;
   --radius-circle: 50%;

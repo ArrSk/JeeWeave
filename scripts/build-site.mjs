@@ -49,6 +49,8 @@ await mkdir(DIST, { recursive: true })
 await copyFile(path.join(WORKBENCH, 'index.html'), path.join(DIST, 'index.html'))
 await copyFile(path.join(WORKBENCH, 'manifest.webmanifest'), path.join(DIST, 'manifest.webmanifest'))
 await copyDirectory(path.join(WORKBENCH, 'assets'), path.join(DIST, 'assets'))
+await copyDirectory(path.join(WORKBENCH, 'css'), path.join(DIST, 'css'))
+await copyDirectory(path.join(WORKBENCH, 'js'), path.join(DIST, 'js'))
 await copyDirectory(path.join(WORKBENCH, 'shots'), SHOTS_OUT)
 
 // 旧版原样保留在 /classic/，便于对照和回退

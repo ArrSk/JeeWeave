@@ -64,6 +64,7 @@
       <nav class="nav-links" aria-label="主导航">
         <a href="#journey">三步快速上手</a>
         <a href="#workspace">工作台</a>
+        <a href="#both">双端体验</a>
         <a href="#modules">组装</a>
         <a href="#next">下一章</a>
       </nav>
@@ -78,8 +79,9 @@
       <nav aria-label="移动端导航">
         <a href="#journey">三步快速上手 <span>01</span></a>
         <a href="#workspace">工作台 <span>02</span></a>
-        <a href="#modules">按你的方式组装 <span>03</span></a>
-        <a href="#next">下一章 · 账号与云端 <span>04</span></a>
+        <a href="#both">双端体验 <span>03</span></a>
+        <a href="#modules">按你的方式组装 <span>04</span></a>
+        <a href="#next">下一章 · 账号与云端 <span>05</span></a>
         <a class="mobile-workbench" href="../">打开概念 Demo <svg class="icon icon-sm"><use href="#i-arrow"/></svg></a>
       </nav>
       <p>演示数据均为虚构，只留在当前页面。</p>
@@ -192,6 +194,10 @@
           <p class="eyebrow">三步快速上手 · 一条通知的旅程</p>
           <h2>一条群通知，怎样变成<span class="no-break">今天的行动？</span></h2>
           <p class="section-lead">下面三步都在浏览器里完成，不调用模型、不上传数据。这里使用固定虚构样本，只演示整理与确认的流程，不写入其他页面。想自己收一条通知，请回到概念 Demo，按 ⌘K。</p>
+          <div class="journey-actions">
+            <a class="btn btn-primary" href="../?demo=assignment-change">体验一次作业改期</a>
+            <a class="btn btn-secondary" href="../?demo=assignment-change&amp;notice=tentative">试试只说可以申请延期</a>
+          </div>
         </header>
 
         <div class="journey-layout">
@@ -576,6 +582,23 @@
           </div>
         </div>
         <p class="workspace-footnote" data-reveal><svg class="icon icon-xs"><use href="#i-shield"/></svg>所有内容均为虚构演示数据，只留在当前页面，可随时清空。</p>
+      </div>
+    </section>
+
+    <section class="section" id="both">
+      <div class="wrap">
+        <header class="section-head" data-reveal>
+          <p class="eyebrow">桌面与手机</p>
+          <h2>同一份记录，<span class="no-break">两种宽度都顺手。</span></h2>
+          <p class="section-lead">不是另做一个手机版：宽屏用三栏看清对象、时间与下一步；窄屏把对象栏收成右下角胶囊，功能栏进抽屉，课表与日历切到单日与列表。两边读的是同一份本机数据。</p>
+        </header>
+        <ul class="plain-list" data-reveal>
+          <li><span class="plain-icon"><svg class="icon icon-sm"><use href="#i-layers"/></svg></span><div><strong>宽屏看全局</strong><small>功能栏按五组常驻，对象栏把课程、竞赛与生活主题列成一层滤镜，中间是今天的录入框、时间线与下一步。</small></div></li>
+          <li><span class="plain-icon"><svg class="icon icon-sm"><use href="#i-diamond"/></svg></span><div><strong>窄屏不丢入口</strong><small>对象栏收成右下角胶囊，可拖动避开内容，点开是对象抽屉；新建、录入与勾选仍在一屏内完成。</small></div></li>
+          <li><span class="plain-icon"><svg class="icon icon-sm"><use href="#i-calendar"/></svg></span><div><strong>时间视图跟着宽度换</strong><small>课表有周、日、总览三档，日历有月、周、日三档；窄屏优先单日与列表，表格不再横向挤成一团。</small></div></li>
+          <li><span class="plain-icon"><svg class="icon icon-sm"><use href="#i-shield"/></svg></span><div><strong>数据不分成两份</strong><small>两端共用同一套存储与备份；换浏览器或清空站点数据前先导出 JSON，就能带走整份工作区。</small></div></li>
+        </ul>
+        <p class="modules-note" data-reveal>电脑端已逐页验证；手机宽度在本机浏览器模拟中验证，手机真机与多浏览器仍在逐项确认。</p>
       </div>
     </section>
 

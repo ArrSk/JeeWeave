@@ -1,5 +1,6 @@
-const CACHE='jeeweave-shell-20261120-5a'
-const FILES=['./','./index.html','./concept.js?v=20261120-5a','./concept.css?v=20261120-5a','./workbench-refinement.css?v=20261120-5a','./install.js','./manifest.webmanifest','./assets/app-icon.svg','./assets/icon-192.png','./assets/icon-512.png']
+const VERSION='20261124-3'
+const CACHE=`jeeweave-shell-${VERSION}`
+const FILES=['./','./index.html',...['workbench-commands.js','concept.js','tokens.css','concept.css','workbench-refinement.css','install.js'].map(file=>`./${file}?v=${VERSION}`),'./manifest.webmanifest','./assets/app-icon.svg','./assets/icon-192.png','./assets/icon-512.png']
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))))
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('jeeweave-shell-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())))
 self.addEventListener('fetch',event=>{

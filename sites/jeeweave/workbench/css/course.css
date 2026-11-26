@@ -1,0 +1,737 @@
+/* ============================================================
+   几微工作台 · course.css
+   多对象勾选、课表重做、课程表单、课表设置与总览
+   按原 <style> 顺序拆分；加载顺序见 index.html，勿随意调换。
+   ============================================================ */
+
+/* ============================================================
+   多对象勾选（决定 #3：一条记录可挂 2 个对象）
+   ============================================================ */
+.obj-multi {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 3px 0;
+}
+.obj-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-size: 12.5px; color: var(--ink-2);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  user-select: none;
+}
+.obj-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.obj-chip .oc-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--c, var(--ink-4)); flex: none;
+}
+.obj-chip.is-on {
+  background: color-mix(in oklab, var(--c, var(--accent)) 12%, var(--surface));
+  border-color: color-mix(in oklab, var(--c, var(--accent)) 40%, var(--line));
+  color: color-mix(in oklab, var(--c, var(--accent)) 70%, var(--ink));
+  font-weight: 580;
+}
+.obj-chip.is-on .oc-dot {
+  box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--c, var(--accent)) 22%, transparent);
+}
+
+/* 撤销提示条：左下角，不挡主要内容 */
+.undo-hint {
+  position: fixed; left: 16px; bottom: 16px; z-index: 60;
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--surface) 94%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(10px);
+  font-size: 11.5px; color: var(--ink-3);
+}
+.undo-hint b { color: var(--ink); font-weight: 580; }
+.undo-hint button {
+  height: 24px; padding: 0 10px;
+  border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent-ink);
+  font-size: 11.5px; font-weight: 560;
+  transition: background var(--dur) var(--ease);
+}
+.undo-hint button:hover { background: color-mix(in oklab, var(--accent) 18%, transparent); }
+
+/* ============================================================
+   课表：按桌面端布局重做（表头固定 / 跨节 / 色线卡片 / 重叠分道）
+   ============================================================ */
+
+.course-head {
+  display: flex; align-items: center; gap: 16px;
+  padding: 4px 2px 14px;
+  flex-wrap: wrap;
+}
+.course-head-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.course-name-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 9px;
+  border-radius: var(--r-sm);
+  font-size: 15px; font-weight: 640; letter-spacing: -.015em;
+  color: var(--ink);
+  transition: background var(--dur) var(--ease);
+}
+.course-name-btn:hover { background: var(--surface-3); }
+.course-head-meta { font-size: 12px; color: var(--ink-4); }
+
+.course-head-center {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 auto;
+}
+.course-week-label { text-align: center; min-width: 90px; }
+.course-week-label b {
+  display: block; font-size: 16px; font-weight: 640;
+  letter-spacing: -.02em; color: var(--ink);
+}
+.course-week-label small {
+  display: block; font-size: 10.5px; color: var(--ink-4); margin-top: 1px;
+}
+.course-week-label small.is-linked {
+  color: var(--accent-ink); cursor: pointer; text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.course-week-label small.is-linked:hover { color: var(--accent); }
+
+.course-head-right { display: flex; align-items: center; gap: 6px; }
+
+/* ---------- 工具条 ---------- */
+.course-toolbar {
+  display: flex; align-items: center; gap: 10px;
+  padding: 0 2px 12px;
+  flex-wrap: wrap;
+}
+.course-toolbar .spacer { flex: 1; }
+.course-tip { font-size: 11.5px; color: var(--ink-4); }
+.course-stats { font-size: 11.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.course-week-pick {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 28px; padding: 0 9px;
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px; font-weight: 540; color: var(--ink-2);
+  transition: border-color var(--dur) var(--ease);
+}
+.course-week-pick:hover { border-color: var(--line-strong); color: var(--ink); }
+
+/* ---------- 周视图：表头固定 + 内容滚动 ---------- */
+.course-week-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+
+.course-grid-head {
+  display: grid;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+}
+.course-grid-head > div {
+  padding: 9px 4px 10px;
+  text-align: center;
+  font-size: 12px; font-weight: 600; color: var(--ink-2);
+  border-left: 1px solid var(--line-soft);
+}
+.course-grid-head > div:first-child {
+  border-left: 0;
+  font-size: 11px; font-weight: 540; color: var(--ink-4);
+}
+.course-grid-head .ch-sub {
+  display: block; font-size: 10.5px; font-weight: 450;
+  color: var(--ink-4); margin-top: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.course-grid-head .ch-today {
+  background: color-mix(in oklab, var(--accent) 5%, var(--surface-2));
+  color: var(--accent-ink);
+}
+.course-grid-head .ch-today .ch-sub { color: color-mix(in oklab, var(--accent-ink) 70%, var(--ink-4)); }
+.course-grid-head .ch-weekend { background: color-mix(in oklab, var(--ink) 2%, var(--surface-2)); }
+
+.course-grid-scroll { overflow-x: auto; overflow-y: visible; }
+
+.course-grid-body {
+  display: grid;
+  min-width: 0;
+}
+
+/* 节次列：三行（节号 / 开始 / 结束） */
+.cg-period {
+  padding: 7px 6px 7px 0;
+  text-align: right;
+  border-top: 1px solid var(--line-soft);
+  border-right: 1px solid var(--line);
+  background: var(--surface-2);
+  font-variant-numeric: tabular-nums;
+}
+.cg-period b {
+  display: block; font-size: 12px; font-weight: 600; color: var(--ink-3);
+}
+.cg-period span { display: block; font-size: 10px; color: var(--ink-4); line-height: 1.5; }
+
+/* 普通格子 */
+.cg-cell {
+  border-top: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line-soft);
+  min-height: 62px;
+  position: relative;
+  transition: background var(--dur) var(--ease);
+}
+.cg-cell.is-first { border-left: 0; }
+.cg-cell.is-today { background: color-mix(in oklab, var(--accent) 3%, transparent); }
+.cg-cell.is-weekend { background: color-mix(in oklab, var(--ink) 1.5%, transparent); }
+.cg-cell.is-empty:hover { background: var(--surface-3); cursor: pointer; }
+.cg-cell.is-empty:hover::after {
+  content: "+";
+  position: absolute; inset: 0;
+  display: grid; place-items: center;
+  font-size: 16px; color: var(--ink-4);
+}
+
+/* 课程卡：左边框线 + 底部色线（桌面端风格） */
+/* 课程卡：纯色块（恢复原有风格），内容居中 */
+.cg-course {
+  position: absolute; inset: 3px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  gap: 1px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--c) 13%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--c) 26%, var(--line-soft));
+  border-left: 3px solid var(--c);
+  overflow: hidden;
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.cg-course:hover {
+  background: color-mix(in oklab, var(--c) 20%, var(--surface));
+  box-shadow: var(--shadow-1);
+}
+.cg-course b {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: color-mix(in oklab, var(--c) 68%, var(--ink));
+  letter-spacing: -.005em;
+  word-break: break-word;
+}
+.cg-course .cg-meta {
+  display: block;
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.cg-course.is-now {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 50%, transparent);
+}
+.cg-course.is-now b::after {
+  content: " · 现在";
+  font-size: 9px;
+  font-weight: 650;
+  opacity: .75;
+}
+
+/* ---------- 日视图 ---------- */
+.course-day-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+
+/* ---------- 待安排课程 ---------- */
+.course-unplaced {
+  margin-top: 14px;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.course-unplaced-head b { font-size: 13px; font-weight: 620; color: var(--ink); }
+.course-unplaced-note {
+  margin-top: 5px; font-size: 11.5px; color: var(--ink-4); line-height: 1.6;
+}
+.course-unplaced .row { padding: 10px 2px; border-bottom: 1px solid var(--line-soft); }
+.course-unplaced .row:last-child { border-bottom: 0; }
+
+/* ---------- 窄屏 ---------- */
+
+/* ============================================================
+   窄屏课表：方案 B —— 7 列全塞进 390px，不横滑
+   ============================================================
+   行高 38px，课程名 11px 两行，教室 8px。
+   列宽由 1fr 平分（约 47px），中文课程名按 4 字截断。
+   ============================================================ */
+
+/* 横滑时表头与内容同步滚动（用 JS 同步 scrollLeft） */
+.course-week-wrap.is-scrollable .course-grid-head { scrollbar-width: none; }
+
+/* ============================================================
+   添加课程表单：颜色圆块 / 节次对选 / 周次模式 / 逐周
+   ============================================================ */
+.period-pick {
+  display: flex; align-items: center; gap: 8px;
+}
+.period-pick select { flex: 1; min-width: 0; }
+.period-sep { font-size: 12.5px; color: var(--ink-4); flex: none; }
+
+.color-picks {
+  display: flex; flex-wrap: wrap; gap: 7px;
+}
+.color-pick {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 42px; height: 30px;
+  padding: 0 9px;
+  border-radius: 99px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2);
+  font-size: 11.5px; font-weight: 540; color: var(--ink-3);
+  position: relative;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.color-pick::before {
+  content: ""; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--c); margin-right: 5px; flex: none;
+}
+.color-pick:hover { border-color: var(--line-strong); color: var(--ink); }
+.color-pick.is-on {
+  border-color: var(--c);
+  background: color-mix(in oklab, var(--c) 12%, var(--surface));
+  color: color-mix(in oklab, var(--c) 70%, var(--ink));
+  font-weight: 600;
+}
+
+.week-modes { display: flex; gap: 6px; }
+.week-mode {
+  flex: 1;
+  height: 32px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 12.5px; font-weight: 520; color: var(--ink-2);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.week-mode:hover { border-color: var(--line-strong); color: var(--ink); }
+.week-mode.is-on {
+  border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.week-count {
+  float: right;
+  font-size: 10.5px; font-weight: 500; color: var(--ink-4);
+  text-transform: none; letter-spacing: 0;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+  gap: 6px;
+}
+.week-chip {
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 12px; font-weight: 540; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.week-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.week-chip.is-on {
+  border-color: color-mix(in oklab, var(--accent) 42%, var(--line));
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 620;
+}
+
+/* ============================================================
+   窄屏日历：方案 1 —— 文字两行 + 「+N」折叠，7 列不横滑
+   ============================================================ */
+
+/* 日历容器无横滑 */
+
+/* ============================================================
+   课表设置：5 个子页
+   ============================================================ */
+.cs-tabs {
+  display: flex; gap: 4px; padding: 0 0 12px;
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+.cs-tab {
+  flex: none;
+  height: 30px; padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12px; font-weight: 520; color: var(--ink-3);
+  white-space: nowrap;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+.cs-tab:hover { background: var(--surface-3); color: var(--ink); }
+.cs-tab.is-on {
+  background: var(--accent-soft); color: var(--accent-ink); font-weight: 620;
+}
+
+.cs-io-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cs-io-row:last-of-type { border-bottom: 0; }
+.cs-io-row > div { flex: 1; min-width: 0; }
+.cs-io-row b { display: block; font-size: 12.5px; font-weight: 570; color: var(--ink); }
+.cs-io-row small { display: block; font-size: 11px; color: var(--ink-4); margin-top: 2px; line-height: 1.4; }
+
+.cs-batch-list {
+  max-height: 240px; overflow-y: auto;
+  border: 1px solid var(--line); border-radius: var(--r-sm);
+  padding: 4px;
+}
+.cs-batch-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 8px; border-radius: 6px;
+  font-size: 12.5px; color: var(--ink-2);
+  cursor: pointer;
+}
+.cs-batch-row:hover { background: var(--surface-3); }
+.cs-batch-row input { margin: 0; flex: none; }
+.cs-batch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+.cs-batch-meta { font-size: 10.5px; color: var(--ink-4); flex: none; }
+
+.cs-period-head,
+.cs-period-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0,1fr) minmax(0,1fr);
+  gap: 8px;
+  align-items: center;
+}
+.cs-period-head {
+  font-size: 10px; font-weight: 640; letter-spacing: .04em;
+  color: var(--ink-4); text-transform: uppercase;
+  padding-bottom: 5px;
+}
+.cs-period-list { display: flex; flex-direction: column; gap: 5px; }
+.cs-period-row .cs-period-n {
+  font-size: 11.5px; color: var(--ink-3); font-weight: 540;
+}
+.cs-period-row input {
+  width: 100%; padding: 5px 7px;
+  border-radius: 6px; border: 1px solid var(--line);
+  background: var(--surface-2);
+  font: inherit; font-size: 12px; color: var(--ink);
+  outline: 0;
+}
+.cs-period-row input:focus { border-color: var(--accent); background: var(--surface); }
+
+.cs-switch-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cs-switch-row:last-of-type { border-bottom: 0; }
+.cs-switch-row > div { flex: 1; min-width: 0; }
+.cs-switch-row b { display: block; font-size: 12.5px; font-weight: 560; color: var(--ink); }
+.cs-switch-row small { display: block; font-size: 11px; color: var(--ink-4); margin-top: 1px; }
+
+/* 事项已完成：标题划线 + 整条变淡 */
+.row-title.is-done {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: color-mix(in oklab, var(--ink) 42%, transparent);
+  color: var(--ink-3);
+}
+.row.is-done {
+  opacity: .58;
+}
+.row.is-done .row-desc,
+.row.is-done .row-meta { opacity: .8; }
+
+/* ============================================================
+   课表总览：汇总卡片
+   ============================================================ */
+.course-overview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.co-card {
+  padding: 15px 16px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-1);
+}
+.co-card-head {
+  display: flex; align-items: center; gap: 8px;
+  margin-bottom: 13px;
+}
+.co-card-head h3 {
+  font-size: 12.5px; font-weight: 620; letter-spacing: .005em;
+  color: var(--ink-2);
+}
+.co-week-tag, .co-count {
+  margin-left: auto;
+  font-size: 10.5px; font-weight: 560;
+  color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+.co-more {
+  margin-left: auto;
+  font-size: 11.5px; color: var(--ink-4);
+  padding: 2px 5px; border-radius: 5px;
+  transition: color var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.co-more:hover { color: var(--accent-ink); background: var(--accent-soft); }
+
+/* 统计格 */
+.co-stats {
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.co-stat {
+  padding: 9px 6px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  text-align: center;
+}
+.co-stat b {
+  display: block;
+  font-size: 19px; font-weight: 660; letter-spacing: -.025em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.co-stat span {
+  display: block;
+  font-size: 10px; color: var(--ink-4); margin-top: 1px;
+}
+
+/* 学期进度 */
+.co-progress { margin-top: 12px; }
+.co-progress-label {
+  display: flex; align-items: baseline; gap: 8px;
+  font-size: 10.5px; color: var(--ink-4);
+  margin-bottom: 5px;
+}
+.co-progress-label span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+.co-progress-track {
+  height: 5px; border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.co-progress-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 70%, #6b39d6));
+}
+
+/* 今天的课 */
+.co-today-list { display: flex; flex-direction: column; gap: 4px; }
+.co-today-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-left: 2.5px solid var(--c);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease);
+}
+.co-today-row:hover { background: var(--surface-3); }
+.co-today-row.is-now {
+  background: color-mix(in oklab, var(--c) 7%, var(--surface));
+  border-color: color-mix(in oklab, var(--c) 28%, var(--line));
+}
+.co-today-time {
+  flex: none; width: 40px;
+  font-size: 11px; font-weight: 580; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.co-today-body { flex: 1; min-width: 0; }
+.co-today-body b {
+  display: block; font-size: 13px; font-weight: 590; color: var(--ink);
+  line-height: 1.35;
+}
+.co-today-body span {
+  display: block; font-size: 11px; color: var(--ink-4); margin-top: 1px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.co-now-tag {
+  flex: none;
+  font-size: 9.5px; font-weight: 640;
+  padding: 2px 6px; border-radius: 99px;
+  background: var(--c); color: #fff;
+}
+[data-theme="dark"] .co-now-tag { color: #0a0e15; }
+.co-empty {
+  padding: 20px 8px; text-align: center;
+  font-size: 12px; color: var(--ink-4);
+}
+
+/* 一周分布 */
+.co-dist { display: flex; flex-direction: column; gap: 7px; }
+.co-dist-row { display: flex; align-items: center; gap: 9px; }
+.co-dist-day {
+  flex: none; width: 18px;
+  font-size: 11px; color: var(--ink-4); text-align: center;
+}
+.co-dist-day.is-today { color: var(--accent-ink); font-weight: 660; }
+.co-dist-track {
+  flex: 1; height: 7px; border-radius: 99px;
+  background: var(--surface-3); overflow: hidden;
+}
+.co-dist-fill {
+  height: 100%; border-radius: 99px;
+  background: color-mix(in oklab, var(--accent) 55%, var(--surface-3));
+  transition: width 300ms var(--ease);
+}
+.co-dist-fill.is-today { background: var(--accent); }
+.co-dist-n {
+  flex: none; width: 16px; text-align: right;
+  font-size: 10.5px; color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 全部课程 */
+.co-course-list { display: flex; flex-direction: column; gap: 2px; }
+.co-course-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  transition: background var(--dur) var(--ease);
+}
+.co-course-row:hover { background: var(--surface-3); }
+.co-course-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--c); flex: none;
+}
+.co-course-name {
+  flex: 1; min-width: 0;
+  color: var(--ink-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.co-course-days {
+  flex: none;
+  font-size: 10.5px; color: var(--ink-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 表头课程名（去掉按钮后的纯文字） */
+.course-name-text {
+  font-size: 15px; font-weight: 640; letter-spacing: -.015em;
+  color: var(--ink);
+}
+
+/* ---------- 日历：日视图 ---------- */
+.cal-layout.is-single { grid-template-columns: minmax(0, 1fr); }
+
+.cal-dayview {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.cal-dayview-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cal-dayview-head b { font-size: 14px; font-weight: 640; }
+.cal-dayview-head .spacer { flex: 1; }
+.cal-dayview-list { padding: 10px 14px 14px; }
+.cal-dayview-row {
+  display: flex; gap: 11px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cal-dayview-row:last-child { border-bottom: 0; }
+.cal-dv-time {
+  flex: none; width: 52px;
+  font-size: 11.5px; font-weight: 580; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+  padding-top: 1px;
+}
+.cal-dv-body { flex: 1; min-width: 0; position: relative; padding-left: 10px; }
+.cal-dv-body::before {
+  content: ""; position: absolute; left: 0; top: 2px; bottom: 2px;
+  width: 2.5px; border-radius: 99px; background: var(--c);
+}
+.cal-dv-body b {
+  display: block; font-size: 13px; font-weight: 580; color: var(--ink);
+  line-height: 1.4;
+}
+.cal-dv-body span {
+  display: block; font-size: 11px; color: var(--ink-4); margin-top: 2px;
+}
+.cal-dv-empty {
+  padding: 30px 12px; text-align: center;
+  font-size: 12.5px; color: var(--ink-4);
+}
+
+/* ---------- 日历：周视图 ---------- */
+.cal-weekview {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-1);
+}
+.cw-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cw-col { min-width: 0; border-left: 1px solid var(--line-soft); }
+.cw-col:first-child { border-left: 0; }
+.cw-col.is-today { background: color-mix(in oklab, var(--accent) 5%, transparent); }
+.cw-head {
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 9px 9px 7px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.cw-head b { font-size: 12px; font-weight: 620; }
+.cw-head span { font-size: 10px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.cw-col.is-today .cw-head b { color: var(--accent); }
+.cw-body {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 6px; min-height: 120px;
+}
+.cw-item {
+  position: relative;
+  padding: 6px 7px 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--c) 10%, var(--surface));
+}
+.cw-item::before {
+  content: ""; position: absolute; left: 0; top: 6px; bottom: 6px;
+  width: 2.5px; border-radius: 99px; background: var(--c);
+}
+.cw-item b { display: block; font-size: 11px; font-weight: 580; line-height: 1.35; }
+.cw-item span {
+  display: block; margin-top: 1px;
+  font-size: 9.5px; color: var(--ink-4);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cw-empty { padding: 10px 4px; text-align: center; font-size: 10.5px; color: var(--ink-4); }
+

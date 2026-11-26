@@ -11,8 +11,10 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="concept.css?v=20261120-5a" />
-  <link rel="stylesheet" href="workbench-refinement.css?v=20261120-5a" />
+  <link rel="stylesheet" href="tokens.css?v=20261124-3" />
+  <link rel="stylesheet" href="concept.css?v=20261124-3" />
+  <link rel="stylesheet" href="workbench-refinement.css?v=20261124-3" />
+  <link rel="stylesheet" href="shell-v2.css?v=20261124-4" />
 </head>
 <body class="app-body assist-dock-closed">
   <svg class="sprite" aria-hidden="true" focusable="false">
@@ -214,6 +216,7 @@
     </button>
 
     <main class="main" id="main" tabindex="-1">
+      <section class="view" data-panel="base" aria-labelledby="base-title" hidden><div class="view-head"><div><h1 id="base-title">我的工作台</h1><p class="summary">可在功能管理中启用需要的功能，或备份和恢复本机资料。</p></div><div class="head-actions"><button class="btn btn-primary" type="button" data-open="plugins">功能管理</button><button class="btn btn-secondary" type="button" data-open="settings">备份与恢复</button></div></div></section>
       <section class="view" data-panel="inbox" aria-labelledby="inbox-page-title" hidden><div class="view-head"><div><h1 id="inbox-page-title">收件箱</h1><p class="summary">先接住原始信息，再决定安排到哪一天、关联哪个项目。</p></div><div class="head-actions"><button class="btn btn-primary" type="button" data-open="capture">新增收件</button></div></div>            <section class="inbox-card" aria-labelledby="inbox-title">
               <div class="card-head">
                 <div class="card-title"><svg class="icon icon-sm"><use href="#i-inbox"/></svg><h2 id="inbox-title">收件记录</h2><span class="count-badge" id="inbox-count">3</span></div>
@@ -221,18 +224,15 @@
               <ul class="inbox-list" id="inbox-list"></ul>
             </section></section>
       <section class="view" data-panel="today" aria-labelledby="today-title">
-        <div class="view-head">
+        <div class="view-head today-head">
           <div>
-            <p class="date-line"><span class="live-dot"></span>11 月 12 日 周四 · 第 11 周</p>
             <h1 id="today-title">今天</h1>
+            <p class="date-line" id="today-demo-date">演示日期：2026-11-12</p>
             <p class="summary today-overview"><span id="today-summary"></span><button class="text-btn today-overdue-jump" id="today-overdue-jump" type="button" aria-controls="today-overdue" hidden></button></p>
           </div>
           <div class="head-actions">
-            <button class="btn btn-secondary" type="button" data-item-new>
+            <button class="btn btn-primary" type="button" data-item-new>
               <svg class="icon icon-sm"><use href="#i-plus"/></svg>新事项
-            </button>
-            <button class="btn btn-primary" type="button" data-view="inbox">
-              <svg class="icon icon-sm"><use href="#i-inbox"/></svg>收件箱
             </button>
           </div>
         </div>
@@ -241,64 +241,20 @@
           <div class="today-main">
             <section class="day-block" aria-labelledby="timeline-title">
               <div class="card-head">
-                <div class="card-title"><h2 id="timeline-title">时间线</h2><span class="card-note" id="timeline-note">现在 14:32</span></div><button class="mini-btn" type="button" data-item-new>添加安排</button>
+                <div class="card-title"><h2 id="timeline-title">时间线</h2><span class="card-note" id="timeline-note">示例时间 14:32</span></div><button class="mini-btn" type="button" data-item-new>添加安排</button>
               </div>
               <ol class="timeline" id="today-timeline"></ol>
             </section>
             <section id="today-overdue" aria-label="逾期事项" hidden></section>
+            <section class="side-card" id="today-deadlines" aria-label="近期截止" hidden></section>
           </div>
 
           <aside class="today-side" aria-label="今天的相关信息">
-            <section class="side-card focus-card">
-              <div class="side-head"><span>下一步</span><span class="badge badge-blue">助手建议</span></div>
-              <h2 class="focus-title">打印报名表，周五 12:00 前交给班长</h2>
-              <p class="focus-text">来自收件箱 · 截止已核对</p>
-              <div class="side-actions">
-                <button class="mini-primary" type="button" data-view="inbox">查看收件</button>
-                <button class="mini-btn" type="button" data-assistant-prompt="今晚提醒我打印报名表">交给助手</button>
-              </div>
-            </section>
-
             <section class="side-card today-inbox" aria-labelledby="today-inbox-title">
-              <div class="today-inbox-head"><h2 id="today-inbox-title">收件箱 <span id="today-inbox-count"></span></h2><button class="action-icon" type="button" data-view="inbox" aria-label="打开收件箱" title="打开收件箱"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></button></div>
+              <h2 id="today-inbox-title">待处理收件 <span id="today-inbox-count"></span></h2>
               <ul id="today-inbox-preview"></ul>
             </section>
-            <section class="side-card">
-              <div class="side-head"><span>对象进度</span><button class="text-btn" type="button" data-view="objects">全部</button></div>
-              <ul class="progress-list">
-                <li>
-                  <span class="obj-dot dot-project"></span>
-                  <div class="progress-body"><b>结构设计竞赛</b><small>设计阶段 · 3/5</small></div>
-                  <div class="bar" aria-hidden="true"><i style="width:62%"></i></div>
-                </li>
-                <li>
-                  <span class="obj-dot dot-course"></span>
-                  <div class="progress-body"><b>材料力学</b><small>第 11 周 · 16 周</small></div>
-                  <div class="bar bar-course" aria-hidden="true"><i style="width:69%"></i></div>
-                </li>
-                <li>
-                  <span class="obj-dot dot-club"></span>
-                  <div class="progress-body"><b>摄影社</b><small>2 件待办</small></div>
-                  <div class="bar bar-club" aria-hidden="true"><i style="width:30%"></i></div>
-                </li>
-              </ul>
-            </section>
-
-            <section class="side-card review-card">
-              <div class="side-head"><span>回顾</span><span class="src src-teal">从之前推现在</span></div>
-              <p class="focus-text">上周四你也留了 19:00 建模，今晚要继续这个节奏吗？</p>
-              <div class="side-actions">
-                <button class="mini-primary" type="button" data-review-use>沿用</button>
-                <button class="mini-btn" type="button" data-review-shift>换到 20:00</button>
-              </div>
-            </section>
           </aside>
-        </div>
-
-        <div class="coach" id="coach">
-          <svg class="icon icon-sm"><use href="#i-spark"/></svg>
-          <p><b>概念演示</b> · 数据全部虚构。试试 <kbd class="kbd">⌘K</kbd> 收一条信息，按 <kbd class="kbd">/</kbd> 打开命令，再让助手改一次安排。</p>
-          <button class="icon-btn coach-close" type="button" data-dismiss-coach aria-label="关闭提示"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
         </div>
       </section>
 
@@ -632,7 +588,7 @@
 
   <aside class="drawer drawer-wide" id="drawer-review" role="dialog" aria-modal="true" aria-labelledby="review-title" hidden>
     <header class="drawer-head"><div><h2 id="review-title">轻复盘</h2><p class="drawer-sub">核对待确认、等回复、过期安排和未收尾项。</p></div><button class="icon-btn" type="button" data-close aria-label="关闭复盘"><svg class="icon"><use href="#i-close"/></svg></button></header>
-    <div class="review-toolbar"><div class="seg" role="group" aria-label="复盘范围"><button type="button" data-review-scope="day" aria-pressed="true">每日</button><button type="button" data-review-scope="week" aria-pressed="false">每周</button></div><button class="mini-btn" type="button" data-review-deferred aria-pressed="false">查看暂缓项</button><span>演示日期：2026-11-12</span></div><div id="review-content"></div><label class="field"><span>这次想记下什么</span><textarea class="input" id="review-note" maxlength="2000" rows="3" placeholder="例如：报名还缺签字，明天再确认一次。"></textarea></label><button class="btn btn-secondary" type="button" data-review-save>保存到随记</button>
+    <div class="review-toolbar"><div class="seg" role="group" aria-label="复盘范围"><button type="button" data-review-scope="day" aria-pressed="true">每日</button><button type="button" data-review-scope="week" aria-pressed="false">每周</button></div><button class="mini-btn" type="button" data-review-deferred aria-pressed="false">查看暂缓项</button><span id="review-demo-date"></span></div><div id="review-content"></div><label class="field"><span>这次想记下什么</span><textarea class="input" id="review-note" maxlength="2000" rows="3" placeholder="例如：报名还缺签字，明天再确认一次。"></textarea></label><button class="btn btn-secondary" type="button" data-review-save>保存到随记</button>
   </aside>
   <aside class="drawer drawer-wide" id="drawer-templates" role="dialog" aria-modal="true" aria-labelledby="templates-title" hidden>
     <header class="drawer-head"><div><h2 id="templates-title">办事模板</h2><p class="drawer-sub">保存常用步骤，套用后每次独立修改和勾选。</p></div><button class="icon-btn" type="button" data-close aria-label="关闭模板"><svg class="icon"><use href="#i-close"/></svg></button></header><div id="template-list"></div><form class="form-stack" id="template-form"><input type="hidden" name="templateId"/><label class="field"><span>模板名称</span><input class="input" name="templateName" maxlength="60" required/></label><label class="field"><span>清单步骤（每行一项）</span><textarea class="input" name="templateSteps" maxlength="2000" rows="5" required></textarea></label><div class="drawer-actions"><button class="btn btn-secondary" type="button" data-template-new>清空，另建模板</button><button class="btn btn-primary" type="submit">保存模板</button></div></form>
@@ -694,6 +650,26 @@
       <div><p class="eyebrow">事项</p><h2 id="item-title">新建事项</h2></div>
       <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
     </header>
+    <section id="assignment-review" class="form-stack" aria-labelledby="item-title" hidden>
+      <p class="form-hint" id="assignment-status"></p>
+      <details class="life-fields" id="assignment-source">
+        <summary>老师通知原文</summary>
+        <blockquote id="assignment-original"></blockquote>
+      </details>
+      <dl class="deadline-comparison">
+        <div><dt>原截止</dt><dd id="assignment-before"></dd></div>
+        <div><dt id="assignment-after-label">新截止</dt><dd id="assignment-after"></dd></div>
+      </dl>
+      <p class="form-hint" id="assignment-material"></p>
+      <p class="form-hint" id="assignment-execution"></p>
+      <p class="form-error" id="assignment-error" role="alert" hidden></p>
+      <div class="drawer-actions">
+        <button class="btn btn-secondary" type="button" data-assignment-source hidden>回到收件原文</button>
+        <button class="btn btn-secondary" type="button" data-assignment-undo hidden>撤销更新</button>
+        <button class="btn btn-secondary" type="button" id="assignment-cancel" data-close>取消</button>
+        <button class="btn btn-primary" type="button" data-assignment-confirm>确认更新事项</button>
+      </div>
+    </section>
     <form class="form-stack" id="item-form" autocomplete="off">
       <input type="hidden" name="id" />
       <label class="field"><span>标题</span><input class="input" name="title" type="text" maxlength="40" placeholder="比如：完成节点板 CAD 初稿" required /></label>
@@ -735,7 +711,13 @@
       <label class="field" id="item-stage-field" hidden><span>阶段</span><select class="input" name="stage" id="item-stage"></select></label>
       <div id="item-priority"></div>
       <label class="field"><span>备注</span><textarea class="input" name="note" maxlength="200" placeholder="来源、核对方式或下一步…"></textarea></label>
+      <label class="field"><span>作答或提交方式</span><input class="input" name="submissionMethod" maxlength="100" placeholder="例如：批改网提交" /></label>
+      <p class="form-hint" id="item-course-context" hidden></p>
       <div id="item-life-fields"></div>
+      <details class="life-fields" id="item-command-editor"><summary>编辑命令</summary>
+        <label class="field"><span>事项命令</span><textarea class="input" id="item-command-text" rows="3" spellcheck="false"></textarea></label>
+        <button class="mini-btn" type="button" data-item-command-apply>应用到表单</button>
+      </details>
       <p class="form-error" id="item-error" hidden></p>
       <div class="drawer-actions">
         <button class="btn btn-ghost is-destructive" type="button" data-item-delete hidden>删除</button>
@@ -743,6 +725,13 @@
         <button class="btn btn-primary" type="submit">保存事项</button>
       </div>
     </form>
+  </aside>
+
+  <aside class="drawer" id="drawer-item-command" role="dialog" aria-modal="true" aria-labelledby="item-command-title" hidden>
+    <header class="drawer-head"><div><h2 id="item-command-title">确认修改截止</h2><p class="drawer-sub" id="item-command-target"></p></div><button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <dl class="deadline-comparison"><div><dt>原截止</dt><dd id="command-due-before"></dd></div><div><dt>新截止</dt><dd id="command-due-after"></dd></div></dl>
+    <p class="form-error" id="item-command-error" role="alert" hidden></p>
+    <div class="drawer-actions"><button class="btn btn-secondary" type="button" data-close>取消</button><button class="btn btn-primary" type="button" data-item-command-confirm>确认修改</button></div>
   </aside>
 
   <aside class="drawer" id="drawer-event" role="dialog" aria-modal="true" aria-labelledby="event-title" hidden>
@@ -867,8 +856,6 @@
   <button class="mini-btn" id="file-preview-download" type="button" disabled>下载原文件</button>
   <div id="file-preview-content"></div>
 </aside>
-  <div class="system-alert" id="system-reminder" role="status" aria-live="polite" hidden></div>
-  <div class="system-tray" id="system-tray" role="region" aria-label="模拟托盘" hidden></div>
 
   <aside class="drawer" id="drawer-record" role="dialog" aria-modal="true" aria-labelledby="record-title" hidden><header class="drawer-head"><h2 id="record-title">编辑记录</h2><button class="icon-btn" type="button" data-close aria-label="关闭编辑">×</button></header><form id="record-form" class="form-stack"></form></aside>
   <aside class="drawer drawer-wide" id="drawer-expense-import" role="dialog" aria-modal="true" aria-labelledby="expense-import-title" hidden>
@@ -917,11 +904,17 @@
     </div>
   </div>
 
-  <div id="install-help" class="install-help" role="status" hidden>iPhone / iPad：用 Safari 打开，点分享 → 添加到主屏幕。安卓：浏览器菜单 → 安装应用或添加到主屏幕。需要 HTTPS；首次联网打开后才可离线使用。数据只留在当前浏览器，清除网站数据会删除本机记录，请定期导出备份。</div>
-  <div class="local-save-bar"><span id="local-save-status" role="status">正在读取本机数据</span><button type="button" id="install-app">添加到主屏幕</button><button class="mobile-launch" type="button" data-open="mobile-menu" aria-label="打开功能导航" aria-haspopup="dialog" aria-controls="drawer-mobile-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
-  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+  <div class="local-save-bar"><span id="local-save-status" role="status">正在读取本机数据</span><button type="button" id="install-app" aria-controls="install-help" aria-expanded="false">添加到主屏幕</button><button class="mobile-launch" type="button" data-open="mobile-menu" aria-label="打开功能导航" aria-haspopup="dialog" aria-controls="drawer-mobile-menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button></div>
+  <div class="notice-stack">
+    <div class="system-alert" id="system-reminder" role="status" aria-live="polite" hidden></div>
+    <div class="system-tray" id="system-tray" role="region" aria-label="模拟托盘" hidden></div>
+    <div id="install-help" class="install-help" role="status" hidden>iPhone / iPad：用 Safari 打开，点分享 → 添加到主屏幕。安卓：浏览器菜单 → 安装应用或添加到主屏幕。需要 HTTPS；首次联网打开后才可离线使用。数据只留在当前浏览器，清除网站数据会删除本机记录，请定期导出备份。</div>
+    <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+  </div>
 
-  <script src="concept.js?v=20261120-5a" defer></script>
-  <script src="install.js"></script>
+  <script src="workbench-commands.js?v=20261124-3" defer></script>
+  <script src="concept.js?v=20261124-3" defer></script>
+  <script src="shell-v2.js?v=20261124-4" defer></script>
+  <script src="install.js?v=20261124-3"></script>
 </body>
 </html>

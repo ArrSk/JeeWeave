@@ -4,17 +4,27 @@
   const $ = (selector, root = document) => root.querySelector(selector)
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector))
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  const wait = ms => new Promise(resolve => setTimeout(resolve, reduced ? Math.min(ms, 240) : ms))
   const clone = value => JSON.parse(JSON.stringify(value))
   const esc = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
   const iconAction=(icon,label,attributes,className='')=>`<button class="action-icon ${className}" type="button" ${attributes} aria-label="${esc(label)}" title="${esc(label)}"><svg class="icon" aria-hidden="true"><use href="#${icon}"/></svg></button>`
 
   const TODAY = 3
-  const COMPETITION_VERSION = '2026.11.20.5'
+  const COMPETITION_VERSION = '2026.11.24.3'
   const SIMULATED_UPDATE_VERSION = '2026.11.20.6'
   const H0 = 8 * 60
   const H1 = 22 * 60
   const NOW = 14 * 60 + 32
+  const demoParams = new URLSearchParams(location.search)
+  const assignmentDemo = demoParams.get('demo') === 'assignment-change'
+  const assignmentTentative = demoParams.get('notice') === 'tentative'
+  const ASSIGNMENT_ID = 'demo-lab-report'
+  const ASSIGNMENT_NOTICE_ID = 'demo-lab-report-notice'
+  const ASSIGNMENT_ORIGINAL_DUE = '2026-11-13'
+  const ASSIGNMENT_NEW_DUE = '2026-11-15'
+  const ASSIGNMENT_DUE_TIME = '22:00'
+  const ASSIGNMENT_MATERIAL = '附上原始实验数据'
+  let assignmentChange = null
+  let assignmentExpected = ''
 
   const TYPE_LABEL = { task: '事项', note: '笔记', cost: '费用', milestone: '里程碑' }
   const KIND_LABEL = { course: '课程', project: '项目', club: '社团', life: '生活', deadline: '截止', blank: '留白' }
@@ -61,7 +71,6 @@
     followPage: true,
     loggedIn: false,
     synced: false,
-    syncBusy: false,
     acctMode: 'login',
     acctTab: 'profile',
     acctConfirmDelete: false,
@@ -293,7 +302,7 @@
   }
 
   const WEEK_START = new Date(2026, 10, 9)
-  const DEMO_TODAY = new Date(2026, 10, 12)
+  const DEMO_START_DATE = new Date(2026, 10, 12)
   const DAY_LABEL = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
   let PERIODS = [
@@ -494,14 +503,23 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     })
   }
 
+  const viewScrollPositions = new Map()
+  let activeViewKey
+
   function setView(name) {
-    if (!['today', 'inbox', 'courses', 'calendar', 'objects', 'object', 'map','collection','extension','tasks','notes','costs','expense-analysis','members','files','belongings'].includes(name) || !enabled(name==='object'?'objects':name==='expense-analysis'?'costs':name)) return
-    const changed=state.view!==name
-    if(changed&&innerWidth<=1023&&['courses','calendar'].includes(name))$('#main').scrollTop=0
+    if(name==='today'&&!enabled('today')){
+      const next=['courses','calendar','objects','tasks','inbox','notes','costs','members','files','belongings','map'].find(enabled)
+      if(next&&RECORD_KINDS.includes(next)){showCollection(next);return}
+      name=next||'base'
+    }
+    if (!['base','today', 'inbox', 'courses', 'calendar', 'objects', 'object', 'map','collection','extension','tasks','notes','costs','expense-analysis','members','files','belongings'].includes(name) || !enabled(name==='object'?'objects':name==='expense-analysis'?'costs':name)) return
+    const main = $('#main')
+    const nextViewKey = name === 'object' ? `object:${state.object}` : name === 'extension' ? `extension:${extensionKind}` : name
+    if (activeViewKey) viewScrollPositions.set(activeViewKey, main.scrollTop)
     state.view = name
     document.body.dataset.page = name
     $$('.view[data-panel]').forEach(panel => { panel.hidden = panel.dataset.panel !== name })
-    const crumb = { today: '今天', inbox:'收件箱', courses: '课程表', calendar: '日历', objects: '对象', object: OBJECTS[state.object]?.name||'对象', map: '功能全貌',collection:'记录',extension:'工具',tasks:'事项',notes:'随记',costs:'费用','expense-analysis':'消费分析',members:'联系人',files:'附件',belongings:'物品与期限' }[name]
+    const crumb = {base:'工作台', today: '今天', inbox:'收件箱', courses: '课程表', calendar: '日历', objects: '对象', object: OBJECTS[state.object]?.name||'对象', map: '功能全貌',collection:'记录',extension:'工具',tasks:'事项',notes:'随记',costs:'费用','expense-analysis':'消费分析',members:'联系人',files:'附件',belongings:'物品与期限' }[name]
     $('#crumb-view').textContent = crumb
     syncNavigation()
     $$('.obj-item[data-object], .tree-leaf[data-object]').forEach(button => {
@@ -514,8 +532,8 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     if (name === 'courses') renderCourses()
     if (name === 'calendar') renderCalendar()
     if (name === 'object' || name === 'objects') { renderObject(); applyObjectFeatureTabs() }
-    $('#main').scrollTop = 0
-    if(changed&&!reduced){const panel=$(`.view[data-panel="${name}"]`);if(panel){panel.classList.remove('view-enter');void panel.offsetWidth;panel.classList.add('view-enter')}}
+    activeViewKey = nextViewKey
+    main.scrollTop = viewScrollPositions.get(nextViewKey) ?? 0
     closeAssistant()
   }
 
@@ -529,7 +547,8 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function priorityGlyph(item){
-    const [level,label,path]=item.priority==='urgent'?['urgent','紧急','M6 2v5m0 2.5v.3']:item.priority==='high'?['high','重要','m2 7 4-4 4 4']:['normal','普通','M4 6h4']
+    if (!['urgent','high'].includes(item.priority)) return ''
+    const [level,label,path]=item.priority==='urgent'?['urgent','紧急','M6 2v5m0 2.5v.3']:['high','重要','m2 7 4-4 4 4']
     return `<span class="priority-glyph priority-${level}" title="${label}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="${path}"/></svg><span class="sr-only">${label}： </span></span>`
   }
 
@@ -543,12 +562,16 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function taskMetadata(item,text){
+    text=[text,item.submissionMethod].filter(Boolean).join(' · ')
     const overdue=taskEmphasis(item)
     return overdue||text?`<small class="task-row-meta">${overdue}${text?`<span class="task-meta-text" title="${esc(text)}">${esc(text)}</span>`:''}</small>`:''
   }
 
   function tlItem(block) {
     const course=block.kind==='course', task=!course&&block.kind!=='blank'
+    const detail = assignmentDemo && block.id === ASSIGNMENT_ID
+      ? `截止 ${deadlineText(block.dueDate, block.dueTime)}${block.lifeStatus === 'clarify' ? ' · 待确认延期' : ''}`
+      : block.place || kindTag(block)
     const action=course
       ? `<button class="tl-alarm" type="button" data-occ-open="${esc(block.key)}" aria-label="查看课程：${esc(block.title)}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>`
       : `<button class="tl-alarm${block.alarm?' is-on':''}" type="button" data-alarm="${esc(block.id)}" aria-pressed="${Boolean(block.alarm)}" aria-label="${block.alarm?'关闭提醒':'设置提醒'}：${esc(block.title)}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-bell"/></svg></button>`
@@ -557,29 +580,38 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       <span class="tl-rail"><span class="tl-dot"></span></span>
       <div class="tl-card">
         ${task?completionButton(block, 'data-tl-toggle', block.id):''}
-        <button class="tl-main tl-edit" type="button" ${course?`data-occ-open="${esc(block.key)}"`:`data-item-open="${esc(block.id)}"`}><b class="task-row-heading">${task?taskHeading(block,block.title):`<span class="task-title-text">${esc(block.title)}</span>`}</b>${taskMetadata(block,`${fmt(block.start)}–${fmt(block.end)} · ${block.place || kindTag(block)}`)}</button>
+        <button class="tl-main tl-edit" type="button" ${course?`data-occ-open="${esc(block.key)}"`:`data-item-open="${esc(block.id)}"`}><b class="task-row-heading">${task?taskHeading(block,block.title):`<span class="task-title-text">${esc(block.title)}</span>`}</b>${taskMetadata(block,`${fmt(block.start)}–${fmt(block.end)} · ${detail}`)}</button>
         ${action}
       </div>
     </li>`
   }
 
   function renderToday() {
-    const items = entriesForDate(DEMO_TODAY).map(entry=>entry.type==='course'?{...entry,id:entry.key,place:entry.room,kind:'course'}:{...findItem(entry.id)?.item,...entry}).sort((a,b)=>a.start-b.start)
+    const today = demoDate()
+    const clock = systemDemo.clock
+    const clockLine = `<li class="now-line"><time>${fmt(clock)}</time><span class="now-rule"><i></i></span></li>`
+    $('#today-demo-date').textContent = `演示日期：${fullDateLabel(today)} · 第 ${weekNumberFor(today)} 周`
+    $('#timeline-note').textContent = `示例时间 ${fmt(clock)}`
+    $('#review-demo-date').textContent = `演示日期：${systemDemo.date}`
+    const items = entriesForDate(today).map(entry=>entry.type==='course'?{...entry,id:entry.key,place:entry.room,kind:'course'}:{...findItem(entry.id)?.item,...entry}).sort((a,b)=>a.start-b.start)
     let html = ''
     let nowPlaced = false
     for (const block of items.filter(item=>!item.done)) {
-      if (!nowPlaced && block.start > NOW) {
-        html += '<li class="now-line"><time>14:32</time><span class="now-rule"><i></i></span></li>'
+      if (!nowPlaced && block.start > clock) {
+        html += clockLine
         nowPlaced = true
       }
       html += tlItem(block)
     }
-    if (!nowPlaced) html += '<li class="now-line"><time>14:32</time><span class="now-rule"><i></i></span></li>'
+    if (!nowPlaced) html += clockLine
     const doneItems=items.filter(item=>item.done)
     $('#today-timeline').innerHTML = html+(doneItems.length?`<li class="timeline-completed">${completedGroup('today',doneItems,`<ol class="timeline">${doneItems.map(tlItem).join('')}</ol>`)}</li>`:'')
     const overdue=enabled('tasks')?featureRows('tasks').filter(({item})=>taskOverdue(item)):[]
     $('#today-overdue').innerHTML=overdue.length?`<h2 tabindex="-1">逾期事项</h2>${overdue.map(row=>calendarTaskLink(row)).join('')}`:''
     $('#today-overdue').hidden=!overdue.length
+    const upcoming=enabled('tasks')?featureRows('tasks').filter(({item})=>!item.done&&!item.skipped&&item.dueDate>=dateKey(demoDate())&&!taskOverdue(item)).sort((a,b)=>a.item.dueDate.localeCompare(b.item.dueDate)).slice(0,3):[]
+    $('#today-deadlines').hidden=!upcoming.length
+    $('#today-deadlines').innerHTML=upcoming.length?`<h2>近期截止</h2>${upcoming.map(row=>calendarTaskLink(row)).join('')}`:''
     const overdueJump = $('#today-overdue-jump')
     overdueJump.textContent = `${overdue.length} 件已逾期`
     overdueJump.hidden = !overdue.length
@@ -608,7 +640,9 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     }
     list.innerHTML = visible.map(item => `<li class="inbox-item" data-inbox-id="${esc(item.id)}" tabindex="-1">
       <div class="inbox-body"><p>${esc(item.text)}</p><small class="inbox-meta"><span>${SOURCE_LABEL[item.source]||'信息'} · ${TYPE_LABEL[item.type]||'事项'}</span>${item.meta?`<span class="inbox-remark">${esc(item.meta)}</span>`:''}</small>${item.sourceText&&item.sourceText!==item.text?`<details class="inbox-source"><summary>查看来源原文</summary><p>${esc(item.sourceText)}</p></details>`:''}</div>
-      <div class="inbox-record-actions inline-record-actions">${iconAction('i-edit','编辑原文',`data-inbox-edit="${esc(item.id)}"`)}${enabled('tasks')?iconAction('i-calendar-add','排入事项',`data-inbox-schedule="${esc(item.id)}"`):''}${iconAction('i-trash','删除收件',`data-inbox-delete="${esc(item.id)}"`,'is-destructive')}</div><form class="inbox-edit-form" data-inbox-edit-form="${esc(item.id)}" hidden><textarea class="input" name="text" rows="3" maxlength="10000" required aria-label="收件箱原文">${esc(item.text)}</textarea><div class="feature-actions"><button class="mini-btn" type="submit">保存原文</button><button class="text-btn" type="button" data-inbox-cancel>取消</button></div></form>
+      ${assignmentDemo && item.id === ASSIGNMENT_NOTICE_ID
+        ? (enabled('tasks') ? `<div class="inbox-record-actions"><button class="mini-primary" type="button" data-assignment-review>${assignmentChange ? '查看处理结果' : '核对这条通知'}</button></div>` : '')
+        : `<div class="inbox-record-actions inline-record-actions">${iconAction('i-edit','编辑原文',`data-inbox-edit="${esc(item.id)}"`)}${enabled('tasks')?iconAction('i-calendar-add','排入事项',`data-inbox-schedule="${esc(item.id)}"`):''}${iconAction('i-trash','删除收件',`data-inbox-delete="${esc(item.id)}"`,'is-destructive')}</div><form class="inbox-edit-form" data-inbox-edit-form="${esc(item.id)}" hidden><textarea class="input" name="text" rows="3" maxlength="10000" required aria-label="收件箱原文">${esc(item.text)}</textarea><div class="feature-actions"><button class="mini-btn" type="submit">保存原文</button><button class="text-btn" type="button" data-inbox-cancel>取消</button></div></form>`}
     </li>`).join('')
   }
 
@@ -855,7 +889,8 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   const defaultSections=()=>Object.entries(PROJECT_MODULES).map(([key,label])=>({id:key,kind:'builtin',key,label,visible:true}))
   const backupRecord = value => !!value && typeof value==='object' && !Array.isArray(value)
   function validBackupRecord(row){
-    return backupRecord(row)&&['id','title','text','name','body','meta','contact','phone','email','priority','sourceText','size','kind','source','type','object','objectId','itemId','kicker','src','sampleKey'].every(key=>row[key]===undefined||typeof row[key]==='string'||['object','objectId','itemId'].includes(key)&&row[key]===null)
+    return backupRecord(row)&&['id','title','text','name','body','meta','contact','phone','email','priority','sourceText','size','kind','source','type','object','objectId','itemId','kicker','src','sampleKey','submissionMethod'].every(key=>row[key]===undefined||typeof row[key]==='string'||['object','objectId','itemId'].includes(key)&&row[key]===null)
+      &&(row.courseOrigin===undefined||backupRecord(row.courseOrigin)&&['tableId','courseId','originalDate','label'].every(key=>typeof row.courseOrigin[key]==='string')&&(row.courseOrigin.occurredDate===undefined||typeof row.courseOrigin.occurredDate==='string'))
   }
   function validContactRecord(row){
     return validBackupRecord(row)
@@ -1194,32 +1229,27 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     scrollChat()
   }
 
-  const assistantPending = new Set()
-  function cancelAssistantReplies() {
-    assistantPending.forEach(job => { clearTimeout(job.timer); job.node.textContent = '本次演示回复已停止。' })
-    assistantPending.clear()
-  }
+  const assistantItemDrafts = new WeakMap()
 
   function ask(text) {
     const value = String(text || '').trim()
     if (!value) return
     addUser(value)
     $('#ask-input').value = ''
-    const typing = addBot('<p class="typing">正在对照课表、阶段和收件箱…</p>')
-    const job = { node: typing, timer: null }
-    job.timer = setTimeout(() => {
-      assistantPending.delete(job)
-      typing.remove()
-      const normalized = value.replace(/\s/g, '')
-      if (/再往后|再推|往后挪|半小时/.test(normalized) && /建模/.test(normalized)) respondMoveMore()
-      else if (/挪|改到|改一下|换到|调到|改回/.test(normalized) && /建模/.test(normalized)) respondMove(value)
-      else if (/留|空着|别排满/.test(normalized)) respondBlank()
-      else if (/补问/.test(normalized) && /王老师/.test(normalized)) respondTeacherFollowup()
-      else if (/王老师|下课/.test(normalized) && /提醒|问/.test(normalized)) respondTeacher()
-      else if (/报名表|打印/.test(normalized) && /提醒|交|截止|打印/.test(normalized)) respondDeadline()
-      else respondFallback()
-    }, reduced ? 160 : 520)
-    assistantPending.add(job)
+    const normalized = value.replace(/\s/g, '')
+    const itemDraft=value.match(/^(?:新建|记下)事项[：:\s]+(.+?)(?:\s+截止\s*(\d{4}-\d{2}-\d{2}))?$/)
+    if(itemDraft&&enabled('tasks')){
+      const command=JeeWeaveCommands.format('create',{title:itemDraft[1],due:itemDraft[2]||''})
+      const reply=addBot(`<p>已整理出事项草稿：${esc(itemDraft[1])}${itemDraft[2]?`，截止 ${esc(itemDraft[2])}`:'，截止日期待补充'}。</p><button class="mini-btn" type="button" data-assistant-item-draft>核对事项草稿</button>`)
+      assistantItemDrafts.set($('[data-assistant-item-draft]',reply),command)
+    }
+    else if (/再往后|再推|往后挪|半小时/.test(normalized) && /建模/.test(normalized)) respondMoveMore()
+    else if (/挪|改到|改一下|换到|调到|改回/.test(normalized) && /建模/.test(normalized)) respondMove(value)
+    else if (/留|空着|别排满/.test(normalized)) respondBlank()
+    else if (/补问/.test(normalized) && /王老师/.test(normalized)) respondTeacherFollowup()
+    else if (/王老师|下课/.test(normalized) && /提醒|问/.test(normalized)) respondTeacher()
+    else if (/报名表|打印/.test(normalized) && /提醒|交|截止|打印/.test(normalized)) respondDeadline()
+    else respondFallback()
   }
 
   function applyProposal(kind, proposal) {
@@ -1358,6 +1388,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     const drawer = state.overlay?.classList?.contains('drawer') ? state.overlay : $('.drawer.is-open')
     if (!drawer) return
     if(drawer.id==='drawer-file-preview')closeFilePreview()
+    if(drawer.id==='drawer-item-command'&&itemCommandPreview){commandHost.discard(itemCommandPreview);itemCommandPreview=null}
     if(drawer.id==='drawer-expense-import')resetExpenseImport()
     if(drawer.id==='drawer-settings')setWorkspaceConfirmation('')
     if (drawer.id === 'drawer-capture') cancelCapture()
@@ -1454,7 +1485,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function closeAssistant(restoreFocus = true, collapseDock = false) {
-    cancelAssistantReplies()
+
     const assist = $('#assistant')
     const overlay = isAssistantOverlay()
     const wasVisible = !assist.inert
@@ -1514,9 +1545,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
 
   // ---------- capture ----------
 
-  let captureRevision = 0
   function cancelCapture() {
-    captureRevision += 1
     const run = $('#capture-run')
     run.disabled = false
     run.classList.remove('is-loading')
@@ -1613,24 +1642,14 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     }).join('')
   }
 
-  async function runExtract() {
+  function runExtract() {
     const run = $('#capture-run')
     if (run.classList.contains('is-loading')) return
     if($('#capture-custom').value.trim().split(/\n+/).filter(line=>line.trim()).length>100){toast('每次最多整理100条，请分批收进来。');return}
-    const revision = ++captureRevision
-    run.classList.add('is-loading')
-    run.disabled = true
-    run.innerHTML = '<svg class="icon icon-sm"><use href="#i-spark"/></svg>正在整理…'
-    $('#sample').classList.add('is-reading')
     $('#extract').hidden = true
     setExtractType('all')
     state.extractChecked = new Set(captureItems().map((_, index) => index))
     state.extractEdits = new Map()
-    await wait(900)
-    if (revision !== captureRevision || state.overlay !== $('#drawer-capture')) return
-    $('#sample').classList.remove('is-reading')
-    run.classList.remove('is-loading')
-    run.disabled = false
     run.innerHTML = '<svg class="icon icon-sm"><use href="#i-spark"/></svg>重新整理'
     $('#extract').hidden = false
     renderExtract()
@@ -1880,14 +1899,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     </div>`
   }
 
-  let accountRevision = 0
-  function cancelAccountWork() {
-    accountRevision += 1
-    state.syncBusy = false
-  }
-
   function renderAccount() {
-    if (state.syncBusy) cancelAccountWork()
     const body = $('#acct-body')
     if (!body) return
     if (state.loggedIn) state.acctMode = 'profile'
@@ -1916,7 +1928,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function closeAccountCenter() {
-    cancelAccountWork()
     const layer = $('#account-center')
     if (!layer || layer.hidden) return
     layer.hidden = true
@@ -1926,20 +1937,11 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     state.lastFocus = null
   }
 
-  async function loginAccount(form) {
+  function loginAccount(form) {
     const email = form.email.value.trim()
     const password = form.password.value
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showAcctError('请填写有效的邮箱地址。'); return }
     if (password.length < 6) { showAcctError('密码至少 6 位。演示账号已预填。'); return }
-    if (state.syncBusy) return
-    const revision = ++accountRevision
-    state.syncBusy = true
-    const button = form.querySelector('[type="submit"]')
-    const original = button.textContent
-    button.disabled = true
-    button.textContent = '正在登录…'
-    await wait(650)
-    if (revision !== accountRevision || $('#account-center').hidden) return
     state.loggedIn = true
     state.synced = true
     state.profile.email = email
@@ -1951,15 +1953,12 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     }
     state.acctMode = 'profile'
     state.acctTab = 'profile'
-    state.syncBusy = false
-    button.disabled = false
-    button.textContent = original
     updateAccountUI()
     renderAccount()
     toast(`已登录 ${state.profile.name} · 演示数据没有上传`)
   }
 
-  async function registerAccount(form) {
+  function registerAccount(form) {
     const name = form.name.value.trim()
     const email = form.email.value.trim()
     const password = form.password.value
@@ -1969,15 +1968,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     if (password.length < 6) { showAcctError('密码至少 6 位。'); return }
     if (password !== confirm) { showAcctError('两次输入的密码不一致。'); return }
     if (!form.agree.checked) { showAcctError('请先确认这是静态演示。'); return }
-    if (state.syncBusy) return
-    const revision = ++accountRevision
-    state.syncBusy = true
-    const button = form.querySelector('[type="submit"]')
-    const original = button.textContent
-    button.disabled = true
-    button.textContent = '正在创建…'
-    await wait(650)
-    if (revision !== accountRevision || $('#account-center').hidden) return
     state.profile = {
       ...defaultProfile(), name, email,
       school: form.school.value.trim() || '南京邮电大学',
@@ -1987,9 +1977,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     state.synced = false
     state.acctMode = 'profile'
     state.acctTab = 'profile'
-    state.syncBusy = false
-    button.disabled = false
-    button.textContent = original
     updateAccountUI()
     renderAccount()
     toast('演示账号已创建 · 只保留在本页')
@@ -2023,7 +2010,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function logoutAccount() {
-    cancelAccountWork()
     state.loggedIn = false
     state.synced = false
     state.acctMode = 'login'
@@ -2035,7 +2021,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function deleteAccount() {
-    cancelAccountWork()
     state.loggedIn = false
     state.synced = false
     state.profile = defaultProfile()
@@ -2046,32 +2031,18 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     toast('演示账号已删除 · 业务数据未受影响')
   }
 
-  async function syncNow() {
+  function syncNow() {
     if (!state.loggedIn) {
       toast('先登录演示账号，再查看同步过程。')
       return
     }
-    if (state.syncBusy) return
-    const revision = ++accountRevision
-    state.syncBusy = true
-    const status = $('#acct-sync-status')
-    const bar = $('#acct-sync-progress i')
-    if (status) status.textContent = '正在加密同步演示数据…'
-    if (bar) bar.style.width = '25%'
-    await wait(520)
-    if (revision !== accountRevision || $('#account-center').hidden) return
-    if (bar) bar.style.width = '100%'
-    await wait(520)
-    if (revision !== accountRevision || $('#account-center').hidden) return
     state.synced = true
-    state.syncBusy = false
     updateAccountUI()
     renderAccount()
     toast('同步完成 · 3 台设备已一致（演示）')
   }
 
   function clearCloudCopy() {
-    cancelAccountWork()
     state.synced = false
     updateAccountUI()
     renderAccount()
@@ -2377,7 +2348,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
 
   let backupReadVersion = 0
   async function handleBackupFile(file) {
-    if (!file) return
+    if (assignmentDemo || !file) return
     const readVersion = ++backupReadVersion
     state.pendingBackup = null
     if (file.size > 4 * 1024 * 1024) {
@@ -2486,7 +2457,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     workspaceConfirmation=null
     const box=$('#workspace-confirm')
     box.hidden=true
-    if(!['clear','reset'].includes(mode))return
+    if(assignmentDemo||!['clear','reset'].includes(mode))return
     try {
       const raw=localStorage.getItem(LOCAL_KEY)
       if(localSignature&&raw!==localSignature){toast('本机数据已在另一页面更改，请刷新后重试。');return}
@@ -2568,7 +2539,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     form.querySelector('[name="name"]').value = course?.name || ''
     form.querySelector('[name="teacher"]').value = course?.teacher || ''
     form.querySelector('[name="room"]').value = course?.room || ''
-    form.querySelector('[name="day"]').value = String(course?.day ?? weekdayIndex(DEMO_TODAY))
+    form.querySelector('[name="day"]').value = String(course?.day ?? weekdayIndex(demoDate()))
     form.querySelector('[name="color"]').value = course?.color || 'course'
     $('#course-start').innerHTML = periodOptions(course?.start || 1)
     $('#course-end').innerHTML = periodOptions(course?.end || 2)
@@ -2702,7 +2673,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
         const next={...state.courseConfig,name:$('#course-term-name').value.trim(),start:$('#course-term-start').value,weeks:Number($('#course-term-weeks').value)}
         if(!validCourseConfig(next)){courseSettingsMessage('请填写课表名称、第一周周一日期和1–30周的整数周数。',true);return}
         const minimum=Math.max(1,...state.courses.map(course=>course.weekTo));if(next.weeks<minimum){courseSettingsMessage(`已有课程安排到第${minimum}周，请先调整课程周次再缩短学期。`,true);return}
-        state.courseConfig=next;selectCourseWeek(weekNumberFor(DEMO_TODAY))
+        state.courseConfig=next;selectCourseWeek(weekNumberFor(demoDate()))
       }else if(saving==='data-period-save'){
         const next=PERIODS.map((_,i)=>({start:timeToMinutes($(`[data-period-start="${i}"]`).value),end:timeToMinutes($(`[data-period-end="${i}"]`).value)}))
         if(!validPeriods(next)){courseSettingsMessage('作息时间无效：每节结束需晚于开始，节次之间不能重叠。',true);return}
@@ -2801,9 +2772,9 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     $('#course-count').textContent=`${shown.length} 次课${hidden?` · 另有 ${hidden} 次在${state.courseView==='day'?'其他日期':'周末'}`:''}`
     $('#course-empty').hidden=!!shown.length
     let html=`<div class="cg-corner" role="columnheader"><b>${weekStart.getMonth()+1}月</b><small>节次</small></div>`
-    days.forEach(day=>{const date=addDays(weekStart,day),today=dateKey(date)===dateKey(DEMO_TODAY);html+=`<button type="button" class="cg-day${today?' is-today':''}" data-course-day="${day}" aria-label="查看${DAY_LABEL[day]}单日课表"><span class="cg-day-in"><b>${DAY_LABEL[day]}</b><small>${mdLabel(date)}${today?'<span class="cg-today-label"> · 今天</span>':''}</small></span></button>`})
+    days.forEach(day=>{const date=addDays(weekStart,day),today=dateKey(date)===dateKey(demoDate());html+=`<button type="button" class="cg-day${today?' is-today':''}" data-course-day="${day}" aria-label="查看${DAY_LABEL[day]}单日课表"><span class="cg-day-in"><b>${DAY_LABEL[day]}</b><small>${mdLabel(date)}${today?'<span class="cg-today-label"> · 今天</span>':''}</small></span></button>`})
     PERIODS.forEach((period,i)=>{html+=`<div class="cg-time" role="rowheader" style="grid-column:1;grid-row:${i+2}"><b>${i+1}</b><small>${fmt(period.start)}</small><small>${fmt(period.end)}</small></div>`})
-    days.forEach((day,column)=>{const today=dateKey(addDays(weekStart,day))===dateKey(DEMO_TODAY);PERIODS.forEach((period,i)=>{html+=`<button type="button" class="cg-cell${today?' is-today':''}" style="grid-column:${column+2};grid-row:${i+2}" data-course-slot="${day}:${i+1}" aria-label="${DAY_LABEL[day]}第${i+1}节，添加课程"></button>`})})
+    days.forEach((day,column)=>{const today=dateKey(addDays(weekStart,day))===dateKey(demoDate());PERIODS.forEach((period,i)=>{html+=`<button type="button" class="cg-cell${today?' is-today':''}" style="grid-column:${column+2};grid-row:${i+2}" data-course-slot="${day}:${i+1}" aria-label="${DAY_LABEL[day]}第${i+1}节，添加课程"></button>`})})
     const laneMap=new Map(),visibleGhosts=ghosts.filter(entry=>days.includes(entry.day))
     days.forEach(day=>{
       const entries=[...shown,...visibleGhosts].filter(entry=>entry.day===day).sort((a,b)=>a.start-b.start||a.end-b.end)
@@ -2856,6 +2827,10 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       </div>
       <p class="form-hint">只影响 ${dateKey(originalDate)} 这一次；整门课程模板和前后周不变。</p>
     </form>`
+    if(enabled('tasks')){
+      const related=featureRows('tasks').filter(({item})=>item.courseOrigin?.tableId===state.activeCourseTableId&&item.courseOrigin.courseId===courseId&&item.courseOrigin.originalDate===datePart)
+      $('#occ-body').insertAdjacentHTML('beforeend',`<section aria-label="本次课作业"><div class="card-head"><h3>本次课作业</h3><button class="mini-btn" type="button" data-course-task-new="${esc(key)}">记录本课作业</button></div>${related.length?related.map(row=>calendarTaskLink(row)).join(''):'<p class="form-hint">这次课还没有作业记录。</p>'}</section>`)
+    }
     openDrawer('occurrence', trigger)
   }
 
@@ -2976,10 +2951,10 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   function createNextRepeat(item){
     const occurrenceDate=repeatDate(item)
     if(!['daily','weekly','monthly'].includes(item.repeat)||!occurrenceDate||item.repeatNextId)return null
-    const scheduled=parseDateKey(occurrenceDate),base=item.repeatBasis==='scheduled'?scheduled:scheduled>DEMO_TODAY?scheduled:DEMO_TODAY
+    const scheduled=parseDateKey(occurrenceDate),base=item.repeatBasis==='scheduled'?scheduled:scheduled>demoDate()?scheduled:demoDate()
     const anchor=item.repeatBasis==='scheduled'?(item.repeatAnchor||scheduled.getDate()):base.getDate()
     const advance=date=>{if(item.repeat!=='monthly')return addDays(date,item.repeat==='daily'?1:7);const next=new Date(date.getFullYear(),date.getMonth()+1,1),last=new Date(next.getFullYear(),next.getMonth()+1,0).getDate();next.setDate(Math.min(anchor,last));return next}
-    let next=advance(base);while(dateKey(next)<=dateKey(DEMO_TODAY))next=advance(next)
+    let next=advance(base);while(dateKey(next)<=dateKey(demoDate()))next=advance(next)
     const nextItem={...clone(item),id:freshId('repeat'),done:false,skipped:false,repeatNextId:'',repeatGenerated:true,repeatAnchor:anchor,series:item.series||item.id,completionEvidence:'',evidenceFileIds:[],followUpDate:'',followUpTime:'',reviewAfter:'',changeLog:[],checklist:(item.checklist||[]).map(step=>({text:step.text,done:false}))}
     delete nextItem.day;delete nextItem.completedAt
     const delta=calendarDayDiff(dateKey(next),occurrenceDate)
@@ -3001,13 +2976,15 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     if(!item.done&&item.evidenceRequired&&!item.completionEvidence?.trim()&&!(item.evidenceFileIds||[]).some(id=>featureRows('files').some(row=>row.item.id===id))){toast('请先编辑事项，填写结果记录或关联有效凭证。');return false}
     if(!item.done&&item.completionRule&&!window.confirm(`请确认已满足：${item.completionRule}`))return false
     const snapshot=snapshotBusiness();item.done=!item.done
-    if(item.done)item.completedAt=dateKey(DEMO_TODAY)
+    if(item.done)item.completedAt=dateKey(demoDate())
     const next=item.done?createNextRepeat(item):null;syncTaskMirrors(item)
     toast(next?`已完成，下一次为 ${repeatDate(next)}`:item.done?'事项已完成':'已恢复待办',{label:'撤销',run:()=>{restoreBusiness(snapshot);refreshAll()}})
     return true
   }
 
-  let editingItem=null,editingInbox=null
+  let editingItem=null,editingInbox=null,editingCourseOrigin=null
+  let itemCommandPreview=null, lastItemCommandText=''
+  const commandHost=JeeWeaveCommands.createHost(owner=>enabled(owner))
   const deadlineText = (date, time) => [date,time].filter(Boolean).join(' ')
   const calendarDayDiff=(date,base)=>Math.round((parseDateKey(date)-parseDateKey(base))/86400000)
   const validItemDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&dateKey(parseDateKey(value))===value
@@ -3070,21 +3047,23 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     }
   }
 
-  function openItemEditor(id, trigger, dateOverride) {
+  function openItemEditor(id, trigger, dateOverride, courseOrigin=null) {
     if(!enabled('tasks'))return
     const form = $('#item-form')
     if (!form) return
+    form.hidden = false
+    $('#assignment-review').hidden = true
     const found = id ? findItem(id) : null
     const item = found?.item
-    editingItem=item||null;editingInbox=null
+    editingItem=item||null;editingInbox=null;editingCourseOrigin=courseOrigin||item?.courseOrigin||null
     form.reset()
     const date = item
-      ? (found.type === 'block' ? addDays(WEEK_START, item.day) : item.date?parseDateKey(item.date):DEMO_TODAY)
+      ? (found.type === 'block' ? addDays(WEEK_START, item.day) : item.date?parseDateKey(item.date):demoDate())
       : dateOverride
         ? parseDateKey(dateOverride)
         : state.view === 'calendar'
           ? parseDateKey(state.calCursor)
-          : DEMO_TODAY
+          : demoDate()
     const kind=item?.scheduleKind==='reminder'?'reminder':item?.kind==='blank'?'blank':item?.kind==='deadline'?'deadline':item?.dueDate||item?.dueTime?'legacy':'task'
     const objectId = item?.object || found?.owner || (state.view === 'object' ? state.object : '')
     form.querySelector('[name="id"]').value = item?.id || ''
@@ -3103,6 +3082,10 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     form.querySelector('[name="repeat"]').value = item?.repeat || 'none'
     form.elements.repeatBasis.value=item?.repeatBasis||'completed'
     form.querySelector('[name="note"]').value = item?.note || item?.place || item?.meta || ''
+    form.elements.submissionMethod.value = item?.submissionMethod || ''
+    const courseContext=$('#item-course-context')
+    courseContext.hidden=!editingCourseOrigin||!enabled('courses')
+    courseContext.textContent=editingCourseOrigin?`课次：${editingCourseOrigin.label} · ${editingCourseOrigin.occurredDate||editingCourseOrigin.originalDate}`:''
     form.querySelector('[name="object"]').innerHTML = objectOptions(objectId)
     fillStageOptions(objectId, item?.stage ?? null)
     $('#item-priority').innerHTML=priorityField(item||{})
@@ -3112,10 +3095,136 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     $('#item-title').textContent = item ? '编辑事项' : '新建事项'
     const remove = $('[data-item-delete]')
     if (remove) remove.hidden = !item
+    $('#item-command-editor').open=false
+    syncItemCommand(form,true)
     openDrawer('item', trigger)
   }
 
+  function openAssignmentReview(trigger) {
+    const item = findItem(ASSIGNMENT_ID)?.item
+    const notice = state.inbox.find(entry => entry.id === ASSIGNMENT_NOTICE_ID)
+    if (!assignmentDemo || !item || !notice || !enabled('tasks')) return
+    openItemEditor(item.id, trigger)
+    assignmentExpected = JSON.stringify(item)
+    const applied = Boolean(assignmentChange)
+    $('#item-title').textContent = applied ? '实验报告处理结果' : '核对实验报告通知'
+    $('#item-form').hidden = true
+    $('#assignment-review').hidden = false
+    $('#assignment-status').textContent = applied
+      ? (assignmentTentative ? '已记下跟进，截止时间未改。' : '这条通知已更新到原事项。')
+      : (assignmentTentative ? '待确认：通知只说可以申请，需要等老师确认。' : '请核对截止和新增材料，再更新原事项。')
+    $('#assignment-original').textContent = notice.sourceText
+    $('#assignment-source').open = !applied
+    const before = assignmentChange?.before || item
+    $('#assignment-before').textContent = deadlineText(before.dueDate, before.dueTime)
+    $('#assignment-after-label').textContent = assignmentTentative ? '保留原截止' : '新截止'
+    const afterDate = applied || assignmentTentative ? item.dueDate : ASSIGNMENT_NEW_DUE
+    $('#assignment-after').textContent = deadlineText(afterDate, applied || assignmentTentative ? item.dueTime : ASSIGNMENT_DUE_TIME)
+    $('#assignment-material').textContent = assignmentTentative
+      ? '跟进：11 月 13 日向老师确认是否批准延期。'
+      : (applied ? '已加入清单：原始实验数据。' : '新增提交材料：原始实验数据。')
+    $('#assignment-execution').textContent = `原写作安排保留：${taskDate(item)} ${fmt(item.start)}–${fmt(item.end)}。`
+    $('#assignment-error').hidden = true
+    $('#assignment-cancel').hidden = applied
+    $('[data-assignment-source]').hidden = !applied
+    $('[data-assignment-undo]').hidden = !applied
+    $('[data-assignment-confirm]').hidden = applied
+    $('[data-assignment-confirm]').textContent = assignmentTentative ? '保留截止并记下跟进' : '确认更新事项'
+    $('#drawer-item').scrollTop = 0
+  }
+
+  function confirmAssignmentChange() {
+    const current = findItem(ASSIGNMENT_ID)?.item
+    const notice = state.inbox.find(entry => entry.id === ASSIGNMENT_NOTICE_ID)
+    if (!assignmentDemo || assignmentChange || $('#assignment-review').hidden) return
+    const error = $('#assignment-error')
+    if (!current || !notice || JSON.stringify(current) !== assignmentExpected) {
+      error.textContent = '事项或通知已变化，请关闭后重新核对。'
+      error.hidden = false
+      return
+    }
+    const form = $('#item-form')
+    const fields = form.elements
+    if (assignmentTentative) {
+      fields.lifeStatus.value = 'clarify'
+      fields.lifeQuestions.value = '向老师核对实验报告延期申请是否获准'
+      fields.followUpDate.value = ASSIGNMENT_ORIGINAL_DUE
+    } else {
+      fields.dueDate.value = ASSIGNMENT_NEW_DUE
+      fields.dueTime.value = ASSIGNMENT_DUE_TIME
+      fields.deadlineSource.value = notice.sourceText
+      const steps = [...(current.checklist || []).map(step => step.text), ASSIGNMENT_MATERIAL]
+      fields.checklistText.value = [...new Set(steps)].join('\n')
+    }
+    try {
+      saveItemFromForm(form, 'apply')
+      if (!assignmentChange) throw Error($('#item-error').textContent || '更新失败，请重新核对。')
+    } catch (cause) {
+      error.textContent = cause.message
+      error.hidden = false
+    }
+  }
+
+  function undoAssignmentChange() {
+    if (!assignmentChange) return
+    const { before, expected } = assignmentChange
+    try {
+      const { ticket } = commandHost.prepare('items.save', {
+        base: clone(before), dateValue: taskDate(before), kindValue: 'legacy',
+        life: {}, editId: ASSIGNMENT_ID, expected, inbox: null, assignmentAction: 'undo'
+      })
+      commandHost.confirm(ticket)
+    } catch {
+      toast('原事项已再次修改，无法撤销这次示例更新。')
+    }
+  }
+
+  function itemCommandText(form) {
+    const f=form.elements, args={title:f.title.value,object:f.object.value,due:f.dueDate.value,method:f.submissionMethod.value,note:f.note.value}
+    return f.id.value ? JeeWeaveCommands.format('update',{id:f.id.value,...args}) : JeeWeaveCommands.format('create',args)
+  }
+  function syncItemCommand(form,force=false) {
+    const input=$('#item-command-text'), next=itemCommandText(form)
+    if(force||input.value===lastItemCommandText)input.value=next
+    lastItemCommandText=next
+  }
+  function commandObject(args) {
+    if(!Object.hasOwn(args,'object')&&!Object.hasOwn(args,'course'))return undefined
+    if(Object.hasOwn(args,'object')&&Object.hasOwn(args,'course'))throw Error('请选择 course 或 object 其中一个。')
+    const target=(args.course??args.object).trim()
+    if(!target)return ''
+    if (!enabled('objects') || Object.hasOwn(args,'course')&&!enabled('courses')) throw Error('请先启用对应的课程或对象功能。')
+    const matches=Object.entries(OBJECTS).filter(([id,obj])=>(Object.hasOwn(args,'course')?obj.type==='course':true)&&(id===target||obj.name===target))
+    if(matches.length!==1)throw Error('课程或对象不明确，请在表单中选择。')
+    return matches[0][0]
+  }
+  function applyItemCommand(form,args,{creating=false}={}) {
+    const f=form.elements, object=commandObject(args)
+    for(const [key,field] of [['title','title'],['note','note'],['method','submissionMethod']])if(Object.hasOwn(args,key))f[field].value=args[key].slice(0,f[field].maxLength)
+    if(object!==undefined&&object!==f.object.value){f.object.value=object;fillStageOptions(object,null)}
+    if(creating){f.date.value='';f.endDate.value='';f.date.dataset.previous='';f.kind.value='deadline';f.kind.selectedOptions[0].hidden=false}
+    if(Object.hasOwn(args,'due')){
+      f.dueDate.value=args.due
+      if(!args.due) f.dueTime.value=''
+      if(args.due && f.kind.value==='task'){
+        f.kind.value=f.date.value?'legacy':'deadline'
+        f.kind.selectedOptions[0].hidden=false
+      }
+    }
+    updateItemFields(form)
+    $('#item-error').hidden=true
+    syncItemCommand(form,true)
+  }
+
   function saveItem(form) {
+    const error=$('#item-error')
+    try {
+      if ($('#item-command-editor').open && $('#item-command-text').value!==itemCommandText(form)) throw Error('先将编辑后的命令应用到表单，或收起命令编辑后保存。')
+      saveItemFromForm(form)
+    } catch (cause) {error.textContent=cause.message;error.hidden=false}
+  }
+
+  function saveItemFromForm(form, assignmentAction) {
     const error = $('#item-error')
     const fail = message => { error.textContent = message; error.hidden = false }
     error.hidden = true
@@ -3151,28 +3260,39 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     if(form.elements.followUpTime.value&&!form.elements.followUpDate.value){fail('请补上跟进日期，或清空跟进时间。');return}
     const id = editId || freshId('item')
     const previous=findItem(id)?.item||{}
-    const snapshot=snapshotBusiness()
     const changeLog=clone(previous.changeLog||[])
     const before=deadlineText(previous.dueDate,previous.dueTime)
     const after=deadlineText(dueDate,dueTime)
-    if(editId&&before!==after)changeLog.push({date:dateKey(DEMO_TODAY),before,after,source:form.elements.deadlineSource.value.trim()||'手动编辑'})
-    if(editingInbox)state.inbox=state.inbox.filter(item=>item!==editingInbox)
-    const source=findItem(id);if(source?.type==='record')source.list.splice(source.list.indexOf(source.item),1)
+    if(editId&&before!==after)changeLog.push({date:dateKey(demoDate()),before,after,source:form.elements.deadlineSource.value.trim()||'手动编辑'})
     const life=readLife(form,previous),keepDone=preserveDone(previous,life)
-    state.standalone.tasks=state.standalone.tasks.filter(entry=>entry.id!==id)
-    state.blocks = state.blocks.filter(entry => entry.id !== id)
-    state.extraItems = state.extraItems.filter(entry => entry.id !== id && (entry.series !== id||entry.repeatGenerated))
     const obj = OBJECTS[objectId]
     const base = {
       id, title, kind: blockKind, start, end,done:keepDone,skipped:Boolean(previous.skipped),...life,
       scheduleKind:reminder?'reminder':kindValue==='task'?'schedule':'',
       endDate:endDate!==dateValue?endDate:'',
       place: note || (obj ? `${obj.name} · 手动加入` : '手动加入'),
-      alarm: lead > 0, object: objectId || null, note,
+      alarm: lead > 0, object: objectId || null, note, submissionMethod: fields.submissionMethod.value.trim(),
+      ...(editingCourseOrigin?{courseOrigin:editingCourseOrigin}:{}),
       dueDate, dueTime, repeat, lead,repeatBasis:form.elements.repeatBasis.value,repeatAnchor:previous.repeatAnchor||null,repeatNextId:previous.repeatNextId||'',repeatGenerated:!!previous.repeatGenerated,series:previous.series||'',changeLog,reviewAfter:previous.reviewAfter||'',completedAt:previous.completedAt||'',
       sourceText:editingInbox?.sourceText||editingInbox?.text||previous.sourceText||'',
       stage: stageValue === '' ? null : Number(stageValue)
     }
+    const {ticket}=commandHost.prepare('items.save',{base,dateValue,kindValue,life,editId,expected:editId?JSON.stringify(previous):'',inbox:editingInbox,assignmentAction})
+    commandHost.confirm(ticket)
+  }
+
+  function commitItemSave({base,dateValue,kindValue,life,editId,expected,inbox,assignmentAction}) {
+    const {id,title,kind:blockKind,start,done:keepDone,dueDate,dueTime,lead,repeat}=base
+    const source=findItem(id), obj=OBJECTS[base.object], reminder=kindValue==='reminder'
+    if(editId&&(!source||JSON.stringify(source.item)!==expected))throw Error('事项已变化，请重新打开。')
+    if(inbox&&!state.inbox.includes(inbox))throw Error('原收件记录已变化，请重新打开。')
+    const snapshot=snapshotBusiness()
+    const assignmentBefore = assignmentAction === 'apply' ? clone(source.item) : null
+    if(inbox)state.inbox=state.inbox.filter(item=>item!==inbox)
+    if(source?.type==='record')source.list.splice(source.list.indexOf(source.item),1)
+    state.standalone.tasks=state.standalone.tasks.filter(entry=>entry.id!==id)
+    state.blocks=state.blocks.filter(entry=>entry.id!==id)
+    state.extraItems=state.extraItems.filter(entry=>entry.id!==id&&(entry.series!==id||entry.repeatGenerated))
     const date = dateValue?parseDateKey(dateValue):null
     const diff = date ? Math.round((date - WEEK_START) / 86400000) : -1
     if(!dateValue)state.standalone.tasks.push({...base,date:'',start:null,end:null})
@@ -3186,15 +3306,26 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
         id: `task-${id}`, itemId: id, text: title,
         meta: `${reminder?'截止 '+deadlineText(dueDate,dueTime):date?mdLabel(date)+' · '+fmt(start):'未定日期'}${lead?' · 提前提醒':''}${repeat!=='none'?' · 重复':''}`,
         tag: kindValue === 'reminder' ? '提醒' : KIND_LABEL[blockKind],
-        done: keepDone, when: reminder?dueDate:date?mdLabel(date):'未定日期',...life
+        done: keepDone, when: reminder?dueDate:date?mdLabel(date):'未定日期',dueDate,submissionMethod:base.submissionMethod,...life
       })
     }
+    if (assignmentAction) assignmentChange = assignmentBefore ? { before: assignmentBefore, expected: JSON.stringify(findItem(id).item) } : null
     closeDrawer()
     renderInbox();renderToday()
     renderCalendar()
     if (state.view === 'object') renderObject()
     if(isRecordPage())renderCollection()
-    toast(form.querySelector('[name="id"]').value ? '事项已更新' : '已新建事项',{label:'撤销',run:()=>{restoreBusiness(snapshot);refreshAll();if(isRecordPage())renderCollection()}})
+    if (assignmentAction) {
+      setView('today')
+      const row = $(`[data-item-open="${ASSIGNMENT_ID}"]`)
+      row?.focus({preventScroll:true})
+      row?.scrollIntoView({block:'nearest'})
+      const message = assignmentAction === 'undo' ? '已撤销示例更新'
+        : assignmentTentative ? '已记下跟进，实验报告仍在周五截止' : '已改到周日截止，周四的写作安排保留'
+      toast(message, assignmentChange ? {label:'撤销',run:undoAssignmentChange} : undefined)
+      return
+    }
+    toast(editId ? '事项已更新' : '已新建事项',{label:'撤销',run:()=>{restoreBusiness(snapshot);refreshAll();if(isRecordPage())renderCollection()}})
   }
 
   function deleteItem(id) {
@@ -3209,6 +3340,58 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     closeDrawer()
     refreshAll()
     toast('事项已删除', { label: '撤销', run: () => { restoreBusiness(snapshot); refreshAll(); toast('事项已恢复') } })
+  }
+
+  function registerItemCommands() {
+    commandHost.register('items.save',{owner:'tasks',prepare:draft=>draft,commit:commitItemSave})
+    commandHost.register('items.createDraft',{owner:'tasks',query:args=>{
+      if(!args.title?.trim())throw Error('新建事项需要填写 --title。')
+      commandObject(args)
+      return {...args}
+    }})
+    commandHost.register('items.find',{owner:'tasks',query:({title=''})=>{
+      const term=title.trim().toLowerCase()
+      return featureRows('tasks').filter(({item,owner})=>findItem(item.id)?.item===item&&[item.title,item.text,OBJECTS[owner]?.name].filter(Boolean).join(' ').toLowerCase().includes(term)).slice(0,14)
+    }})
+    commandHost.register('items.update',{owner:'tasks',prepare:args=>{
+      if(Object.keys(args).some(key=>!['id','due'].includes(key))||!Object.hasOwn(args,'due'))throw Error('全局修改限截止日期，请填写 --due。')
+      const item=findItem(args.id)?.item
+      if(!item||['blank','course'].includes(item.kind))throw Error('找不到可修改的事项，请先按名称查找。')
+      if(args.due&&!validItemDate(args.due)||!args.due&&item.scheduleKind==='reminder')throw Error('请填写有效的截止日期。提醒事项必须有截止日期。')
+      if((item.dueDate||'')===args.due)throw Error('截止日期没有变化。')
+      return {id:item.id,expected:JSON.stringify(item),before:item.dueDate||'',after:args.due,summary:{label:item.title||item.text,before:deadlineText(item.dueDate,item.dueTime),after:deadlineText(args.due,args.due?item.dueTime:'')}}
+    },commit:({id,expected,after,summary})=>{
+      const item=findItem(id)?.item
+      if(!item||JSON.stringify(item)!==expected)throw Error('事项已经改变，请重新预览。')
+      const previous={dueDate:item.dueDate,dueTime:item.dueTime,changeLog:item.changeLog}
+      item.dueDate=after
+      if(!after)item.dueTime=''
+      item.changeLog=[...(item.changeLog||[]),{date:dateKey(demoDate()),before:summary.before,after:summary.after,source:'应用内命令'}]
+      const confirmed=JSON.stringify(item)
+      syncTaskMirrors(item);closeDrawer(true);refreshAll()
+      toast('已修改截止日期',{label:'撤销',run:()=>{
+        const current=findItem(id)?.item
+        if(!current||JSON.stringify(current)!==confirmed){toast('事项已再次变化，无法撤销这次改期。');return}
+        for(const [key,value] of Object.entries(previous)){if(value===undefined)delete current[key];else current[key]=value}
+        syncTaskMirrors(current);refreshAll();toast('已恢复原截止日期')
+      }})
+    }})
+  }
+
+  function previewItemDeadline(args) {
+    const {ticket,summary}=commandHost.prepare('items.update',args)
+    openDrawer('item-command')
+    itemCommandPreview=ticket
+    $('#item-command-target').textContent=summary.label
+    $('#command-due-before').textContent=summary.before||'未设置'
+    $('#command-due-after').textContent=summary.after||'未设置'
+    $('#item-command-error').hidden=true
+  }
+
+  function openCommandItem(args) {
+    const draft=commandHost.query('items.createDraft',args)
+    openItemEditor(null)
+    applyItemCommand($('#item-form'),draft,{creating:true})
   }
 
   // ---------- calendar ----------
@@ -3283,7 +3466,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     for (let index = 0; index < 42; index += 1) {
       const date = addDays(gridStart, index)
       const out = date.getMonth() !== month
-      const today = dateKey(date) === dateKey(DEMO_TODAY)
+      const today = dateKey(date) === dateKey(demoDate())
       const entries = entriesForDate(date)
       html += `<div data-calendar-date="${dateKey(date)}" class="cal-month-cell${out ? ' is-out' : ''}${today ? ' is-today' : ''}">
         <button class="cal-date" type="button" data-cal-day="${dateKey(date)}" aria-label="查看 ${fullDateLabel(date)}，${entries.length}条安排"><span>${date.getDate()}</span>${today ? '<i>今天</i>' : ''}</button>
@@ -3301,7 +3484,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     let html = '<div class="cal-week">'
     for (let index = 0; index < 7; index += 1) {
       const date = addDays(start, index)
-      const today = dateKey(date) === dateKey(DEMO_TODAY)
+      const today = dateKey(date) === dateKey(demoDate())
       const entries = entriesForDate(date)
       html += `<section class="cal-week-day${today ? ' is-today' : ''}">
         <button class="cal-week-head" type="button" data-cal-day="${dateKey(date)}"><b>${DAY_LABEL[index]}</b><small>${mdLabel(date)}</small></button>
@@ -3354,9 +3537,9 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   const calendarExpanded={}
   function taskOverdue(item){
     if(item.done)return false
-    const date=item.dueDate||item.endDate||taskDate(item),today=dateKey(DEMO_TODAY)
+    const date=item.dueDate||item.endDate||taskDate(item),today=dateKey(demoDate())
     const time=item.dueDate?timeToMinutes(item.dueTime||''):null
-    return Boolean(date&&(date<today||date===today&&time!==null&&time<NOW))
+    return Boolean(date&&(date<today||date===today&&time!==null&&time<systemDemo.clock))
   }
   function taskEmphasis(item){return taskOverdue(item)?'<span class="task-emphasis is-overdue">已逾期</span>':''}
   function calendarTaskLink({item},plan=false){return `<div class="calendar-support-row"><button class="calendar-task-link" type="button" data-calendar-task="${esc(item.id)}"><b class="task-row-heading">${taskHeading(item,item.title||item.text)}</b>${taskMetadata(item,item.dueDate?`截止 ${deadlineText(item.dueDate,item.dueTime)}`:item.followUpDate?`跟进 ${item.followUpDate}`:item.when?`原记录：${item.when}`:item.lifeStatus==='waiting'?'等待回复':item.lifeStatus==='clarify'?'待确认':taskDate(item)?`原安排 ${taskDate(item)}`:'尚未确定日期')}</button>${plan&&item.scheduleKind!=='reminder'?`<button class="text-btn" type="button" data-calendar-plan="${esc(item.id)}">去安排</button>`:''}</div>`}
@@ -3400,7 +3583,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     })
     document.addEventListener('change',event=>{if(event.target.id==='calendar-date-jump'&&event.target.value){state.calCursor=event.target.value;renderCalendar()}})
     document.addEventListener('click',event=>{
-      const overdueButton=event.target.closest('#today-overdue [data-calendar-task]')
+      const overdueButton=event.target.closest('#today-overdue [data-calendar-task],#today-deadlines [data-calendar-task],#occ-body [data-calendar-task]')
       if(overdueButton){openCalendarTask(overdueButton.dataset.calendarTask);return}
       if(!enabled('calendar'))return
       const button=event.target.closest('button')
@@ -3429,13 +3612,15 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function goCalToday() {
-    state.calCursor = dateKey(DEMO_TODAY)
+    state.calCursor = dateKey(demoDate())
     renderCalendar()
   }
 
   function openCalDay(key) {
+    const restoreFocus = document.activeElement?.closest('#cal-board [data-cal-day]')?.dataset.calDay === key
     state.calCursor = key
     renderCalendar()
+    if (restoreFocus) $('#cal-board [data-cal-day="' + key + '"]')?.focus({preventScroll:true})
   }
 
   // ---------- course files ----------
@@ -3682,14 +3867,36 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     {name:'open',usage:'/open <页面>',hint:'切换页面',icon:'i-folder-open'},
     {name:'new',usage:'/new <类型>',hint:'打开新建表单',icon:'i-plus'},
     {name:'find',usage:'/find <关键词>',hint:'查找记录',icon:'i-search'},
+    {name:'items',usage:'/items <find | create | update>',hint:'查找、新建或修改事项截止',icon:'i-check',feature:'tasks'},
     {name:'help',usage:'/help',hint:'查看命令列表',icon:'i-list'}
   ]
   const inSlashMode=()=>state.paletteQuery.trimStart().startsWith('/')
+
+  function itemSlashMatches(input,arg) {
+    if(!enabled('tasks'))return []
+    if(!arg||/^[a-z]+$/.test(arg))return Object.entries(JeeWeaveCommands.syntax).filter(([name])=>name.startsWith(arg)).map(([name,entry])=>({
+      id:`item-syntax-${name}`,feature:'tasks',label:entry.usage,hint:({find:'查找事项',create:'新建事项草稿',update:'预览截止日期变更'})[name],icon:'i-check',
+      fill:`/items ${name} ${name==='update'?'--id ':name==='find'?'--title ':'--title '}`,completion:`/items ${name} `
+    }))
+    try {
+      const {action,args}=JeeWeaveCommands.parse(input)
+      if(action==='find')return commandHost.query('items.find',args).map(({item,owner})=>({
+        id:`items-find-${item.id}`,feature:'tasks',label:item.title||item.text,hint:[enabled('objects')?OBJECTS[owner]?.name:'',item.id].filter(Boolean).join(' · '),icon:'i-check',
+        completion:JeeWeaveCommands.format('update',{id:item.id,due:item.dueDate||''}),run:()=>openItemEditor(item.id)
+      }))
+      return [{id:`items-${action}-preview`,feature:'tasks',label:action==='create'?'打开新建事项草稿':'预览修改截止',hint:args.title||args.id||'确认时才保存',icon:'i-check',run:()=>{
+        try {if(action==='create')openCommandItem(args);else previewItemDeadline(args)} catch(error){toast(error.message)}
+      }}]
+    } catch(error) {
+      return [{id:'items-syntax-error',feature:'tasks',label:'检查事项命令',hint:error.message,icon:'i-check',fill:input}]
+    }
+  }
 
   function slashMatches(){
     const match=state.paletteQuery.trimStart().match(/^\/([^\s]*)(?:\s+([\s\S]*))?$/)
     if(!match)return []
     const verb=match[1].toLowerCase(),arg=(match[2]||'').trim().toLowerCase()
+    if(verb==='items')return itemSlashMatches(state.paletteQuery,arg)
     if(verb==='find')return recordMatches(arg)
     if(verb==='open')return slashPages.filter(([id,label])=>id.startsWith(arg)||label.includes(arg)).map(([id,label,icon])=>({
       id:`slash-open-${id}`,feature:id,label:`/open ${id}`,hint:label,icon,completion:`/open ${id}`,
@@ -3700,7 +3907,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     }))
     if(arg)return []
     return slashCatalog.filter(entry=>entry.name.startsWith(verb)).map(entry=>({
-      id:`slash-${entry.name}`,label:entry.usage,hint:entry.hint,icon:entry.icon,
+      id:`slash-${entry.name}`,feature:entry.feature,label:entry.usage,hint:entry.hint,icon:entry.icon,
       completion:entry.name==='help'?'/help':`/${entry.name} `,
       fill:entry.name==='help'?'/':`/${entry.name} `
     }))
@@ -3727,7 +3934,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
   function commandAvailable(command){
     if(command.feature)return enabled(command.feature)
-    const id=command.id,key=({'item-new':'tasks','course-new':'courses',contest:'objects',mechanics:'objects',notes:'notes',courses:'courses',calendar:'calendar',map:'map'})[id]
+    const id=command.id,key=({'item-new':'tasks','course-new':'courses',contest:'objects',mechanics:'objects',notes:'notes',today:'today',courses:'courses',calendar:'calendar',map:'map'})[id]
     if(['contest','mechanics'].includes(id)&&!OBJECTS[id])return false
     if(id.startsWith('assistant-'))return enabled('assistant')&&enabled('tasks')
     return !key||enabled(key)
@@ -3770,6 +3977,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
 
   function openPalette(query='') {
+    if(baseOnly())return
     closeAssistant(false)
     closeDrawer(true)
     state.lastFocus = document.activeElement
@@ -3900,6 +4108,28 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       if(target.closest('[data-palette-mode]')){setPaletteQuery(inSlashMode()?'':'/');$('#palette-input').focus({preventScroll:true});return}
       if (target.id === 'palette'||target.closest('[data-palette-close]')) { closePalette(); return }
 
+      if (target.closest('[data-item-command-apply]')) {
+        const form=$('#item-form'), error=$('#item-error')
+        try {
+          const {action,args}=JeeWeaveCommands.parse($('#item-command-text').value), id=form.elements.id.value
+          if(action!==(id?'update':'create')||id&&args.id!==id)throw Error('请保留当前操作和事项编号。')
+          applyItemCommand(form,args)
+          toast('命令已应用到表单，保存后生效。')
+        } catch (cause) {error.textContent=cause.message;error.hidden=false}
+        return
+      }
+      if (target.closest('[data-item-command-confirm]')) {
+        const error=$('#item-command-error')
+        try {commandHost.confirm(itemCommandPreview)} catch (cause) {error.textContent=cause.message;error.hidden=false}
+        return
+      }
+      const assistantDraft=target.closest('[data-assistant-item-draft]')
+      if(assistantDraft){
+        if(!enabled('assistant'))return
+        try {openCommandItem(JeeWeaveCommands.parse(assistantItemDrafts.get(assistantDraft)).args)} catch (cause) {toast(cause.message)}
+        return
+      }
+
       const accountOpen = target.closest('[data-open-account]')
       if (accountOpen) { openAccountCenter(accountOpen); return }
       if (target.closest('[data-account-close]') || target.id === 'account-center') { closeAccountCenter(); return }
@@ -3934,11 +4164,27 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       if (target.closest('#acct-notes-md')) { exportNotesMarkdown(allNotes().filter(entry => !entry.note.deleted)); return }
       if (target.closest('#acct-clear-cloud')) { clearCloudCopy(); return }
 
+      const rowAction = !target.closest('button') && target.closest('.tl-card')?.querySelector('.tl-main')
+      if (rowAction) { rowAction.click(); return }
       const itemNew = target.closest('[data-item-new]')
       if (itemNew) { openItemEditor(null, itemNew, itemNew.dataset.itemDate); return }
       const itemOpen = target.closest('[data-item-open]')
-      if (itemOpen) { openItemEditor(itemOpen.dataset.itemOpen, itemOpen); return }
+      if (itemOpen) {
+        if (assignmentDemo && itemOpen.dataset.itemOpen === ASSIGNMENT_ID) openAssignmentReview(itemOpen)
+        else openItemEditor(itemOpen.dataset.itemOpen, itemOpen)
+        return
+      }
       if (target.closest('[data-item-delete]')) { deleteItem($('#item-form [name="id"]').value); return }
+      const courseTask=target.closest('[data-course-task-new]')
+      if(courseTask){
+        if(!enabled('courses')||!enabled('tasks'))return
+        const key=courseTask.dataset.courseTaskNew,[courseId,originalDate]=key.split('@'),course=state.courses.find(entry=>entry.id===courseId)
+        if(course&&validItemDate(originalDate)){
+          openItemEditor(null,courseTask,null,{tableId:state.activeCourseTableId,courseId,originalDate,occurredDate:state.occurrenceEdits[key]?.date||originalDate,label:course.name})
+          applyItemCommand($('#item-form'),{due:''},{creating:true})
+        }
+        return
+      }
 
       const courseNew = target.closest('[data-course-new]')
       if (courseNew) { openCourseEditor(null, courseNew); return }
@@ -3948,7 +4194,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       const courseWeek = target.closest('[data-course-week]')
       if (courseWeek) {
         const current=weekNumberFor(addDays(WEEK_START,state.courseWeek*7))
-        selectCourseWeek(courseWeek.dataset.courseWeek==='0'?weekNumberFor(DEMO_TODAY):current+Number(courseWeek.dataset.courseWeek))
+        selectCourseWeek(courseWeek.dataset.courseWeek==='0'?weekNumberFor(demoDate()):current+Number(courseWeek.dataset.courseWeek))
         renderCourses()
         return
       }
@@ -4159,6 +4405,17 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
 
 
       const inboxEdit=target.closest('[data-inbox-edit]')
+      const assignmentReview=target.closest('[data-assignment-review]')
+      if(assignmentReview){openAssignmentReview(assignmentReview);return}
+      if(target.closest('[data-assignment-confirm]')){confirmAssignmentChange();return}
+      if(target.closest('[data-assignment-undo]')){undoAssignmentChange();return}
+      if(target.closest('[data-assignment-source]')){
+        closeDrawer(true)
+        openInboxEntry(ASSIGNMENT_NOTICE_ID)
+        const original = $(`[data-inbox-id="${ASSIGNMENT_NOTICE_ID}"] .inbox-source`)
+        if (original) original.open = true
+        return
+      }
       const inboxPreview=target.closest('[data-today-inbox]')
       if(inboxPreview){openInboxEntry(inboxPreview.dataset.todayInbox);return}
       if(inboxEdit){const form=inboxEdit.closest('.inbox-item').querySelector('form');form.hidden=false;form.elements.text.focus();return}
@@ -4232,27 +4489,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
         return
       }
 
-      if (target.closest('[data-review-use]')) {
-        addBot('<p>好，今晚 19:00 的结构建模保持在原位。</p>')
-        toast('已保留 19:00 的建模')
-        return
-      }
-
-      if (target.closest('[data-review-shift]')) {
-        const block = state.blocks.find(entry => entry.id === 'thu-build2')
-        if (block && block.start !== 1200) {
-          const snapshot = clone(state.blocks)
-          block.start = 1200
-          block.end = 1290
-          block.place = '今晚的主要任务 · 已后移'
-          renderToday()
-          toast('已换到 20:00', { label: '撤销', run: () => { state.blocks = clone(snapshot); renderToday() } })
-        } else {
-          toast('今晚的建模已经在 20:00。')
-        }
-        return
-      }
-
       const apply = target.closest('[data-apply]')
       if (apply) {
         const proposal = apply.closest('.proposal')
@@ -4321,11 +4557,6 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       }
       if (target.closest('#capture-run')) { runExtract(); return }
       if (target.closest('#capture-accept')) { acceptExtract(); return }
-      if (target.closest('#dismiss-coach') || target.closest('#coach [data-dismiss-coach]')) {
-        $('#coach').hidden = true
-        return
-      }
-      if (target.closest('[data-dismiss-coach]')) { $('#coach').hidden = true; return }
 
     })
 
@@ -4581,7 +4812,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     })
 
     bindAssistantDrag()
-    window.addEventListener('pagehide', () => {if(boardFitFrame!==null)cancelAnimationFrame(boardFitFrame);boardFitFrame=null; cancelCapture(); cancelAssistantReplies(); cancelAccountWork(); resetExpenseImport() })
+    window.addEventListener('pagehide', () => {if(boardFitFrame!==null)cancelAnimationFrame(boardFitFrame);boardFitFrame=null; cancelCapture(); resetExpenseImport() })
 
     window.addEventListener('resize', () => {
       if(state.view==='courses')renderCourses();else if(state.view==='calendar')renderCalendar()
@@ -4605,7 +4836,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     $('#template-form').reset();editingTemplate=null
   }
   function reviewRows(){
-    const today=dateKey(DEMO_TODAY),limit=dateKey(addDays(DEMO_TODAY,reviewScope==='week'?7:0)),rows=[]
+    const today=dateKey(demoDate()),limit=dateKey(addDays(demoDate(),reviewScope==='week'?7:0)),rows=[]
     if(enabled('tasks'))featureRows('tasks').forEach(({item})=>{
       const deferred=item.reviewAfter&&item.reviewAfter>today
       if(reviewDeferred){if(deferred)rows.push({kind:'tasks',item,reason:`已暂缓至 ${item.reviewAfter}`});return}
@@ -4664,12 +4895,12 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       if(button.hasAttribute('data-review-deferred')){reviewDeferred=!reviewDeferred;reviewPage=0;renderReview();return}
       if(button.dataset.reviewResume){const row=featureRows(button.dataset.reviewKind).find(row=>row.item.id===button.dataset.reviewResume);if(!row)return;const snapshot=snapshotBusiness();row.item.reviewAfter='';refreshAll();undoBusiness(snapshot,'已解除暂缓，回到待核对列表');return}
       if(button.dataset.reviewScope){reviewScope=button.dataset.reviewScope;reviewPage=0;renderReview();return}
-      for(const [attr,days] of [['reviewSnooze',1],['reviewIgnore',7]])if(button.dataset[attr]){const row=enabled(button.dataset.reviewKind)&&featureRows(button.dataset.reviewKind).find(row=>row.item.id===button.dataset[attr]);if(!row)return;const snapshot=snapshotBusiness();row.item.reviewAfter=dateKey(addDays(DEMO_TODAY,days));refreshAll();undoBusiness(snapshot,days===1?'明天再核对，原执行与截止未改':'本周先不显示，原安排未改');return}
+      for(const [attr,days] of [['reviewSnooze',1],['reviewIgnore',7]])if(button.dataset[attr]){const row=enabled(button.dataset.reviewKind)&&featureRows(button.dataset.reviewKind).find(row=>row.item.id===button.dataset[attr]);if(!row)return;const snapshot=snapshotBusiness();row.item.reviewAfter=dateKey(addDays(demoDate(),days));refreshAll();undoBusiness(snapshot,days===1?'明天再核对，原执行与截止未改':'本周先不显示，原安排未改');return}
       if(button.dataset.reviewEdit){const kind=button.dataset.reviewKind;if(!enabled(kind))return;const index=featureRows(kind).findIndex(row=>row.item.id===button.dataset.reviewEdit);if(index<0)return;showCollection(kind);openRecordEditor(index);return}
-      if(button.dataset.reviewPostpone){const item=featureRows('tasks').find(row=>row.item.id===button.dataset.reviewPostpone)?.item;if(!item||!enabled('tasks'))return;const snapshot=snapshotBusiness();if(moveTaskDate(item,dateKey(addDays(DEMO_TODAY,1)))){item.reviewAfter='';refreshAll();undoBusiness(snapshot,'执行已顺延到明天，原截止未改')}return}
-      if(button.dataset.repeatSkip){const item=featureRows('tasks').find(row=>row.item.id===button.dataset.repeatSkip)?.item;if(!enabled('tasks')||!item||item.done||!item.repeat||item.repeat==='none')return;const snapshot=snapshotBusiness();item.done=true;item.skipped=true;item.completedAt=dateKey(DEMO_TODAY);const next=createNextRepeat(item);syncTaskMirrors(item);refreshAll();undoBusiness(snapshot,next?`本次已跳过，下次为 ${repeatDate(next)}`:'本次已跳过');return}
-      if(button.hasAttribute('data-review-save')){if(!enabled('notes'))return;const body=$('#review-note').value.trim();if(!body){toast('请先填写复盘记录。');return}const snapshot=snapshotBusiness();state.standalone.notes.push({id:freshId('review'),title:`${reviewScope==='week'?'每周':'每日'}复盘 · ${dateKey(DEMO_TODAY)}`,body,meta:'来自轻复盘',kicker:'随记',src:'src-amber',purposes:[],links:[],attachments:[],history:[]});$('#review-note').value='';undoBusiness(snapshot,'复盘已保存到独立随记');return}
-      if(button.dataset.belongingStatus!==undefined){const item=featureRows('belongings')[Number(button.dataset.belongingStatus)]?.item;if(!enabled('belongings')||!item)return;const snapshot=snapshotBusiness();item.status=['returned','archived'].includes(item.status)?'active':['borrow','lend'].includes(item.itemKind)?'returned':'archived';(item.history||=[]).push({date:dateKey(DEMO_TODAY),text:item.status==='returned'?'已由你确认归还 / 收回':item.status==='active'?'恢复使用 / 待处理':'已归档'});refreshAll();undoBusiness(snapshot,'物品状态已更新');return}
+      if(button.dataset.reviewPostpone){const item=featureRows('tasks').find(row=>row.item.id===button.dataset.reviewPostpone)?.item;if(!item||!enabled('tasks'))return;const snapshot=snapshotBusiness();if(moveTaskDate(item,dateKey(addDays(demoDate(),1)))){item.reviewAfter='';refreshAll();undoBusiness(snapshot,'执行已顺延到明天，原截止未改')}return}
+      if(button.dataset.repeatSkip){const item=featureRows('tasks').find(row=>row.item.id===button.dataset.repeatSkip)?.item;if(!enabled('tasks')||!item||item.done||!item.repeat||item.repeat==='none')return;const snapshot=snapshotBusiness();item.done=true;item.skipped=true;item.completedAt=dateKey(demoDate());const next=createNextRepeat(item);syncTaskMirrors(item);refreshAll();undoBusiness(snapshot,next?`本次已跳过，下次为 ${repeatDate(next)}`:'本次已跳过');return}
+      if(button.hasAttribute('data-review-save')){if(!enabled('notes'))return;const body=$('#review-note').value.trim();if(!body){toast('请先填写复盘记录。');return}const snapshot=snapshotBusiness();state.standalone.notes.push({id:freshId('review'),title:`${reviewScope==='week'?'每周':'每日'}复盘 · ${dateKey(demoDate())}`,body,meta:'来自轻复盘',kicker:'随记',src:'src-amber',purposes:[],links:[],attachments:[],history:[]});$('#review-note').value='';undoBusiness(snapshot,'复盘已保存到独立随记');return}
+      if(button.dataset.belongingStatus!==undefined){const item=featureRows('belongings')[Number(button.dataset.belongingStatus)]?.item;if(!enabled('belongings')||!item)return;const snapshot=snapshotBusiness();item.status=['returned','archived'].includes(item.status)?'active':['borrow','lend'].includes(item.itemKind)?'returned':'archived';(item.history||=[]).push({date:dateKey(demoDate()),text:item.status==='returned'?'已由你确认归还 / 收回':item.status==='active'?'恢复使用 / 待处理':'已归档'});refreshAll();undoBusiness(snapshot,'物品状态已更新');return}
     })
     document.addEventListener('submit',event=>{
       if(event.target.matches('#template-form')){
@@ -4682,9 +4913,10 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     })
   }
 
-  const featureNames = {inbox:'收件箱',objects:'对象',map:'功能全貌',courses:'课程表',calendar:'日历',tasks:'事项',notes:'随记',costs:'费用',members:'联系人',files:'附件',belongings:'物品与期限',assistant:'助手',focus:'番茄钟',refman:'文献清单'}
+  const featureNames = {today:'今天',inbox:'收件箱',objects:'对象',map:'功能全貌',courses:'课程表',calendar:'日历',tasks:'事项',notes:'随记',costs:'费用',members:'联系人',files:'附件',belongings:'物品与期限',assistant:'助手',focus:'番茄钟',refman:'文献清单'}
   const featureState = Object.fromEntries(Object.keys(featureNames).map(id=>[id,{installed:id!=='focus',everInstalled:id!=='focus',on: !['refman','belongings','focus'].includes(id)}]))
   const enabled = id => !featureState[id] || (featureState[id].installed && featureState[id].on)
+  const baseOnly = () => !Object.keys(featureState).some(enabled)
   const featureGroups = [
     ['收集与安排', [
       ['today','今天','i-calendar','查看今天的时间线与逾期事项。'],
@@ -5127,8 +5359,8 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     return `<span class="member-avatar contact-avatar" style="--avatar-hue:${hue}" aria-hidden="true">${esc(contactInitials(name))}${source?`<img src="${source}" alt="" />`:''}</span>`
   }
   function belongingFields(item={}){return `<div class="field-row"><label class="field"><span>记录类型</span><select class="input" name="itemKind">${[['borrow','借入 / 待归还'],['lend','借出 / 待收回'],['warranty','保修'],['expiry','票证 / 服务到期'],['owned','普通物品']].map(([id,label])=>`<option value="${id}"${(item.itemKind||'borrow')===id?' selected':''}>${label}</option>`).join('')}</select></label><label class="field"><span>归还 / 到期日期（可选）</span><input class="input" type="date" name="itemDueDate" value="${esc(item.dueDate||'')}"/></label></div><label class="field"><span>对方 / 存放地点</span><input class="input" name="itemLocation" maxlength="200" value="${esc(item.location||'')}" placeholder="由你填写，不自动推定期限"/></label>${enabled('members')?`<label class="field"><span>关联已有联系人（可选）</span><select class="input" name="contactRefId"><option value="">不关联</option>${referenceOptions('members',[item.contactRefId])}</select></label>`:''}${enabled('files')?`<label class="field"><span>关联收据 / 凭证记录（可选）</span><select class="input" name="receiptRefId"><option value="">不关联</option>${referenceOptions('files',[item.receiptRefId])}</select></label>`:''}<p class="form-hint">到期只在本页和轻复盘显示；不会后台提醒。附件只引用已有记录。</p>`}
-  function belongingDue(item){return !['returned','archived'].includes(item.status)&&item.dueDate&&item.dueDate<=dateKey(addDays(DEMO_TODAY,7))}
-  function belongingSummary(item){const contact=enabled('members')&&item.contactRefId?featureRows('members').find(row=>row.item.id===item.contactRefId)?.item.name||'联系人记录已删除':'',receipt=enabled('files')&&item.receiptRefId?featureRows('files').find(row=>row.item.id===item.receiptRefId)?.item.name||'凭证记录已删除':'';return `<div class="life-summary"><p>${esc(({borrow:'借入',lend:'借出',warranty:'保修',expiry:'票证 / 服务',owned:'物品'})[item.itemKind]||'物品')} · ${item.status==='returned'?'已归还 / 已收回':item.status==='archived'?'已归档':belongingDue(item)?item.dueDate<dateKey(DEMO_TODAY)?'已到期，待核对':'七天内到期':'使用中 / 待处理'}</p>${item.dueDate?`<p>期限：${esc(item.dueDate)}</p>`:''}${item.location?`<p>对方 / 地点：${esc(item.location)}</p>`:''}${contact?`<p>联系人：${esc(contact)}</p>`:''}${receipt?`<p>凭证记录：${esc(receipt)}</p>`:''}${item.history?.length?`<details><summary>状态记录 ${item.history.length} 条</summary>${item.history.map(entry=>`<p>${esc(entry.date)} · ${esc(entry.text)}</p>`).join('')}</details>`:''}</div>`}
+  function belongingDue(item){return !['returned','archived'].includes(item.status)&&item.dueDate&&item.dueDate<=dateKey(addDays(demoDate(),7))}
+  function belongingSummary(item){const contact=enabled('members')&&item.contactRefId?featureRows('members').find(row=>row.item.id===item.contactRefId)?.item.name||'联系人记录已删除':'',receipt=enabled('files')&&item.receiptRefId?featureRows('files').find(row=>row.item.id===item.receiptRefId)?.item.name||'凭证记录已删除':'';return `<div class="life-summary"><p>${esc(({borrow:'借入',lend:'借出',warranty:'保修',expiry:'票证 / 服务',owned:'物品'})[item.itemKind]||'物品')} · ${item.status==='returned'?'已归还 / 已收回':item.status==='archived'?'已归档':belongingDue(item)?item.dueDate<dateKey(demoDate())?'已到期，待核对':'七天内到期':'使用中 / 待处理'}</p>${item.dueDate?`<p>期限：${esc(item.dueDate)}</p>`:''}${item.location?`<p>对方 / 地点：${esc(item.location)}</p>`:''}${contact?`<p>联系人：${esc(contact)}</p>`:''}${receipt?`<p>凭证记录：${esc(receipt)}</p>`:''}${item.history?.length?`<details><summary>状态记录 ${item.history.length} 条</summary>${item.history.map(entry=>`<p>${esc(entry.date)} · ${esc(entry.text)}</p>`).join('')}</details>`:''}</div>`}
   function projectLink(owner,placement='label'){
     const project=Object.hasOwn(OBJECTS,owner)?OBJECTS[owner]:null
     if(!project||!enabled('objects'))return placement==='label'?'<span class="record-independent">独立记录</span>':''
@@ -5595,6 +5827,8 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   }
   function applyObjectFeatureTabs() { $$('.obj-tab').forEach(tab=>tab.hidden=!enabled(tab.dataset.tab));setObjTab(state.objTab) }
   function applyFeatureVisibility() {
+    const minimal=baseOnly()
+    $$('.top [data-open-palette], .top [data-open-account], .top .top-link').forEach(node=>{node.hidden=minimal})
     $$('[data-object],[data-toggle-projects]').forEach(node=>node.hidden=!enabled('objects'))
     $$('[data-open="capture"]').forEach(node=>node.hidden=!enabled('inbox'))
     if(!enabled('objects'))document.body.classList.add('proj-closed')
@@ -5602,7 +5836,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     const recordNav=ids=>ids.filter(enabled).map(id=>`<button class="fn-item" type="button" data-collection="${id}"><span class="fn-ico"><svg class="icon"><use href="#${navIcon[id]}"/></svg></span><span class="fn-text">${id==='belongings'?'物品':featureNames[id]}</span></button>`).join('')
     $('#task-nav').innerHTML=recordNav(['tasks'])
     $('#collection-nav').innerHTML=recordNav(RECORD_KINDS.filter(id=>id!=='tasks'))
-    $$('.focus-card,.review-card,[data-item-new],[data-task-new]').forEach(node=>node.hidden=!enabled('tasks'))
+    $$('[data-item-new],[data-task-new]').forEach(node=>node.hidden=!enabled('tasks'))
     $$('[data-note-manager],[data-note-new]').forEach(node=>node.hidden=!enabled('notes'))
     $('#extension-nav').innerHTML=['focus','refman'].filter(enabled).map(id=>`<button class="fn-item" type="button" data-extension="${id}"><span class="fn-ico"><svg class="icon"><use href="#${navIcon[id]}"/></svg></span><span class="fn-text">${id==='belongings'?'物品':featureNames[id]}</span></button>`).join('')
     Object.keys(featureNames).forEach(id=>{
@@ -5613,7 +5847,8 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     if(!enabled('assistant'))closeAssistant(false,true)
     syncAssistantVisibility()
     if(!enabled('focus'))pauseFocus()
-    if(!enabled(state.view==='object'?'objects':state.view==='expense-analysis'?'costs':state.view)||(RECORD_KINDS.includes(state.view)&&!enabled(collectionKind))||(state.view==='extension'&&!enabled(extensionKind)))setView('today')
+    if(minimal)setView('base')
+    else if(!enabled(state.view==='object'?'objects':state.view==='expense-analysis'?'costs':state.view)||(RECORD_KINDS.includes(state.view)&&!enabled(collectionKind))||(state.view==='extension'&&!enabled(extensionKind)))setView('today')
     if(!enabled(state.objTab))state.objTab=['tasks','notes','costs','members','files'].find(enabled)||''
     const captureOptions=$$('#capture-custom-type option');captureOptions.forEach(option=>{option.hidden=option.disabled=!enabled(({task:'tasks',note:'notes',cost:'costs',milestone:'tasks'})[option.value])});const captureType=$('#capture-custom-type');if(captureType.selectedOptions[0]?.disabled)captureType.value=captureOptions.find(option=>!option.disabled)?.value||'';captureType.disabled=!captureOptions.some(option=>!option.disabled)
     setObjTab(state.objTab);renderInbox();renderToday();renderCalendar();renderFeatureManager();syncNavigation()
@@ -5651,7 +5886,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       const buttons=features.filter(([id,,,,,dependency])=>!['account','expense-analysis','review','templates','search'].includes(id)&&enabled(dependency||id)).map(entry=>featureEntry(entry,false)).join('')
       const objects=label==='对象与记录'&&enabled('objects')?`<details class="mobile-project-list"><summary>我的对象</summary><button type="button" data-project-new>新建对象</button>${Object.entries(OBJECTS).map(([id,obj])=>`<button type="button" data-object="${esc(id)}"><span>${esc(obj.name)}</span><small>${esc(projectTypeLabel(obj.type))}</small></button>`).join('')}</details>`:''
       return buttons?`<section class="mobile-function-group" aria-label="${label}"><h3>${label}</h3><div class="mobile-menu-grid">${buttons}</div>${objects}</section>`:''
-    }).join('')+'<a class="mobile-guide-link" href="about/index.html#journey">快速上手与设计说明 <span aria-hidden="true">↗</span></a>'
+    }).join('')+(baseOnly()?'':'<a class="mobile-guide-link" href="about/index.html#journey">快速上手与设计说明 <span aria-hidden="true">↗</span></a>')
     syncNavigation()
   }
   function bindFeatureManagement() {
@@ -5663,6 +5898,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
         if(action==='toggle'){if(id==='objects'&&f.on)f.wasClosed=document.body.classList.contains('proj-closed');f.on=!f.on;if(id==='objects'&&f.on&&!f.wasClosed)document.body.classList.remove('proj-closed')}
         if(action==='remove'){f.installed=false;f.on=false}
         if(action==='download'){f.installed=true;f.everInstalled=true;f.on=true}
+        commandHost.invalidate(id)
         applyFeatureVisibility();toast(`${featureNames[id]}${action==='download'?'已模拟下载并启用':f.on?'已启用':'已隐藏，原资料保留'}`);return
       }
       const open=t.dataset.featureOpen
@@ -5690,11 +5926,19 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
   // System actions in this static demo never invoke operating-system services.
   const systemDemo = {
     notifications: true, sound: true, startup: false, closeToTray: true,
-    date:dateKey(DEMO_TODAY), clock:NOW, fired:new Set(), runState:'running', reminder:null,
+    date:dateKey(DEMO_START_DATE), clock:NOW, fired:new Set(), runState:'running', reminder:null,
     directory: 'Documents/JeeWeave', channel: 'stable', version: COMPETITION_VERSION,
     update: 'idle', updateError: false, school: 'guest', schoolError: '',
     timers: new Set(), revision: 0, audio: null, disposed: false
   }
+  const demoDate = () => parseDateKey(systemDemo.date)
+  function refreshDemoClockViews(previousDate) {
+    if (state.calCursor === previousDate) state.calCursor = systemDemo.date
+    renderToday()
+    renderCalendar()
+    renderCourses()
+  }
+
   function systemLater(fn, delay) {
     const revision = systemDemo.revision
     const timer = setTimeout(() => {
@@ -5799,6 +6043,7 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
       if (due.length) showSystemReminder(due.map(item => item.title).join('；'))
       else toast('演示时钟已推进，这段时间没有新提醒。')
     } else toast('提醒已暂停，本次推进不触发通知。')
+    refreshDemoClockViews(date)
     renderSystemSettings()
   }
   function renderSystemTray() {
@@ -5912,10 +6157,12 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     if (action==='test-reminder') showSystemReminder('打印报名表，周五 12:00 前交给班长')
     else if (action==='advance-clock') advanceSystemClock()
     else if(action==='reset-clock'||action==='set-clock'){
-      const date=action==='reset-clock'?dateKey(DEMO_TODAY):$('#system-clock-date').value
+      const date=action==='reset-clock'?dateKey(DEMO_START_DATE):$('#system-clock-date').value
       const minute=action==='reset-clock'?NOW:timeToMinutes($('#system-clock-time').value)
       if(!date||minute===null){toast('请填写演示日期与起点时间。');return}
+      const previousDate = systemDemo.date
       systemDemo.date=date;systemDemo.clock=minute;systemDemo.fired.clear()
+      refreshDemoClockViews(previousDate)
       renderSystemSettings();toast(action==='reset-clock'?'演示时钟已重置':'已设定演示起点')
     }
     else if (action==='dismiss-reminder') { systemDemo.reminder=null;$('#system-reminder').hidden=true }
@@ -6008,7 +6255,25 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     state.standalone.belongings=clone(SEED_BELONGINGS)
     initializeCourseTables()
     normalizeNotes()
-    loadLocalWorkspace()
+    if (assignmentDemo) {
+      const explicit = '材料力学实验报告从周五 22:00 改到周日 22:00 提交。请在原报告之外附上原始实验数据。'
+      const tentative = '实验报告确实来不及的同学可以申请延期。能否延期、延期到何时，以老师单独确认为准。'
+      state.inbox = [{
+        id: ASSIGNMENT_NOTICE_ID, source: 'chat', type: 'task', meta: '材料力学课程群 · 虚构示例',
+        text: assignmentTentative ? '老师：可以申请实验报告延期' : '老师：实验报告改到周日晚，另附原始数据',
+        sourceText: assignmentTentative ? tentative : explicit
+      }]
+      state.blocks.push({
+        id: ASSIGNMENT_ID, day: TODAY, start: 1020, end: 1080,
+        title: '写材料力学实验报告', kind: 'project', place: '周四写作',
+        dueDate: ASSIGNMENT_ORIGINAL_DUE, dueTime: ASSIGNMENT_DUE_TIME,
+        checklist: [{text:'整理实验报告',done:false}]
+      })
+      $('#inbox-page-title').nextElementSibling.textContent = '这是一条虚构的课程群通知。核对它会怎样影响已有事项。'
+      storageStatus('演示仅保留在此页')
+    } else {
+      loadLocalWorkspace()
+    }
     renderInbox()
     renderToday()
     renderCourses()
@@ -6016,13 +6281,17 @@ P-016,读卡器,2026-11-17,2026-11-18,林映秋,已归还`],
     renderObject()
     updateAccountUI()
     updatePlugins()
-    bindLocalWorkspace()
+    if (!assignmentDemo) bindLocalWorkspace()
+    registerItemCommands()
+    const itemForm=$('#item-form')
+    for(const event of ['input','change'])itemForm.addEventListener(event,({target})=>{if(target.id!=='item-command-text')syncItemCommand(itemForm)})
     bindWorkspaceActions()
     bindEvents()
     bindFeatureManagement()
     bindRecordPages()
     bindSystemDemo()
-    setView(location.hash==='#features'&&enabled('map')?'map':'today')
+    if (assignmentDemo) openInboxEntry(ASSIGNMENT_NOTICE_ID)
+    else setView(location.hash==='#features'&&enabled('map')?'map':'today')
     syncAssistantVisibility()
   }
 

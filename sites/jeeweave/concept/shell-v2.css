@@ -1,0 +1,760 @@
+/* ============================================================
+   几微参赛版 · 新基座外壳（渐进式替换）
+   ============================================================
+   约束（来自 concept.js，改这些会断）：
+     · 导航项必须在 .fn-rail 容器里，且带 data-view / data-collection
+     · #main 是唯一内容滚动容器
+     · 页面切换单位是 .view[data-panel]，靠 hidden 属性
+     · #crumb-view 必须存在（面包屑文字）
+     · #objs 相关（对象栏）是本轮新增，需与 concept.js 的对象状态对接
+
+   作用域：全部规则挂在 body[data-shell="v2"] 下，
+   去掉这个属性即回到原样，不需要删除文件。
+   ============================================================ */
+
+/* ---------- 只在启用新外壳时生效 ---------- */
+body[data-shell="v2"] {
+
+  /* 令牌：沿用 tokens.css 已定义的，只补新外壳需要而原先没有的 */
+  --v2-rail-w: 216px;
+  --v2-objs-w: 208px;
+
+  /* 关键：.shell 是 grid，列宽由这些变量决定，必须覆盖变量而不是写 width */
+  --fn-w: 216px;
+  --proj-w: 208px;
+  --v2-surface: #ffffff;
+  --v2-surface-2: #fbfcfe;
+  --v2-surface-3: #f1f4f9;
+  --v2-line: #e7ebf3;
+  --v2-line-soft: #eef1f8;
+  --v2-line-strong: #d9e0ec;
+  --v2-ink: #0f1522;
+  --v2-ink-2: #525d75;
+  --v2-ink-3: #7f8899;
+  --v2-ink-4: #a3aab9;
+  --v2-accent: #3457e0;
+  --v2-accent-press: #2a48c4;
+  --v2-accent-soft: #edf0fe;
+  --v2-accent-ink: #2a48c4;
+  --v2-radius-sm: 7px;
+  --v2-radius-md: 10px;
+  --v2-radius-lg: 14px;
+  --v2-ease: cubic-bezier(.32, .72, 0, 1);
+}
+
+/* ============================================================
+   一、外壳骨架
+   ============================================================ */
+
+body[data-shell="v2"] {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--canvas);
+  background-image:
+    radial-gradient(1000px 480px at 14% -10%, rgba(49, 94, 251, .05), transparent 66%),
+    radial-gradient(820px 440px at 86% -8%, rgba(22, 122, 84, .04), transparent 64%);
+  background-attachment: fixed;
+}
+
+/* 顶栏 */
+body[data-shell="v2"] .top {
+  height: 56px;
+  padding: 0 14px;
+  gap: 14px;
+  background: color-mix(in oklab, var(--canvas) 84%, transparent);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  border-bottom: 1px solid var(--v2-line-soft);
+}
+
+body[data-shell="v2"] .top .brand {
+  gap: 8px;
+  padding: 0;
+}
+
+body[data-shell="v2"] .top .brand-icon {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--v2-radius-sm);
+}
+
+body[data-shell="v2"] .top .brand-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .top .brand-en {
+  display: none;
+}
+
+body[data-shell="v2"] .top .badge-demo {
+  font-size: 9.5px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--v2-accent-soft);
+  color: var(--v2-accent-ink);
+  font-weight: 600;
+  letter-spacing: .02em;
+}
+
+/* 面包屑：收敛为轻量文字 */
+body[data-shell="v2"] .crumb {
+  font-size: 12.5px;
+  color: var(--v2-ink-3);
+  gap: 7px;
+}
+
+body[data-shell="v2"] .crumb span:first-child {
+  color: var(--v2-ink-4);
+}
+
+body[data-shell="v2"] .crumb b {
+  font-weight: 580;
+  color: var(--v2-ink-2);
+}
+
+body[data-shell="v2"] .crumb-sep {
+  color: var(--v2-ink-4);
+  opacity: .7;
+}
+
+/* 搜索 */
+body[data-shell="v2"] .top-search {
+  height: 31px;
+  min-width: 230px;
+  padding: 0 9px 0 10px;
+  border-radius: var(--v2-radius-sm);
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  color: var(--v2-ink-3);
+  font-size: 12.5px;
+  box-shadow: 0 1px 2px rgba(15, 21, 34, .05);
+  transition: border-color var(--dur-2) var(--v2-ease), box-shadow var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .top-search:hover {
+  border-color: var(--v2-line-strong);
+  color: var(--v2-ink-2);
+  box-shadow: 0 1px 3px rgba(15, 21, 34, .05), 0 12px 30px -20px rgba(15, 21, 34, .26);
+}
+
+body[data-shell="v2"] .top-capture {
+  width: 31px;
+  height: 31px;
+  border-radius: var(--v2-radius-sm);
+  background: var(--v2-accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  transition: background var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .top-capture:hover {
+  background: var(--v2-accent-press);
+}
+
+/* 未登录 pill：弱化，不要绿点抢注意力 */
+body[data-shell="v2"] .sync-pill {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: var(--radius-pill);
+  background: var(--v2-surface-3);
+  border: 1px solid transparent;
+  font-size: 11.5px;
+  color: var(--v2-ink-3);
+  gap: 5px;
+}
+
+body[data-shell="v2"] .sync-dot {
+  width: 5px;
+  height: 5px;
+  opacity: .55;
+}
+
+body[data-shell="v2"] .top-link {
+  font-size: 12.5px;
+  color: var(--v2-ink-3);
+  padding: 4px 8px;
+  border-radius: var(--v2-radius-sm);
+  transition: background var(--dur-2) var(--v2-ease), color var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .top-link:hover {
+  background: var(--v2-surface-3);
+  color: var(--v2-ink);
+}
+
+/* ============================================================
+   二、功能栏：从 74px 图标条改为 216px 分组列表
+   ============================================================ */
+
+body[data-shell="v2"] .shell {
+  height: calc(100dvh - 56px);
+}
+
+body[data-shell="v2"] .fn-rail {
+  width: auto;
+  align-items: stretch;
+  gap: 0;
+  padding: 8px 0 10px;
+  background: color-mix(in oklab, var(--canvas) 55%, transparent);
+  border-right: 1px solid var(--v2-line-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body[data-shell="v2"] .fn-scroll {
+  padding: 2px 9px 10px;
+}
+
+/* 分组标题 */
+body[data-shell="v2"] .fn-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  width: auto;
+  margin-top: 3px;
+  padding: 0 9px;
+}
+
+body[data-shell="v2"] .fn-group::before {
+  content: attr(aria-label);
+  display: block;
+  padding: 8px 6px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--v2-ink-4);
+}
+
+/* 空分组不显示标题（例如关掉全部工具后） */
+body[data-shell="v2"] .fn-group:not(:has(.fn-item))::before {
+  display: none;
+}
+
+/* 导航项：横向排列图标+文字 */
+body[data-shell="v2"] .fn-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: var(--v2-radius-sm);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--v2-ink-2);
+  text-align: left;
+  line-height: 1.2;
+  transition: background var(--dur-2) var(--v2-ease), color var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .fn-item .fn-ico {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--v2-ink-3);
+  transition: color var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .fn-item .fn-ico .icon {
+  width: 16px;
+  height: 16px;
+}
+
+body[data-shell="v2"] .fn-item .fn-text {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.2;
+  opacity: 1;
+  position: static;
+  transform: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body[data-shell="v2"] .fn-item:hover {
+  background: var(--v2-surface-3);
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .fn-item:hover .fn-ico {
+  color: var(--v2-ink-2);
+}
+
+body[data-shell="v2"] .fn-item[aria-current="page"],
+body[data-shell="v2"] .fn-item.is-on {
+  background: var(--v2-accent-soft);
+  color: var(--v2-accent-ink);
+  font-weight: 590;
+}
+
+body[data-shell="v2"] .fn-item[aria-current="page"] .fn-ico,
+body[data-shell="v2"] .fn-item.is-on .fn-ico {
+  color: var(--v2-accent);
+}
+
+/* 计数角标：DOM 上它在 .fn-ico 里面，但视觉要贴到行尾，
+   所以相对 .fn-item 做绝对定位 */
+body[data-shell="v2"] .fn-item {
+  position: relative;
+}
+
+body[data-shell="v2"] .fn-item.has-badge {
+  padding-right: 34px;
+}
+
+body[data-shell="v2"] .fn-item .fn-badge {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  left: auto;
+  transform: translateY(-50%);
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  background: var(--v2-surface-3);
+  color: var(--v2-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 图标容器只包图标，不要撑开 */
+body[data-shell="v2"] .fn-item .fn-ico {
+  position: static;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+body[data-shell="v2"] .fn-item[aria-current="page"] .fn-badge {
+  background: color-mix(in oklab, var(--v2-accent) 14%, transparent);
+  color: var(--v2-accent-ink);
+}
+
+/* 底部固定区 */
+body[data-shell="v2"] .fn-bottom {
+  padding: 6px 9px 10px;
+  border-top: 1px solid var(--v2-line-soft);
+  gap: 1px;
+}
+
+/* 原样式给底部固定了白底（concept.css 第 2402 行），
+   新外壳要跟上方连成一片 */
+body[data-shell="v2"] .fn-rail > .fn-bottom {
+  background: transparent;
+  margin-top: auto;
+}
+
+/* ============================================================
+   三、项目/对象栏：从 224px 改为可收起的 208px
+   ============================================================ */
+
+body[data-shell="v2"] .projects {
+  width: var(--v2-objs-w);
+  background: color-mix(in oklab, var(--canvas) 42%, transparent);
+  border-right: 1px solid var(--v2-line-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+body[data-shell="v2"] .projects .ws {
+  padding: 9px 10px;
+  margin: 8px 8px 4px;
+  border-radius: var(--v2-radius-sm);
+  transition: background var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .projects .ws:hover {
+  background: var(--v2-surface-3);
+}
+
+body[data-shell="v2"] .projects .ws-text b {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--v2-ink);
+  letter-spacing: -.005em;
+}
+
+body[data-shell="v2"] .projects .ws-text small {
+  font-size: 10.5px;
+  color: var(--v2-ink-4);
+}
+
+body[data-shell="v2"] .rail-head {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--v2-ink-4);
+  padding: 8px 10px 4px;
+}
+
+/* 对象项 */
+body[data-shell="v2"] .obj-item {
+  height: 29px;
+  padding: 0 9px;
+  border-radius: var(--v2-radius-sm);
+  font-size: 12.5px;
+  color: var(--v2-ink-2);
+  gap: 8px;
+  transition: background var(--dur-2) var(--v2-ease), color var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .obj-item:hover {
+  background: var(--v2-surface-3);
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .obj-item.is-active,
+body[data-shell="v2"] .obj-item[aria-current="page"] {
+  background: var(--v2-accent-soft);
+  color: var(--v2-accent-ink);
+  font-weight: 590;
+}
+
+body[data-shell="v2"] .obj-item small {
+  font-size: 10px;
+  color: var(--v2-ink-4);
+  margin-left: auto;
+}
+
+body[data-shell="v2"] .obj-item.is-active small {
+  color: color-mix(in oklab, var(--v2-accent-ink) 70%, var(--v2-ink-4));
+}
+
+/* 计划树 */
+body[data-shell="v2"] .tree-row,
+body[data-shell="v2"] .tree-leaf {
+  height: 27px;
+  padding: 0 9px;
+  border-radius: var(--v2-radius-sm);
+  font-size: 12px;
+  color: var(--v2-ink-2);
+  gap: 7px;
+}
+
+body[data-shell="v2"] .tree-row:hover,
+body[data-shell="v2"] .tree-leaf:hover {
+  background: var(--v2-surface-3);
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .tree-leaf.is-current {
+  background: var(--v2-accent-soft);
+  color: var(--v2-accent-ink);
+  font-weight: 580;
+}
+
+body[data-shell="v2"] .tree-leaf.is-done {
+  color: var(--v2-ink-4);
+}
+
+/* ============================================================
+   四、主区
+   ============================================================ */
+
+body[data-shell="v2"] .main {
+  background: transparent;
+  padding: 0;
+}
+
+body[data-shell="v2"] .main > .view {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 22px 26px 80px;
+}
+
+/* 页头 */
+body[data-shell="v2"] .view-head {
+  margin-bottom: 18px;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+body[data-shell="v2"] .view-head h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -.026em;
+  line-height: 1.2;
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .view-head .summary,
+body[data-shell="v2"] .view-head .date-line {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--v2-ink-3);
+  line-height: 1.5;
+}
+
+body[data-shell="v2"] .view-head .head-actions {
+  gap: 7px;
+  padding-top: 2px;
+}
+
+/* 按钮 */
+body[data-shell="v2"] .btn {
+  height: 31px;
+  padding: 0 12px;
+  border-radius: var(--v2-radius-sm);
+  font-size: 12.5px;
+  font-weight: 560;
+  gap: 6px;
+  transition: background var(--dur-2) var(--v2-ease), border-color var(--dur-2) var(--v2-ease),
+              box-shadow var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in oklab, var(--v2-accent) 91%, #fff), var(--v2-accent));
+  box-shadow: 0 1px 2px rgba(15, 21, 34, .14), inset 0 1px 0 rgba(255, 255, 255, .18);
+  border: 0;
+}
+
+body[data-shell="v2"] .btn-primary:hover {
+  background: var(--v2-accent-press);
+}
+
+body[data-shell="v2"] .btn-secondary {
+  color: var(--v2-ink-2);
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  box-shadow: 0 1px 2px rgba(15, 21, 34, .05);
+}
+
+body[data-shell="v2"] .btn-secondary:hover {
+  border-color: var(--v2-line-strong);
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .mini-btn {
+  height: 27px;
+  padding: 0 9px;
+  border-radius: var(--v2-radius-sm);
+  font-size: 12px;
+  color: var(--v2-ink-2);
+  transition: background var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .mini-btn:hover {
+  background: var(--v2-surface-3);
+  color: var(--v2-ink);
+}
+
+/* 卡片：统一为细线 + 微阴影，去重色块 */
+body[data-shell="v2"] .side-card,
+body[data-shell="v2"] .inbox-card,
+body[data-shell="v2"] .day-block {
+  background: var(--v2-surface);
+  border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius-lg);
+  box-shadow: 0 1px 2px rgba(15, 21, 34, .05);
+}
+
+body[data-shell="v2"] .card-head {
+  padding: 13px 16px 11px;
+  border-bottom: 1px solid var(--v2-line-soft);
+}
+
+body[data-shell="v2"] .card-title h2 {
+  font-size: 12.5px;
+  font-weight: 620;
+  letter-spacing: .005em;
+  color: var(--v2-ink);
+}
+
+body[data-shell="v2"] .card-note {
+  font-size: 11.5px;
+  color: var(--v2-ink-4);
+}
+
+/* 今天：两栏比例收敛 */
+body[data-shell="v2"] .today-grid {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 306px;
+}
+
+body[data-shell="v2"] .today-side {
+  gap: 14px;
+}
+
+/* 时间线卡片 */
+body[data-shell="v2"] .timeline {
+  padding: 4px 0 6px;
+}
+
+body[data-shell="v2"] .tl-card {
+  padding: 10px 13px 11px;
+  border-radius: var(--v2-radius-md);
+  background: var(--v2-surface-2);
+  border: 1px solid var(--v2-line);
+  transition: border-color var(--dur-2) var(--v2-ease), background var(--dur-2) var(--v2-ease),
+              box-shadow var(--dur-2) var(--v2-ease);
+}
+
+body[data-shell="v2"] .tl-card:hover {
+  border-color: var(--v2-line-strong);
+  background: var(--v2-surface);
+  box-shadow: 0 1px 2px rgba(15, 21, 34, .05);
+}
+
+/* ============================================================
+   五、响应式
+   ============================================================ */
+
+@media (max-width: 1180px) {
+  body[data-shell="v2"] {
+    --v2-rail-w: 200px;
+    --v2-objs-w: 186px;
+  }
+  body[data-shell="v2"] .today-grid {
+    grid-template-columns: minmax(0, 1fr) 284px;
+  }
+}
+
+@media (max-width: 1023px) {
+  /* 平板/手机：功能栏回到抽屉，项目栏隐藏 */
+  body[data-shell="v2"] .fn-rail {
+    position: fixed;
+    z-index: 62;
+    top: 56px;
+    left: 0;
+    bottom: 0;
+    width: 240px;
+    background: var(--paper);
+    transform: translateX(-100%);
+    transition: transform 260ms var(--v2-ease);
+    box-shadow: var(--shadow-lg);
+  }
+
+  body[data-shell="v2"] .fn-rail.is-open {
+    transform: none;
+  }
+
+  body[data-shell="v2"] .projects {
+    display: none;
+  }
+
+  body[data-shell="v2"] .main > .view {
+    padding: 16px 14px 70px;
+  }
+
+  body[data-shell="v2"] .today-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  body[data-shell="v2"] .view-head {
+    flex-wrap: wrap;
+  }
+
+  body[data-shell="v2"] .view-head h1 {
+    font-size: 21px;
+  }
+
+  body[data-shell="v2"] .view-head .head-actions {
+    width: 100%;
+  }
+
+  body[data-shell="v2"] .view-head .head-actions .btn {
+    flex: 1;
+  }
+
+  /* 手机输入框防自动缩放：由 tokens 的 --type-field-value 保证，这里再兜一层 */
+  body[data-shell="v2"] input,
+  body[data-shell="v2"] textarea,
+  body[data-shell="v2"] select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  body[data-shell="v2"] .main > .view {
+    padding: 14px 12px 70px;
+  }
+}
+
+/* 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  body[data-shell="v2"] *,
+  body[data-shell="v2"] *::before,
+  body[data-shell="v2"] *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ============================================================
+   六、版本切换胶囊（只用于对比，发布前可删）
+   ============================================================ */
+
+.shell-toggle {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--paper) 90%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font);
+  font-size: 10.5px;
+  font-weight: 560;
+  letter-spacing: .01em;
+  color: var(--ink-3);
+  cursor: pointer;
+  transition: color var(--dur-2) var(--ease), border-color var(--dur-2) var(--ease);
+}
+
+.shell-toggle::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--mark-held);
+  flex: none;
+}
+
+.shell-toggle:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.shell-toggle[data-mode="v2"] {
+  border-color: color-mix(in oklab, var(--accent) 34%, var(--line));
+  color: var(--accent-deep);
+}
+
+.shell-toggle[data-mode="v2"]::before {
+  background: var(--accent);
+}
+
+/* 手机上别挡住内容 */
+@media (max-width: 720px) {
+  .shell-toggle {
+    bottom: 78px;
+  }
+}
