@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几微 · 共享基座验收</title>
+<link rel="stylesheet" href="/acceptance/style.css">
+<main>
+  <header>
+    <h1>共享基座验收</h1>
+    <p>从空工作区开始。通过按钮、表单或命令行操作，检查停用后数据是否能按原编号找回。</p>
+  </header>
+  <div class="workspace">
+    <div>
+      <section aria-labelledby="plugins-title">
+        <h2 id="plugins-title">插件</h2>
+        <div id="plugins"></div>
+        <div id="panels"></div>
+      </section>
+      <section aria-labelledby="today-title">
+        <h2 id="today-title">今天</h2>
+        <ul id="today"></ul>
+        <p id="today-empty"></p>
+      </section>
+    </div>
+    <section aria-labelledby="command-title">
+      <h2 id="command-title">基础命令行</h2>
+      <form id="terminal">
+        <label for="command">命令 <kbd>/</kbd></label>
+        <div class="controls"><input id="command" value="/base.help" autocomplete="off" spellcheck="false"><button>执行</button></div>
+      </form>
+      <p id="line"></p>
+      <div id="feedback" role="status"></div>
+      <div id="review" class="controls" hidden>
+        <button type="button" data-command="base.confirm">确认写入</button>
+        <button type="button" data-command="base.cancel">取消</button>
+      </div>
+      <dl id="commands" aria-label="可用命令"></dl>
+    </section>
+  </div>
+</main>
+<script type="module" src="/acceptance/app.mjs"></script>
+</html>
