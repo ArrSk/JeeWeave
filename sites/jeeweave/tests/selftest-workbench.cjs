@@ -2423,7 +2423,9 @@ async function main() {
     ok('本月费用按真实记录统计到分，上月、最后一个分桶和无日期账目口径正确', await run(`(() => {
       const $ = s => document.querySelector(s);
       const data = jeeWeave.getState();
-      const today = new Date(), year = today.getFullYear(), m = today.getMonth();
+      // 账目页与课表、今天、日历一样以示例时钟 DEMO_ISO 为「今天」，这里按同一时钟造数据；
+      // 改用真实 new Date() 会与页面统计口径错位（跨月时数据落到另一个月）。
+      const today = JWAppDates.parseISO(JWAppDates.DEMO_ISO), year = today.getFullYear(), m = today.getMonth();
       const date = d => JWAppDates.isoOf(d);
       data.standalone.costs = [
         { id: 'n1', amount: -10.25, date: date(new Date(year, m, 3)) },

@@ -70,7 +70,9 @@
   var courseInWeek = appCourses.courseInWeek;
   var groupCourseLanes = appCourses.groupCourseLanes;
 
-  function costToday() { return practice ? DEMO_ISO : isoOf(new Date()); }
+  // 演示站统一使用示例时钟：课表、今天、日历与账目都以 DEMO_ISO 为「今天」。
+  // 账目页若改用真实日期，跨月后种子账目会落在「本月」之外，分类占比与统计就会变空。
+  function costToday() { return DEMO_ISO; }
 
   function validCoursePeriods(periods) {
     return Array.isArray(periods) && periods.length === defaultPeriods.length &&
