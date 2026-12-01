@@ -445,6 +445,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
         const choice = (id, name, copy) => `<button type="button" class="loom-choice" data-loom-skeleton="${id}" aria-pressed="${currentSkeleton === id}"><strong>${name}</strong><small>${copy}</small></button>`;
         html = head('设置', '骨架、配色与本机数据都收在这一页', { date, meta: '改动即时保存' }) +
           `<div class="loom-ribbon">` +
+          (host.inventory().commands.includes('settings.ai') ? `<section class="loom-group"><h2 class="loom-group-title">AI 与模型</h2><button type="button" class="loom-choice" data-loom-action="ai"><strong>API 与模型设置</strong><small>文本模型、视觉服务与本机密钥</small></button></section>` : '') +
           `<section class="loom-group"><h2 class="loom-group-title">骨架<b>2</b></h2><div class="loom-choices">` +
             choice('loom', '经纬', '现在 · 本周 · 长线') + choice('workbench', '工作台', '原七种布局') +
           `</div><p class="loom-note">页头提供助手、查找与全部页面；骨架、织法和配色都在这一页切换，改动即时保存。</p></section>` +
@@ -475,7 +476,7 @@ export function createLoomRenderer({ host, bindings, context, loomLayout = () =>
         const modules = context?.().modules || { enabled: {} };
         const catalog = loomDestinations(modules, host.inventory());
         const list = availableModules
-          .filter(item => !item.desktopOnly || typeof globalThis.window?.jeeWeaveDesktop?.assistant === 'function')
+          .filter(item => !item.desktopOnly || typeof globalThis.window?.jeeWeaveDesktop?.[item.desktopCapability || 'assistant'] === 'function')
           .map(item => ({
             ...item,
             enabled: item.id === 'plans' ? isModuleEnabled(modules, 'items') : isModuleEnabled(modules, item.id),

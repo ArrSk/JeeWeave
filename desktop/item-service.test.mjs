@@ -12,6 +12,60 @@ const memory = () => {
   return { get length() { return map.size; }, key: index => [...map.keys()][index], getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key) };
 };
 const fields = more => ({ type: 'longterm', title: '新事项', ...more });
+test('每周事项只为明确原定日期新增执行，跨日安排不改重复规则和其他次状态',()=>{
+ const {service}=setup();const item=service.save(fields({type:'weekly',date:'2026-11-16',weekdays:[5],until:'2026-12-31',timed:true,startTime:'19:00',endTime:'19:30',deadlineDate:'2027-01-01'})),target=ref(item.id,item.kind);
+ const fieldsForDate={executionStart:'2026-11-21T20:00:00+08:00',executionEnd:'2026-11-21T20:30:00+08:00',occurrenceDate:'2026-11-20'};
+ const result=service.addExecution(target,fieldsForDate,{expected:item,id:'slot_weekly'});assert.deepEqual(result.anchor,item.anchor);assert.deepEqual(result.deadline,item.deadline);assert.deepEqual(result.completedDates,item.completedDates);assert.equal(result.executionSlots[0].occurrenceDate,'2026-11-20');
+ assert.throws(()=>service.addExecution(target,{...fieldsForDate,occurrenceDate:'2026-11-19'},{expected:result,id:'slot_wrong'}),/重复规则/);
+ assert.throws(()=>service.addExecution(target,{...fieldsForDate,occurrenceDate:''},{expected:result,id:'slot_missing'}),/原定重复日期/);
+ service.toggle(target,'2026-11-20');const completed=service.get(target);assert.throws(()=>service.addExecution(target,{...fieldsForDate,label:'另一次执行'},{expected:completed,id:'slot_completed'}),/已完成/);
+ const second=service.addExecution(target,{...fieldsForDate,occurrenceDate:'2026-11-27',executionStart:'2026-11-28T20:00:00+08:00',executionEnd:'2026-11-28T20:30:00+08:00'},{expected:completed,id:'slot_other'});assert.deepEqual(second.completedDates,['2026-11-20']);assert.equal(second.executionSlots.length,2);
+});
+test('为原事项新增执行段幂等且保留截止，拒绝重复、旧快照、已完成和写盘失败',()=>{
+ const {service,storage}=setup();const original=service.save(fields({type:'deadline',date:'2026-11-25',startTime:'18:00',note:'原文'})),target=ref(original.id,original.kind);
+ const addition={executionStart:'2026-11-20T20:00:00+08:00',executionEnd:'2026-11-20T20:30:00+08:00',label:'写报告'};
+ const options={expected:original,id:'slot_new'};
+ const saved=service.addExecution(target,addition,options);assert.deepEqual(saved.anchor,original.anchor);assert.equal(saved.id,original.id);assert.equal(saved.note,'原文');assert.equal(saved.executionSlots.length,1);
+ assert.equal(service.addExecution(target,addition,options).executionSlots.length,1);
+ assert.throws(()=>service.addExecution(target,{...addition,executionEnd:'2026-11-20T21:00:00+08:00'},{expected:original,id:'slot_old'}),/已变化/);
+ assert.throws(()=>service.addExecution(target,addition,{expected:saved,id:'slot_duplicate'}),/已存在/);
+ const before=storage.getItem(key(original.kind)),set=storage.setItem;storage.setItem=()=>{throw Error('写盘失败');};
+ assert.throws(()=>service.addExecution(target,{...addition,label:'另一段'},{expected:saved,id:'slot_fail'}),/写盘失败/);storage.setItem=set;assert.equal(storage.getItem(key(original.kind)),before);
+ service.toggle(target);assert.throws(()=>service.addExecution(target,{...addition,label:'已完成'},{expected:service.get(target),id:'slot_done'}),/已完成/);
+});
+test('指定执行段改期只更新原段，其他段截止及锚点不变，拒绝失效目标',()=>{
+ const {service}=setup();const original=service.save(fields({type:'deadline',date:'2026-11-25',startTime:'18:00',note:'正文'}));const target=ref(original.id,original.kind);
+ for(const id of ['first','second'])service.schedule(target,{id,label:id,start:'2026-11-18T20:00:00+08:00',end:'2026-11-18T20:30:00+08:00'},{expected:JSON.stringify(service.get(target))});
+ const before=service.get(target),changes={executionSlotId:'second',executionStart:'2026-11-22T19:00:00+08:00',executionEnd:'2026-11-22T19:30:00+08:00'};
+ const moved=service.update(target,changes,{expected:before});assert.deepEqual(moved.anchor,before.anchor);assert.deepEqual(moved.executionSlots[0],before.executionSlots[0]);assert.equal(moved.executionSlots[1].id,'second');assert.equal(moved.executionSlots[1].label,'second');assert.equal(moved.executionSlots[1].start,changes.executionStart);assert.equal(moved.id,original.id);
+ assert.throws(()=>service.update(target,{...changes,executionSlotId:'removed'}),/不存在/);
+ assert.throws(()=>service.update(target,changes,{expected:before}),/已变化/);
+ assert.throws(()=>service.update(target,{executionSlotId:'second'}),/有效的执行/);
+});
+test('连续调整单段执行保持截止，拒绝无效时间、多段和过期草稿',()=>{
+ const {service}=setup();
+ const original=service.save(fields({type:'event',date:'2026-11-18',startTime:'20:00',endTime:'20:30',timed:true,deadlineDate:'2026-11-20',deadlineTime:'18:00',note:'原文'}));
+ const target=ref(original.id,original.kind),changes={executionStart:'2026-11-19T21:00:00+08:00',executionEnd:'2026-11-19T21:30:00+08:00'};
+ const updated=service.update(target,changes,{expected:original});
+ assert.equal(updated.anchor.start,changes.executionStart);assert.deepEqual(updated.deadline,original.deadline);assert.equal(updated.id,original.id);assert.equal(updated.note,'原文');assert.equal(updated.date,'2026-11-19');
+ assert.throws(()=>service.update(target,changes,{expected:original}),/已变化/);
+ for(const invalid of [{...changes,executionEnd:changes.executionStart},{executionStart:changes.executionStart},{...changes,executionStart:'2026-02-30T21:00:00+08:00'}])assert.throws(()=>service.update(target,invalid),/有效的执行/);
+ service.schedule(target,{id:'extra-slot',start:'2026-11-19T22:00:00+08:00',end:'2026-11-19T22:30:00+08:00'},{expected:JSON.stringify(service.get(target))});
+ assert.throws(()=>service.update(target,changes),/原编辑器/);
+ const floating=service.save(fields({title:'未定时'}));assert.throws(()=>service.update(ref(floating.id,floating.kind),changes),/原编辑器/);
+});
+test('局部修改截止保留身份执行与正文，过期快照或失败不能覆盖记录',()=>{
+ const {service,storage}=setup();
+ const original=service.save(fields({type:'event',date:'2026-11-18',startTime:'20:00',endTime:'20:30',timed:true,deadlineDate:'2026-11-20',deadlineTime:'18:00',note:'保留正文'}));
+ const target=ref(original.id,original.kind);
+ const next=service.update(target,{deadlineDate:'2026-11-23'},{expected:original});
+ assert.equal(next.id,original.id);assert.equal(next.createdAt,original.createdAt);assert.deepEqual(next.anchor,original.anchor);assert.equal(next.note,original.note);assert.deepEqual(next.deadline,{date:'2026-11-23',time:'18:00'});
+ assert.throws(()=>service.update(target,{title:'旧草稿'},{expected:original}),/已变化/);
+ assert.throws(()=>service.update(target,{startTime:'21:00'}),/只支持/);
+ const before=storage.getItem(key(original.kind)),set=storage.setItem;storage.setItem=()=>{throw Error('模拟写盘失败');};
+ assert.throws(()=>service.update(target,{title:'失败改名'}),/模拟写盘失败/);storage.setItem=set;
+ assert.equal(storage.getItem(key(original.kind)),before);
+});
 function setup(storage = memory(), options = {}) {
   const flags = { tasks: true, plans: true, objects: true };
   const objects = { itemContext: value => itemContext(storage, value), prepareItemAssignment: value => prepareItemAssignment(storage, value) };

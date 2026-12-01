@@ -250,7 +250,7 @@ import { createSearchUI } from './search-ui.mjs';
   const settingsPanel = document.createElement('section');
   settingsPanel.className = 'desktop-page-panel';
   settingsPanel.hidden = true;
-  settingsPanel.innerHTML = `<div class="intro desktop-page-head"><div><h1 style="font-size:24px">设置</h1><p>管理桌面端的外观和本地数据。</p></div></div><section class="panel desktop-settings-panel"><section class="desktop-settings-section"><h2>数据迁移与备份</h2><p>换版本或换电脑：在旧版导出迁移包，到新版选择导入。原文与业务资料一起转移；旧版 JSON 和 data 文件夹也可读取。</p><p id="desktop-data-path" class="desktop-data-path"></p><div class="desktop-button-row"><button id="desktop-open-data-folder" type="button" class="secondary">打开数据文件夹</button><button id="desktop-export-data" type="button" class="secondary">导出迁移包</button><button id="desktop-import-data" type="button" class="secondary">导入迁移包 / JSON</button><input id="desktop-data-file" type="file" accept=".json,application/json" hidden /></div><p>新版迁移包包含课程、事项、笔记、对象、设置、原文及提醒。登录状态和API密钥需在设备上单独配置；旧客户端可能无法读取新版包。</p><div id="desktop-restore-preview" class="desktop-restore-preview" hidden><p id="desktop-restore-summary"></p><p>确认后替换当前业务数据，现有文件会先单独备份。取消不会修改资料。</p><div class="desktop-button-row"><button id="desktop-cancel-restore" type="button" class="secondary">取消</button><button id="desktop-confirm-restore" type="button" class="primary">备份当前数据并导入</button></div></div></section><section class="desktop-settings-section"><h2>开发者模式</h2><label class="desktop-developer-toggle"><input id="desktop-developer-mode" type="checkbox" aria-describedby="desktop-developer-copy" /><span>启用开发者模式</span></label><p id="desktop-developer-copy">开启后在这里显示示例导入与清空数据，并可查看教务抓取原文。关闭只隐藏入口，不会删除已导入的示例。</p></section></section>`;
+  settingsPanel.innerHTML = `<div class="intro desktop-page-head"><div><h1 style="font-size:24px">设置</h1><p>管理桌面端的外观和本地数据。</p></div></div><section class="panel desktop-settings-panel"><section class="desktop-settings-section"><h2>数据迁移与备份</h2><p>换版本或换电脑：在旧版导出迁移包，到新版选择导入。原文与业务资料一起转移；旧版 JSON 和 data 文件夹也可读取。</p><p id="desktop-data-path" class="desktop-data-path"></p><div class="desktop-button-row"><button id="desktop-open-data-folder" type="button" class="secondary">打开数据文件夹</button><button id="desktop-export-data" type="button" class="secondary">导出迁移包</button><button id="desktop-import-data" type="button" class="secondary">导入迁移包 / JSON</button><input id="desktop-data-file" type="file" accept=".json,application/json" hidden /></div><p>新版迁移包包含课程、事项、笔记、对象、设置、原文及提醒。登录状态和API密钥需在设备上单独配置；旧客户端可能无法读取新版包。</p><div id="desktop-restore-preview" class="desktop-restore-preview" hidden><p id="desktop-restore-summary"></p><p>确认后替换当前业务数据；桌面端会先单独备份，网页版请提前导出迁移包。取消不会修改资料。</p><div class="desktop-button-row"><button id="desktop-cancel-restore" type="button" class="secondary">取消</button><button id="desktop-confirm-restore" type="button" class="primary">备份当前数据并导入</button></div></div></section><section class="desktop-settings-section"><h2>开发者模式</h2><label class="desktop-developer-toggle"><input id="desktop-developer-mode" type="checkbox" aria-describedby="desktop-developer-copy" /><span>启用开发者模式</span></label><p id="desktop-developer-copy">开启后在这里显示示例导入与清空数据，并可查看教务抓取原文。关闭只隐藏入口，不会删除已导入的示例。</p></section></section>`;
   main.append(todayPanel, plansPanel, settingsPanel);
   const pluginsPanel = document.createElement('section'); pluginsPanel.className = 'desktop-page-panel'; pluginsPanel.hidden = true; main.append(pluginsPanel);
 
@@ -786,7 +786,7 @@ import { createSearchUI } from './search-ui.mjs';
       if(restoreToken){const result=await workspaceApi.transfer('commit',restoreToken);if(!result?.ok)throw Error(result?.message||'迁移失败。');importNotice=(result.warnings||[]).join(' ');importBackup=result.backup||'';}
       else workspaceApi.restore(restoreCandidate);
       committed=true;
-      let note=settingsPanel.querySelector('#desktop-transfer-result');if(!note){note=document.createElement('p');note.id='desktop-transfer-result';note.setAttribute('role','status');restorePreview.before(note);}note.textContent='导入完成，原资料已备份。'+(importBackup?'\n完整备份：'+importBackup:'')+(importNotice?'\n'+importNotice:'');
+      let note=settingsPanel.querySelector('#desktop-transfer-result');if(!note){note=document.createElement('p');note.id='desktop-transfer-result';note.setAttribute('role','status');restorePreview.before(note);}note.textContent='导入完成。'+(importBackup?'原资料已备份。\n完整备份：'+importBackup:'网页版没有自动备份，替换前导出的迁移包是唯一副本。')+(importNotice?'\n'+importNotice:'');
       restoreCandidate = null; restoreToken=null;restorePreview.hidden = true;
       resetPlanningEditors();
     courseTools.close();
@@ -795,7 +795,7 @@ import { createSearchUI } from './search-ui.mjs';
       modulePreferences = readModules(storage); syncModules(); modulesUI.refresh();
       chatUI.reset(); chatUI.refresh(); calendarUI.reset();
       afterSemesterChange(); objectUI.hide(); objectUI.render(); renderToday(); renderItems(); renderOverview(); renderWebCollection(); host.emit('workspace:changed');
-      feedback('数据已导入，导入前的资料已自动备份。教务登录资料未修改。'+(importNotice?' '+importNotice:''), importNotice?'info':'success');
+      feedback('数据已导入'+(importBackup?'，导入前的资料已自动备份':'；网页版未自动备份旧数据')+'。教务登录资料未修改。'+(importNotice?' '+importNotice:''), importNotice?'info':'success');
     } catch (error) { feedback(`${committed?'数据已导入，但界面刷新失败，请重新打开应用':'导入失败'}：${error.message}`, 'error'); }finally{transferBusy(false);}
   });
   listen(settingsPanel.querySelector('#desktop-export-data'),'click', async () => {
@@ -810,7 +810,7 @@ import { createSearchUI } from './search-ui.mjs';
       return;
     }
     const payload = workspaceApi.snapshot();
-    const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })); anchor.download = 'JeeWeave-desktop-data.json'; anchor.click(); URL.revokeObjectURL(anchor.href);
+    const anchor = document.createElement('a'); anchor.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })); anchor.download = 'JeeWeave-desktop-data.json'; anchor.click(); URL.revokeObjectURL(anchor.href); feedback('迁移包已下载到浏览器的下载目录。', 'success');
   });
   const renderCapture = (courses, imported, skipped, result) => {
     const resultBox = courseNode('#desktop-course-result');
@@ -837,7 +837,7 @@ import { createSearchUI } from './search-ui.mjs';
   document.querySelector('.local-card').append(quickNote);
   const chatPanel = document.createElement('section'); chatPanel.hidden = true; main.append(chatPanel);
   const chatUI = isModuleAvailable('chat-monitor') ? createChatMonitorUI({ panel: chatPanel, storage, bridge: window.jeeWeaveDesktop, feedback, onChange: () => { renderItems(); renderToday(); renderOverview(); } }) : { refresh() {}, hide() {}, reset() {} };
-  const modulesUI = createModulesUI({ isDeveloper:()=>workspaceApi.developerMode()&&window.jeeWeaveDesktop?.platform!=='android',diagnostics:()=>runtime.list(),platformDiagnostics:typeof window.jeeWeaveDesktop?.assistant==='function'&&window.jeeWeaveDesktop?.platform!=='android'?()=>window.jeeWeaveDesktop.assistant('reminder-diagnostics'):null,panel: pluginsPanel, storage:workspaceApi.preferenceStorage(['jiwei-desktop-modules-v1']), feedback, beforeChange: (id, on) => { if(id==='notes' && !on)journalFeature.leave(); }, onChange: next => { modulePreferences = next; syncModules(); renderItems(); renderToday(); renderOverview(); renderWebCollection(); chatUI.refresh(); calendarUI.refresh(); } });
+  const modulesUI = createModulesUI({ isDeveloper:()=>workspaceApi.developerMode()&&window.jeeWeaveDesktop?.platform!=='android',diagnostics:()=>runtime.list(),platformDiagnostics:typeof window.jeeWeaveDesktop?.reminders==='function'&&window.jeeWeaveDesktop?.platform!=='android'?()=>window.jeeWeaveDesktop.reminders('reminder-diagnostics'):null,panel: pluginsPanel, storage:workspaceApi.preferenceStorage(['jiwei-desktop-modules-v1']), feedback, beforeChange: (id, on) => { if(id==='notes' && !on)journalFeature.leave(); }, onChange: next => { modulePreferences = next; syncModules(); renderItems(); renderToday(); renderOverview(); renderWebCollection(); chatUI.refresh(); calendarUI.refresh(); } });
   bind('workspace').effect(()=>host.on('workspace:changed',()=>modulesUI.refresh()));
   const syncModules = () => {
     runtime.reconcile(); journalFeature.reconcile(enabled('notes')); quickNote.hidden = !enabled('notes');
@@ -1169,7 +1169,7 @@ import { createSearchUI } from './search-ui.mjs';
   bind('workspace').onStop(()=>clearTimeout(noticeTimer));
   // Export user-facing business methods, never storage adapters, callbacks or transaction internals.
   const publicMethods={
-    items:['list','get','save','toggle','setPhase','remove'],
+    items:['list','get','save','update','addExecution','toggle','setPhase','remove'],
     courses:['list','current','onDate','select','create','remove','saveCourse','deleteCourse'],
     objects:['list','get','detail','save','archive','assign','unassign'],
     journal:['list','get','change'],
@@ -1207,6 +1207,8 @@ import { createSearchUI } from './search-ui.mjs';
   for(const [name,action]of Object.entries(uiCommands))commands(name.startsWith('notes.')?'notes':name.split('.')[0],{[name]:action});
   if(window.jeeWeaveDesktop?.assistant){
     mountAssistantPlugin({runtime,host,settingsPanel,navigateSettings:()=>host.navigate('settings')});
+  }
+  if(window.jeeWeaveDesktop?.reminders){
     mountReminderPlugin({runtime,host,todayPanel,navigateReminders:()=>host.navigate('reminders'),registerPage:(page,button)=>{
       pages.reminders=page;page.dataset.page='reminders';page.dataset.pluginPage='';main.append(page);button.dataset.view='reminders';
       const unregister=host.page('reminders',{owner:'reminders',leave:()=>{},enter:()=>{journalFeature.leave();playPageMotion.prepare(main,pages[currentView]);hideBaseViews();skeleton?.beforeShow('reminders',page);page.hidden=false;currentView='reminders';main.dataset.activeView='reminders';skeleton?.afterShow('reminders',page);main.scrollTop=0;setActive('reminders');playPageMotion(page,1);}});

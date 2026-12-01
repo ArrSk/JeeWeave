@@ -384,6 +384,7 @@ test('原型存储方法保留接收者，映射读取不影响事务备份与�
 test('助手和提醒服务独立启停，公共命令撤销、数据由原平台保留，陈旧回包失效',async()=>{
  let pending;const calls=[];
  const bridge={assistant:async(action,payload)=>{calls.push(action);if(action==='parse')return new Promise(resolve=>pending=resolve);return {ok:true,rows:[],textModel:'deepseek-flash'};}};
+ bridge.reminders=bridge.assistant;
  const {host,runtime,toggle}=await setup({bridge});
  const assistant=host.use('assistant'),reminders=host.client('reminders');
  assert.ok(runtime.list().some(p=>p.id==='assistant'&&p.active));
@@ -399,7 +400,8 @@ test('助手和提醒服务独立启停，公共命令撤销、数据由原平�
 });
 
 test('提醒平台失败必须抛出，助手不可把没有创建的提醒标记为完成',async()=>{
- const {host,runtime}=await setup({bridge:{assistant:async()=>({ok:false,message:'系统任务注册失败'})}});
+ const handler=async()=>({ok:false,message:'系统任务注册失败'});
+ const {host,runtime}=await setup({bridge:{assistant:handler,reminders:handler}});
  let commits=0;host.on('reminders:committed',()=>commits++);
  await assert.rejects(host.client('reminders').add({title:'提醒',at:Date.now()+3600000}),/系统任务注册失败/);
  await assert.rejects(host.client('assistant').execute({action:'reminder',title:'提醒',at:Date.now()+3600000}),/系统任务注册失败/);

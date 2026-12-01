@@ -19,6 +19,19 @@ function fixture(t,options={}){
 }
 
 const config={textModel:'deepseek-flash',textKey:'fake-secret',visionUrl:'https://vision.example/chat/completions',visionModel:'vision',visionKey:'fake-vision'};
+test('执行安排写进完成标准却没有时段时拒绝交给既有格式纠正',()=>{
+ assert.throws(()=>normalizeDraft({action:'call',name:'items.save',args:[{title:'报告',type:'deadline',date:'2026-11-20',completionCriteria:'执行安排：11月18日20点写半小时'}]},'11月20日交报告，11月18日20点写半小时',Date.now(),[{name:'items.save'}]),/不能仅写入完成标准/);
+});
+test('retired dated Flash alias is normalized on read, request and save without replacing custom models',async t=>{
+ let sent;const {root,api}=fixture(t,{fetcher:async(url,options)=>{sent=JSON.parse(options.body);return new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:'{"action":"item","title":"报告"}'}}]}));}});
+ fs.writeFileSync(path.join(root,'assistant-secrets.bin'),Buffer.from('sealed:'+JSON.stringify({...config,textModel:'deepseek-v4-flash-1017',draftModelVersion:3})).reverse());
+ assert.equal((await api.handle('settings-get')).textModel,'deepseek-flash');
+ await api.handle('parse',{text:'新建报告'});assert.equal(sent.model,'deepseek-flash');
+ await api.handle('settings-save',{...config,textModel:'deepseek-v4-flash-1017',textKey:''});
+ assert.equal((await api.handle('settings-get')).textModel,'deepseek-flash');
+ await api.handle('settings-save',{...config,textModel:'my-custom-model',textKey:''});
+ assert.equal((await api.handle('settings-get')).textModel,'my-custom-model');
+});
 test('desktop credentials are encrypted, redacted, retained when blank, cleared explicitly',async t=>{
  const {root,api}=fixture(t);await api.handle('settings-save',config);
  assert.ok(!fs.readFileSync(path.join(root,'assistant-secrets.bin')).includes(Buffer.from('fake-secret')));
@@ -102,17 +115,17 @@ test('Flash-1017 is default and older model choices migrate with credentials pre
  await api.handle('settings-save',config);
  assert.equal((await api.handle('settings-get')).textModel,'deepseek-flash');
 });
-test('ask and failed model shape become editable drafts rather than dead ends',async t=>{
+test('critical questions remain questions; invalid model shape preserves the input',async t=>{
  const fallback=normalizeDraft({action:'ask',title:'课程叫什么？'},'安排新课程作业');
- assert.equal(fallback.action,'draft');assert.equal(fallback.steps[0].title,'安排新课程作业');assert.ok(fallback.assumptions.length);
+ assert.deepEqual(fallback,{action:'ask',title:'课程叫什么？'});
  assert.equal(fallbackDraft('@同学的一些想法').steps[0].action,'note');
  let invalid=false;
  const {api}=fixture(t,{fetcher:async()=>new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:JSON.stringify(invalid?{action:'unknown'}:{action:'ask',title:'什么时候？'})}}]}))});
  await api.handle('settings-save',config);
- assert.equal((await api.handle('parse',{text:'高数作业'})).intent.action,'draft');
- invalid=true;const result=await api.handle('parse',{text:'高数作业'});assert.equal(result.intent.steps[0].title,'高数作业');assert.ok(result.notice);
+ assert.equal((await api.handle('parse',{text:'高数作业'})).intent.action,'ask');
+ invalid=true;await assert.rejects(api.handle('parse',{text:'高数作业'}),/草稿校验未通过/);
  const request=intentRequest('高数作业',null,new Date(),[],[{title:'高等数学',ref:{id:'real'}}]);
- assert.match(request.messages[0].content,/不要生成ask/);assert.match(request.messages[0].content,/主动安排新建/);assert.match(request.messages[0].content,/real/);
+ assert.match(request.messages[0].content,/关键歧义返回/);assert.match(request.messages[0].content,/截止与执行安排必须分开/);assert.match(request.messages[0].content,/real/);
 });
 test('dependent drafts use real IDs and resume only unfinished steps',async()=>{
  const draft=asDraft({action:'draft',title:'课程与作业',assumptions:['按长期事项保存'],steps:[
@@ -141,13 +154,35 @@ test('course creation returns an ID string and can be referenced as a new contai
  assert.equal(linked.containerId,'real-table');
 });
 
-test('incomplete events get a marked duration; reminder wall clocks are converted locally',()=>{
+test('incomplete events require clarification; reminder wall clocks are converted locally',()=>{
  const now=new Date(2026,9,29,12).getTime();
  const event=normalizeDraft({action:'event',title:'讨论',date:'2026-10-30',time:'14:00'},'明天两点讨论',now);
- assert.equal(event.steps[0].endTime,'15:00');assert.ok(event.assumptions.length);
+ assert.equal(event.action,'ask');assert.match(event.title,/结束时间或时长/);
  const reminder=normalizeDraft({action:'reminder',title:'出门',date:'2026-10-30',time:'09:00'},'明早九点出门',now);
  assert.equal(reminder.steps[0].at,new Date('2026-10-30T09:00:00+08:00').getTime());
  const passed=localIntent('今天08:00提醒我出门',now);assert.equal(passed.action,'draft');assert.equal(passed.steps[0].at,new Date(2026,9,30,8).getTime());
+});
+
+test('critical questions never execute; deadline and execution fields survive command normalization',async()=>{
+ const now=Date.parse('2026-11-13T12:00:00+08:00');
+ for(const step of [{action:'event',title:'报告'}, {action:'items.save',fields:{title:'报告',type:'event',date:'2026-11-18',startTime:'20:00'}}]){
+  const question=normalizeDraft(step,'周五交报告，周三晚上写半小时',now,[{name:'items.save'}]);
+  assert.equal(question.action,'ask');let calls=0;
+  await assert.rejects(runDraft(question,async()=>calls++),/补全问题/);assert.equal(calls,0);
+ }
+ const fields={title:'报告',type:'event',date:'2026-11-18',startTime:'20:00',endTime:'20:30',deadlineDate:'2026-11-20',deadlineTime:'18:00',completionCriteria:'最后两题选做'};
+ const draft=normalizeDraft({action:'items.save',...fields},'周五交报告，周三20点写半小时',now,[{name:'items.save'}]);
+ assert.deepEqual(draft.steps[0].args[0],{...fields,timed:true});
+ const progress={results:[]};let calls=0;
+ await runDraft(draft,async()=>{calls++;return {id:'original'};},progress);
+ await runDraft(draft,async()=>calls++,progress);assert.equal(calls,1);
+});
+
+test('live model deadline aliases become executable fields; conflicting deadlines require clarification',()=>{
+ const catalog=[{name:'items.save'}];
+ const normalized=normalizeDraft({action:'call',name:'items.save',args:[{title:'报告',type:'deadline',deadlineDate:'2026-11-23',deadlineTime:'18:00'}]},'报告改成11月23日18点交',Date.now(),catalog);
+ assert.deepEqual(normalized.steps[0].args[0],{title:'报告',type:'deadline',date:'2026-11-23',startTime:'18:00'});
+ assert.equal(normalizeDraft({action:'call',name:'items.save',args:[{title:'报告',type:'deadline',date:'2026-11-20',deadlineDate:'2026-11-23'}]},'报告改期',Date.now(),catalog).action,'ask');
 });
 
 test('the reported fitness draft accepts qualified actions and object argument wrappers',()=>{
@@ -181,8 +216,8 @@ test('one bounded repair retains the requested action and sums both API usages',
 test('unrepairable output surfaces a concrete reason and never retries indefinitely',async t=>{
  let count=0;const {api}=fixture(t,{fetcher:async()=>{count++;return new Response(JSON.stringify({choices:[{finish_reason:'stop',message:{content:'{"steps":[{"action":"notes.capture","args":[]}]}'}}]}));}});
  await api.handle('settings-save',config);
- const result=await api.handle('parse',{text:'关联锻炼笔记',catalog:[{name:'objects.assign',args:'[id,ref]'}]});
- assert.equal(count,2);assert.match(result.notice,/第1项.*未注册.*notes.capture/);assert.equal(result.intent.steps[0].action,'note');
+ await assert.rejects(api.handle('parse',{text:'关联锻炼笔记',catalog:[{name:'objects.assign',args:'[id,ref]'}]}),/第1项.*未注册.*notes.capture/);
+ assert.equal(count,2);
 });
 
 test('closing assistant aborts the live API request and blocks settings without disabling reminders',async t=>{

@@ -1,6 +1,6 @@
 import {installReminderUI} from './reminder-ui.mjs';
 export function registerReminderPlugin(runtime,host,bridge){
-  if(typeof bridge?.assistant!=='function')return;
+  if(typeof bridge?.reminders!=='function')return;
   runtime.register({id:'reminders',version:'1.0.0',hostApiVersion:1,requires:['workspace'],servicesRequired:{workspace:1},provides:['reminders'],capabilities:['local-reminders','windows-tasks'],activate(scope){
     const actions={list:'reminders-list',add:'reminder-add',update:'reminder-update',cancel:'reminder-cancel',state:'reminder-state',repair:'reminder-repair'};
     const request=async(action,payload={})=>{

@@ -139,6 +139,40 @@ export function createItemService(storage, { enabled = () => true, objects = () 
       changes[keyOf(kind)] = all;
       writeTogether(storage, changes); onCommit(); return item;
     },
+    update(ref, changes, { expected } = {}) {
+      const latest=get(ref);
+      if(expected&&JSON.stringify(latest)!==JSON.stringify(expected))throw Error('事项已变化，请重新生成修改草稿。');
+      if(!changes||typeof changes!=='object'||Array.isArray(changes)||!Object.keys(changes).length||Object.keys(changes).some(k=>!['title','note','completionCriteria','deadlineDate','deadlineTime','executionStart','executionEnd','executionSlotId'].includes(k)))throw Error('本次只支持修改名称、备注、完成标准、截止及选定执行时间。');
+      const next=structuredClone(latest);
+      if(['executionStart','executionEnd','executionSlotId'].some(key=>Object.hasOwn(changes,key))){
+        const slotId=changes.executionSlotId;
+        const slots=slotId?(latest.executionSlots||[]).filter(slot=>slot.id===slotId):[];
+        if(slotId?(slots.length!==1||slots[0].phaseId||slots[0].occurrenceDate||['range','weekly'].includes(latest.anchor.type)):(latest.anchor.type!=='absolute'||latest.executionSlots?.length))throw Error('请从原编辑器选择具体执行安排；当前执行段不存在或不支持直接调整。');
+        const {executionStart:start,executionEnd:end}=changes;
+        const valid=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\+08:00$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(Date.parse(value)+8*3600000).toISOString().slice(0,19)===value.slice(0,19);
+        if(!valid(start)||!valid(end)||Date.parse(end)<=Date.parse(start))throw Error('请提供有效的执行起止时间，结束须晚于开始。');
+        if(slotId)next.executionSlots=next.executionSlots.map(slot=>slot.id===slotId?{...slot,start,end}:slot);
+        else {next.anchor={...next.anchor,start,end};next.date=start.slice(0,10);}
+      }
+      for(const key of ['title','note','completionCriteria'])if(Object.hasOwn(changes,key)){if(typeof changes[key]!=='string')throw Error('修改内容无效');next[key]=changes[key].trim();}
+      if(Object.hasOwn(changes,'deadlineDate')||Object.hasOwn(changes,'deadlineTime')){
+        const previous=latest.anchor.type==='deadline'?latest.anchor:latest.deadline||{};
+        const date=changes.deadlineDate??previous.date,time=changes.deadlineTime??previous.time;
+        if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('请明确截止日期。');
+        const due={date,...(time?{time}:{})};
+        if(['deadline','floating'].includes(latest.anchor.type)){next.anchor={type:'deadline',...due};next.date=date;next.deadline=null;}else next.deadline=due;
+      }
+      next.updatedAt=new Date().toISOString();validateItem(next);
+      return commit(ref.collection,next);
+    },
+    addExecution(ref, fields, { expected, id } = {}) {
+      const item=get(ref);
+      if(item.anchor.type==='range')throw Error('阶段事项请从原编辑器新增执行安排。');
+      if(!fields||typeof fields!=='object'||Array.isArray(fields)||Object.keys(fields).some(key=>!['executionStart','executionEnd','label','occurrenceDate'].includes(key)))throw Error('新增执行段参数无效。');
+      if(item.anchor.type==='weekly'&&!fields.occurrenceDate)throw Error('请明确本次安排所属的原定重复日期。');
+      if(typeof id!=='string'||!id.startsWith('slot_')||!expected||typeof expected!=='object')throw Error('请重新生成执行安排草稿。');
+      return this.schedule(ref,{id,start:fields.executionStart,end:fields.executionEnd,label:fields.label||'',...(fields.occurrenceDate!==undefined?{occurrenceDate:fields.occurrenceDate}:{})},{expected:JSON.stringify(expected)});
+    },
     schedule(ref, fields, { expected } = {}) {
       const item = get(ref);
       const slot = { id: fields?.id, label: fields?.label ?? '', start: fields?.start, end: fields?.end };
