@@ -4,6 +4,18 @@
    按原 <style> 顺序拆分；加载顺序见 index.html，勿随意调换。
    ============================================================ */
 
+/* 从 views.css 迁入：保持先于本文件其余媒体查询的顺序 */
+@media (max-width: 480px) {
+  .review-row { grid-template-columns: 4px minmax(0, 1fr); gap: 5px 8px; }
+  .review-object-mark { grid-row: 1 / span 2; }
+  .review-row-actions { grid-column: 2; }
+}
+
+@media (max-width: 860px) {
+  .dock-send { width: 40px; height: 40px; }
+}
+
+
 /* ============================================================
    响应式：所有媒体查询统一放在最后
    ============================================================
@@ -42,18 +54,11 @@
 .capture-bar-inner { height: 46px; padding-left: 10px; }
   .capture-bar input { font-size: 16px; }
   .capture-submit { height: 34px; }
-.edit-field { gap: 5px; }
-  .edit-field label { font-size: 11.5px; letter-spacing: .03em; }
-  .edit-field input, .edit-field select, .edit-field textarea {
-    font-size: 16px;
-    padding: 7px 11px;
-    line-height: 1.35;
-  }
+.edit-field label { font-size: 11.5px; letter-spacing: .03em; }
   .edit-field select {
-    padding-right: 30px;
+    line-height: 1.35;
     background-position: right 10px center;
   }
-  .edit-field textarea { padding: 8px 11px; }
   .edit-row2 { gap: 8px; }
 .demo-badge { display: none; }
 .grid-2 { grid-template-columns: minmax(0,1fr); }
@@ -61,6 +66,7 @@
   .market-panel { position: static; }
   .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .dock { position: fixed; z-index: 64; top: var(--topbar-h); right: 0; bottom: 0; }
+  .is-experience .dock { top: calc(var(--topbar-h) + var(--experience-height, 0px)); }
   .dock.is-open { width: min(352px, 100vw); }
 
   /* ---- 对象：窄屏改为可拖动浮胶囊 ---- */
@@ -111,7 +117,7 @@
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--c) 22%, transparent);
   }
   .objs-capsule .c-name {
-    font-size: 12.5px; font-weight: 560; color: var(--ink-2);
+    font-weight: 560; color: var(--ink-2);
     white-space: nowrap;
     max-width: 128px; overflow: hidden; text-overflow: ellipsis;
   }
@@ -186,9 +192,9 @@
   .course-toolbar { gap: 8px; }
   .course-tip { display: none; }
   .cg-course b { font-size: 12px; }
-  .cg-course .cg-meta { font-size: 10px; }
+  .cg-course .cg-meta { font-size: 11px; }
   .cg-period b { font-size: 11.5px; }
-  .cg-period span { font-size: 9.5px; }
+  .cg-period span { font-size: 11px; }
 .color-pick { min-width: 46px; height: 34px; }
   .week-mode { height: 36px; }
   .week-chip { height: 34px; }
@@ -210,6 +216,7 @@
 
 @media (max-width: 860px) {
 .rail { position: fixed; z-index: 62; top: var(--topbar-h); left: 0; bottom: 0; width: 236px; background: var(--rail-solid); transform: translateX(-100%); transition: transform 260ms var(--ease); box-shadow: var(--shadow-3); }
+  .is-experience .rail { top: calc(var(--topbar-h) + var(--experience-height, 0px)); }
   .rail.is-open { transform: none; }
   .stage { padding: 16px 14px 70px; }
   .pagehead { flex-wrap: wrap; }
@@ -226,8 +233,28 @@
   .now-line { margin-left: 12px; margin-right: 12px; }
   .done-fold { margin-left: 12px; width: calc(100% - 24px); }
   .drawer { top: var(--topbar-h); width: 100vw; }
+  .drawer-foot {
+    flex-shrink: 0;
+    padding-bottom: calc(11px + env(safe-area-inset-bottom, 0px));
+  }
+  .drawer-foot .btn { min-height: 44px; min-width: 44px; }
+  /* Qoder 在发布时注入右下角水印，为抽屉操作留出空间。 */
+  html:has([data-qoder-watermark]) .drawer-foot {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
   .cal-day { min-height: 56px; }
 .rail-toggle { display: grid; }
+}
+
+@media (max-width: 480px) {
+  /* 本地化的原生日期控件需要比半列更宽。 */
+  .edit-row2:not(.edit-when-meta):has(> .edit-field > input[type="date"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .edit-when-meta input[type="date"], .edit-when-time input[type="time"] {
+    padding-inline: 6px;
+  }
+  .drawer-body { touch-action: pan-y pinch-zoom; }
 }
 
 @media (max-width: 719px) {
@@ -241,51 +268,56 @@
 .course-head-right .btn span { display: none; }
   .course-stats { display: none; }
 
-  /* 关键：取消横滑，7 列平分 */
+  /* 窄屏继续按当前可见日期平分列宽 */
   .course-grid-scroll { overflow-x: hidden; }
   .course-grid-head { overflow-x: visible; }
 
-  .course-grid-head,
-  .course-grid-body {
-    grid-template-columns: 30px repeat(7, minmax(0, 1fr)) !important;
-    min-width: 0;
-  }
+  .course-week-wrap { --course-period-column: 36px; }
 
   /* 表头压缩 */
   .course-grid-head > div {
     padding: 6px 1px 7px;
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 1.25;
   }
-  .course-grid-head > div:first-child { font-size: 9px; }
-  .course-grid-head .ch-sub { font-size: 8.5px; margin-top: 0; }
+  .course-grid-head > div:first-child { font-size: 11px; }
+  .course-grid-head .ch-sub { font-size: 11px; margin-top: 0; }
+  .course-grid-head .ch-today-label { display: none; }
 
   /* 节次列压缩 */
-  .cg-period { padding: 5px 3px 5px 0; }
-  .cg-period b { font-size: 10.5px; line-height: 1.25; }
-  .cg-period span { font-size: 8.5px; line-height: 1.35; }
+  .cg-period { padding: 5px 1px; text-align: center; white-space: nowrap; }
+  .cg-period b { font-size: 11px; line-height: 1.25; }
+  .cg-period span { font-size: 11px; line-height: 1.35; }
 
   /* 单元格行高 44px（原 38px 太挤） */
   .cg-cell { min-height: 44px; }
 
-  /* 课程卡：窄屏只留课程名，居中，不拥挤 */
+  /* 课程名与教室参与行高计算，允许随列宽换行。 */
+  .cg-course-slot { display: grid; grid-template-columns: minmax(0, 1fr); }
   .cg-course {
-    inset: 2px;
-    padding: 4px 3px;
+    position: static;
+    margin: 2px;
+    padding: 4px 2px;
     border-left-width: 2.5px;
     border-radius: 6px;
     gap: 0;
   }
   .cg-course b {
-    font-size: 10.5px;
+    display: block;
+    font-size: 11px;
     line-height: 1.25;
-    -webkit-line-clamp: 3;
-    word-break: break-word;
+    overflow-wrap: anywhere;
     letter-spacing: 0;
   }
   /* 窄屏：隐藏教师和节次，保留教室 */
   .cg-course .cg-meta { display: none; }
-  .cg-course .cg-meta.is-room { display: block; font-size: 9px; line-height: 1.25; }
+  .cg-course .cg-meta.is-room {
+    display: block;
+    font-size: 11px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 /* 月份头压缩 */
   .cal-head { padding: 9px 12px; }
   .cal-month { font-size: 14px; }
@@ -300,7 +332,7 @@
 
   .cal-dow {
     padding: 3px 0 4px;
-    font-size: 9.5px;
+    font-size: 11px;
     letter-spacing: 0;
   }
 
@@ -314,13 +346,13 @@
 
   .cal-num {
     width: 16px; height: 16px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .cal-evs { margin-top: 1px; gap: 1.5px; }
 
   .cal-ev {
-    font-size: 8px;
+    font-size: 11px;
     line-height: 1.2;
     padding: 1px 2px;
     border-radius: 2px;
@@ -330,7 +362,7 @@
 
   /* 「+N」折叠提示 */
   .cal-evs .cal-ev[style*="--ink-4"] {
-    font-size: 8px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--ink-4);
     background: none;
@@ -350,4 +382,4 @@
     transition-duration: .001ms !important;
   }
 }
-.demo-badge .build-tag { font-size: 9.5px; font-weight: 500; color: var(--ink-4); font-family: var(--mono); }
+.demo-badge .build-tag { font-size: 11px; font-weight: 500; color: var(--ink-4); font-family: var(--mono); }

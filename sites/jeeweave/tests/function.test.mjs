@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createHandler } from '../functions/handler.mjs'
+import { createHandler } from '../archive/functions/handler.mjs'
 
 const post = (handler, body) => handler(new Request('https://example.test/functions/v1/app', {
   method: 'POST',

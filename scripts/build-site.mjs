@@ -9,8 +9,11 @@
  * Source of truth 分别在 workbench/、concept/ 和 demo/。
  * 生成目录 dist/ 不保留手改，改源码后重新构建。
  */
-import { readdir, mkdir, copyFile, rm, rename } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { createReadStream } from 'node:fs'
+import { readdir, mkdir, copyFile, rm, rename, readFile, writeFile, stat } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
@@ -34,6 +37,22 @@ async function copyDirectory(source, target) {
   }
 }
 
+const localModel = process.env.JEEWEAVE_SITE_MODEL_DIR
+const weights = 'onnx/model_q4f16.onnx'
+if (localModel) {
+  const modelFile = path.join(localModel, weights)
+  if ((await stat(modelFile)).size !== 569789750) throw new Error('本地模型权重不完整')
+  const checksum = createHash('sha256')
+  for await (const chunk of createReadStream(modelFile)) checksum.update(chunk)
+  if (checksum.digest('hex') !== '9e33a5911974174761d0dfdcc0bec975d9c45af0eae5e9eb647b8ba9442a8f91') {
+    throw new Error('本地模型权重与固定版本校验值不匹配')
+  }
+  for (const name of ['config.json', 'generation_config.json', 'tokenizer.json', 'tokenizer_config.json']) {
+    JSON.parse(await readFile(path.join(localModel, name), 'utf8'))
+  }
+  await stat(path.join(localModel, 'chat_template.jinja'))
+}
+
 // Windows occasionally keeps the previous output open (indexer or a preview
 // server); renaming frees the name even when deletion has to wait.
 try {
@@ -53,6 +72,26 @@ await copyDirectory(path.join(WORKBENCH, 'css'), path.join(DIST, 'css'))
 await copyDirectory(path.join(WORKBENCH, 'js'), path.join(DIST, 'js'))
 await copyDirectory(path.join(WORKBENCH, 'shots'), SHOTS_OUT)
 
+// Load the browser runtime on demand from this origin. The model is a separate,
+// versioned download and never needs to be uploaded as part of the site bundle.
+const require = createRequire(import.meta.url)
+const transformerRoot = path.resolve(path.dirname(require.resolve('@huggingface/transformers')), '..')
+const runtimeOut = path.join(DIST, 'assets', 'assistant-runtime')
+await mkdir(runtimeOut, { recursive: true })
+for (const name of ['transformers.min.js', 'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm']) {
+  await copyFile(path.join(transformerRoot, 'dist', name), path.join(runtimeOut, name))
+}
+await copyFile(path.join(transformerRoot, 'LICENSE'), path.join(runtimeOut, 'LICENSE'))
+
+if (localModel) {
+  const revision = '558750086ed49d78cb701ed6fa85af33fd16453f'
+  const modelOut = path.join(DIST, 'assets', 'assistant-models', revision, 'onnx-community', 'Qwen3-0.6B-ONNX')
+  await mkdir(path.join(modelOut, 'onnx'), { recursive: true })
+  for (const name of ['config.json', 'generation_config.json', 'tokenizer.json', 'tokenizer_config.json', 'chat_template.jinja', weights]) {
+    await copyFile(path.join(localModel, name), path.join(modelOut, name))
+  }
+}
+
 // 旧版原样保留在 /classic/，便于对照和回退
 await copyDirectory(CLASSIC, CLASSIC_OUT)
 
@@ -62,6 +101,68 @@ await copyDirectory(path.join(CLASSIC, 'shots'), SHOTS_OUT)
 // The explainer keeps its own relative assets and links back to the concept
 // demo with ../; the competition edition ships no other pages.
 await copyDirectory(DEMO, ABOUT)
+
+const shortHash = (buffer) => createHash('sha256').update(buffer).digest('hex').slice(0, 8)
+
+// 只在 dist 上给 workbench 产物打缓存戳和版本号；源码保持人工可读。
+async function stampWorkbench() {
+  const indexPath = path.join(DIST, 'index.html')
+  const html = await readFile(indexPath, 'utf8')
+  const hashes = new Map()
+  const cssOrder = []
+  const jsOrder = []
+  const assetHash = async (relative) => {
+    if (!hashes.has(relative)) {
+      hashes.set(relative, shortHash(await readFile(path.join(DIST, relative))))
+    }
+    return hashes.get(relative)
+  }
+
+  let cursor = 0
+  let output = ''
+  for (const match of html.matchAll(/<(link|script)\b[^>]*>/gi)) {
+    output += html.slice(cursor, match.index)
+    let tag = match[0]
+    const isLink = match[1].toLowerCase() === 'link'
+    const pattern = isLink ? /href="(css\/[^"?]+)(?:\?[^"]*)?"/i : /src="(js\/[^"?]+)(?:\?[^"]*)?"/i
+    const asset = tag.match(pattern)
+    if (asset) {
+      const relative = asset[1]
+      const hash = await assetHash(relative)
+      tag = tag.replace(pattern, `${isLink ? 'href' : 'src'}="${relative}?v=${hash}"`)
+      if (isLink) cssOrder.push(relative)
+      else jsOrder.push(relative)
+    }
+    output += tag
+    cursor = match.index + match[0].length
+  }
+  output += html.slice(cursor)
+
+  const aggregate = createHash('sha256')
+  for (const relative of [...cssOrder, ...jsOrder, 'js/app/assistant-model.js']) {
+    aggregate.update(await readFile(path.join(DIST, relative)))
+  }
+  aggregate.update(localModel ? 'site-model:5587500' : 'external-model:5587500')
+  const now = new Date()
+  const day = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+  const version = `v${day}-${aggregate.digest('hex').slice(0, 8)}`
+
+  if (!/<b class="build-tag">[^<]*<\/b>/.test(output)) {
+    throw new Error('dist/index.html 缺少 build-tag')
+  }
+  output = output.replace(/<b class="build-tag">[^<]*<\/b>/, `<b class="build-tag">${version}</b>`)
+
+  if (!/data-build-version[^>]*>[^<]*<\/span>/.test(output)) {
+    throw new Error('dist/index.html 缺少 data-build-version 版本行')
+  }
+  output = output.replace(/(<span[^>]*data-build-version[^>]*>)[^<]*(<\/span>)/, `$1${version}$2`)
+
+  if (localModel) output = output.replace('<option value="site" hidden disabled>', '<option value="site" selected>')
+  await writeFile(indexPath, output)
+  console.log(`workbench stamped: ${version} (${cssOrder.length} css, ${jsOrder.length} js, ${hashes.size} assets)`)
+}
+
+await stampWorkbench()
 
 const files = await readdir(DIST)
 console.log(`site bundle ready: ${DIST} (${files.length} entries, classic preserved)`)

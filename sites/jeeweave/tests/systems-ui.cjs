@@ -11,7 +11,7 @@ let win,n=0;const timer=setTimeout(()=>{console.error('timeout');app.exit(1)},45
 app.whenReady().then(async()=>{
   win=new BrowserWindow({show:false,width:1440,height:900,webPreferences:{sandbox:true,offscreen:true,backgroundThrottling:false}})
   const errors=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message)})
-  await win.loadFile(path.resolve(__dirname,'../next/index.html'))
+  await win.loadFile(path.resolve(__dirname,'../archive/next/index.html'))
   const run=code=>win.webContents.executeJavaScript(code),pause=(ms=260)=>new Promise(r=>setTimeout(r,ms))
   const click=selector=>run(`document.querySelector(${JSON.stringify(selector)}).click();true`)
   const check=async(code,label)=>{assert.ok(await run(code),label);n++}

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import vm from 'node:vm'
 import { readFileSync } from 'node:fs'
-const source = readFileSync(new URL('../next/next.js', import.meta.url), 'utf8')
+const source = readFileSync(new URL('../archive/next/next.js', import.meta.url), 'utf8')
 function demo() {
   const context = vm.createContext({ matchMedia: () => ({ matches: true }) })
   vm.runInContext(source.replace(/  init\(\)\s*\n\}\)\(\)/, `  globalThis.demo = { state, OBJECTS, parseLocalNotice, parseQuickText, quickPlan, nextFree, validateBackup, snapshotBusiness, restoreBusiness, initialBlocks, initialInbox, seedCourses, normalizeNotes, confirmBackup, handleBackupFile,

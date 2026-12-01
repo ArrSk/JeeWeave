@@ -6,10 +6,10 @@ const { app, BrowserWindow, session } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
 
-const OUT = path.join(__dirname, '.selftest');
+const OUT = process.env.JEEWEAVE_SITE_TEST_OUTPUT || path.join(__dirname, '.selftest');
 fs.mkdirSync(OUT, { recursive: true });
 app.setPath('userData', path.join(OUT, 'profile'));
-app.disableHardwareAcceleration();
+if (process.env.JEEWEAVE_MODEL_CHECK !== '1') app.disableHardwareAcceleration();
 
 const LOG = path.join(OUT, 'results.txt');
 const pass = [], fail = [], warns = [];
@@ -19,6 +19,31 @@ const ok = (n, c, extra) => {
 };
 const note = n => { warns.push(n); fs.appendFileSync(LOG, 'WARN ' + n + '\n'); };
 const section = n => fs.appendFileSync(LOG, '\n--- ' + n + ' ---\n');
+
+// 分段运行：--only=A,D 只跑指定段；--with=F 显式补依赖段。
+// 不带参数时行为与原先完全一致。
+const args = process.argv.slice(1);
+const listArg = flag => {
+  const hit = args.find(arg => arg.startsWith(flag + '='));
+  if (!hit) return null;
+  return hit.slice(flag.length + 1).split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+};
+const ONLY = listArg('--only');
+const WITH = listArg('--with') || [];
+const SELECTED = ONLY ? new Set([...ONLY, ...WITH]) : null;
+const DEPS = { E: ['C'], H3: ['F'] };
+const active = name => !SELECTED || SELECTED.has(name);
+if (SELECTED) {
+  for (const name of SELECTED) {
+    for (const dep of DEPS[name] || []) {
+      if (!SELECTED.has(dep)) {
+        fs.appendFileSync(LOG, 'PARAM 缺少依赖：--only=' + name + ' 需要 --with=' + dep + '\n');
+        console.error('缺少依赖：' + name + ' 需要 ' + dep + '（用 --with=' + dep + ' 显式声明）');
+        app.exit(2);
+      }
+    }
+  }
+}
 
 const timer = setTimeout(() => {
   fs.appendFileSync(LOG, '\nTIMEOUT after 300s\n');
@@ -32,9 +57,10 @@ async function main() {
     webPreferences: { offscreen: true, backgroundThrottling: false, contextIsolation: true, session: ses }
   });
 
-  const consoleErrs = [];
+  const consoleErrs = [], modelDiagnostics = [];
   win.webContents.on('console-message', e => {
     if (e.level === 'error') consoleErrs.push(e.message);
+    if (e.message.includes('本机模型加载失败') || /CORS|ONNX/.test(e.message)) modelDiagnostics.push(e.message);
   });
   win.webContents.on('render-process-gone', (_e, d) => note('渲染进程退出: ' + JSON.stringify(d)));
 
@@ -51,24 +77,56 @@ async function main() {
     }
   };
   const wait = ms => new Promise(r => setTimeout(r, ms));
+  // 条件等待：轮询到表达式为真即继续，比固定等待快且更稳；超时返回 undefined。
+  const waitFor = async (expression, timeout = 2500, interval = 50) => {
+    const deadline = Date.now() + timeout;
+    while (Date.now() < deadline) {
+      const value = await run(expression);
+      if (value) return value;
+      await wait(interval);
+    }
+    return undefined;
+  };
   const shot = async name => {
     await wait(280);
     fs.writeFileSync(path.join(OUT, name), (await win.webContents.capturePage()).toPNG());
   };
 
-  const URL = 'http://127.0.0.1:8794/index.html';
+  const URL = process.env.JEEWEAVE_SITE_TEST_URL || 'http://127.0.0.1:8794/index.html';
   await win.loadURL(URL);
   await wait(2200);
 
   // 干净起步
   await run(`localStorage.clear()`);
   await win.reload();
-  await wait(2400);
+  await waitFor(`document.readyState === 'complete' && !!document.getElementById('capture-input')`, 5000, 100);
+  // 引导层在首屏之后异步显示；先等它的初始状态确定，再决定是断言还是跳过。
+  await waitFor(`!!document.getElementById('guide')`, 3000, 50);
+
+  // E 段的角标断言沿用 C 段收件操作后的计数；分段运行时由 --with=C 显式补齐。
+  let ir1;
+
+  // 分段运行时 A 可能被跳过；引导层不关会挡住后续点击，这里只做无断言的前置处置。
+  if (active('A')) {
+    await waitFor(`!document.getElementById('guide').hidden`, 3000, 50);
+  } else {
+    const boot = await run(`(() => {
+      const guide = document.getElementById('guide');
+      if (!guide || guide.hidden) return 'none';
+      const skip = document.querySelector('[data-guide-skip]');
+      if (!skip) return 'missing';
+      skip.click();
+      return 'skipped';
+    })()`);
+    await wait(300);
+    if (boot === 'missing') throw new Error('--only 模式无法跳过首次引导');
+  }
 
   /* ============================================================
      A. 首次引导
      ============================================================ */
   section('A. 首次引导');
+  if (active('A')) {
 
   const g0 = await run(`(() => {
     const g = document.getElementById('guide');
@@ -89,12 +147,14 @@ async function main() {
   ok('三个进度点', g0.dotCount === 3);
   ok('只有一个激活点', g0.activeDot === 1);
   ok('首步无「上一步」', g0.prevHidden === true);
+  ok('首屏可直接进入示例', await run(`document.querySelector('[data-guide-enter]').getAttribute('href') === '?experience=1' &&
+    !document.querySelector('[data-guide-enter]').hidden`));
   note('首步标题: ' + g0.title);
   await shot('01-guide-step1.png');
 
   // 逐步前进
   await run(`document.querySelector('[data-guide-next]').click()`);
-  await wait(400);
+  await waitFor(`!document.getElementById('guide').querySelector('[data-guide-step="1"]').hidden`, 2000, 25);
   const g1 = await run(`(() => {
     const g = document.getElementById('guide');
     return {
@@ -110,7 +170,7 @@ async function main() {
   await shot('02-guide-step2.png');
 
   await run(`document.querySelector('[data-guide-next]').click()`);
-  await wait(350);
+  await waitFor(`!document.getElementById('guide').querySelector('[data-guide-step="2"]').hidden`, 2000, 25);
   const g2 = await run(`(() => {
     const g = document.getElementById('guide');
     return {
@@ -120,55 +180,335 @@ async function main() {
     };
   })()`);
   ok('第三步内容切换', g2.step2Visible);
-  ok('末步按钮变「开始使用」（' + g2.btnText + '）', g2.btnText.includes('开始'));
+  ok('末步提供「开始体验」', g2.btnText === '开始体验');
   ok('进度点跟到第三个', g2.activeIdx === 2);
   await shot('03-guide-step3.png');
 
   // 上一步回退
   await run(`document.querySelector('[data-guide-prev]').click()`);
-  await wait(300);
+  await waitFor(`!document.getElementById('guide').querySelector('[data-guide-step="1"]').hidden`, 1500, 25);
   ok('可回退到第二步', (await run(`!document.getElementById('guide').querySelector('[data-guide-step="1"]').hidden`)) === true);
   await run(`document.querySelector('[data-guide-next]').click()`);
-  await wait(300);
+  await waitFor(`!document.getElementById('guide').querySelector('[data-guide-step="2"]').hidden`, 1500, 25);
 
-  // 完成
+  const workspaceBefore = await run(`localStorage.getItem('jeeweave.concept.workspace.v1')`);
+  const click = selector => run(`document.querySelector(${JSON.stringify(selector)}).click(); true`);
+  const submit = () => run(`document.querySelector('#homework-form').requestSubmit(); true`);
+  const homework = () => run(`window.jeeWeave.getState().blocks.find(b => b.id === 'homework-homework-demo-original')`);
+  const next = async () => {
+    await click('[data-experience-next]');
+    if (await run(`!document.querySelector('[data-experience-explore]').hidden`)) {
+      await click('[data-experience-browse]');
+      await click('[data-experience-topic]');
+    }
+  };
+  const openStep = () => click('[data-experience-open]');
+  const feedback = message => waitFor(`document.querySelector('[data-experience-hint]').textContent.includes(${JSON.stringify(message)})`);
+  // 真实体验使用同一份课业，写入与撤销均由已有业务入口处理。
   await run(`document.querySelector('[data-guide-next]').click()`);
-  await wait(600);
-  const g3 = await run(`({
-    hidden: document.getElementById('guide').hidden,
-    seen: localStorage.getItem('jeeweave.guide.seen'),
-    focused: document.activeElement && document.activeElement.id
-  })`);
-  ok('完成后关闭', g3.hidden === true);
-  ok('记录已看过', g3.seen === '1');
-  ok('光标落到录入框（' + g3.focused + '）', g3.focused === 'capture-input');
+  ok('开始体验直接打开原通知', !!await waitFor(`!document.querySelector('#experience').hidden &&
+    !!document.querySelector('[data-to-item="homework-demo-original"]')`));
+  ok('引导在工作台顶部且暂不可跳到下一步', await run(`
+    document.querySelector('#experience').nextElementSibling.classList.contains('shell') &&
+    !document.querySelector('#experience').classList.contains('panel') &&
+    document.querySelector('[data-experience-next]').disabled`));
+  ok('工作台不显示回旧版链接', await run(`!document.querySelector('.demo-badge a')`));
+  await click('[data-to-item="homework-demo-original"]');
+  ok('点击整理后，表单内立即提示核对并确认', !!await waitFor(`document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('确认保存')`));
+  ok('确认前显示课程和周五截止', await run(`document.querySelector('#homework-course').value === 'english' &&
+      document.querySelector('#homework-date').value === '2026-11-13'`));
+  await submit();
+  ok('确认保存作业并保留原通知', (await homework())?.sourceNoticeId === 'homework-demo-original');
+  ok('保存后立即反馈并解锁下一步', !!await feedback('作业已保存'));
+  ok('保存结果旁只有一个去安排时间入口', !!await waitFor(`!!document.querySelector('#drawer [data-experience-local-next]') &&
+    !document.querySelector('#experience [data-experience-next]')`));
+  await click('#drawer [data-experience-local-next]');
+  ok('继续直接打开安排表单，就地说明日期、钟点和保存按钮', !!await waitFor(`document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('19:00') &&
+    document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('保存时段') &&
+    document.querySelector('[data-experience-open]').hidden`));
+  await submit();
+  const scheduled = await homework();
+  ok('周三安排并保留周五截止', scheduled?.execution?.date === '2026-11-11' &&
+    scheduled.execution.start === 1140 && scheduled.date === '2026-11-13');
+  ok('排时段保存后显示初始状态到实际时段，再保留原截止', !!await waitFor(`
+    document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('尚未安排 →') &&
+    document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('19:00–20:00')`));
+  await next();
+  ok('日历标出目标日期并等待手动选择', await run(`
+    document.querySelector('#cal-grid [data-cal-day="2026-11-11"]').hasAttribute('data-experience-target') &&
+    !document.querySelector('#cal-grid [data-cal-day="2026-11-11"]').classList.contains('is-selected')`));
+  await click('#cal-grid [data-cal-day="2026-11-11"]');
+  ok('点击日历日期在当天摘要旁反馈选择，再指向查看详情', !!await feedback('已选') &&
+    await run(`document.querySelector('#cal-aside .experience-feedback')?.textContent.includes('查看详情')`));
+  await click('[data-cal-details]');
+  ok('能从日历查看同一份作业', await run(`
+    !!document.querySelector('[data-view="calendar"][data-active]') &&
+    document.querySelector('#drawer-body').textContent.includes('大学英语写作提纲')`));
+  ok('日历详情与当天摘要显示同一份作业的执行时间', !!await feedback('同一份作业') &&
+    await run(`document.querySelector('#cal-aside .experience-feedback')?.textContent.includes('19:00–20:00')`));
+  await next();
+  ok('进入筛选步骤时仍为全部，等待用户操作', await run(`!document.body.dataset.scope &&
+    document.querySelector('[data-experience-next]').disabled`));
+  ok('宽屏直接标出对象栏的大学英语', await run(`
+    !!document.querySelector('#objs-list [data-obj="english"][data-experience-target]')`));
+  win.setContentSize(390, 844);
+  await waitFor(`innerWidth === 390`);
+  await click('#objs-capsule');
+  ok('窄屏打开对象列表后提示选择课程', !!await feedback('对象列表已打开'));
+  await click('#obj-sheet [data-sheet-obj="english"]');
+  ok('亲手筛选大学英语后提示变更且实际高亮同一作业', !!await feedback('全部 → 聚焦大学英语') &&
+    await run(`document.body.dataset.scope === 'english' &&
+      !!document.querySelector('#today-todos [data-task-open="homework-homework-demo-original"].is-focused') &&
+      !!document.querySelector('#today-todos .is-dimmed') &&
+      document.querySelector('#scope-bar').textContent.includes('其他记录已淡化') &&
+      document.querySelector('#scope-bar [data-clear-obj]').textContent === '恢复全部'`));
+  await click('#scope-bar [data-clear-obj]');
+  ok('清除筛选反馈从大学英语回到全部', !!await feedback('聚焦大学英语 → 全部') && await run(`!document.body.dataset.scope`));
+  win.setContentSize(1440, 900);
+  await click('#today-todos [data-task-open="homework-homework-demo-original"]');
+  await click('[data-homework-edit="homework-homework-demo-original"]');
+  ok('点击改截止后就在抽屉里指向日期和核对按钮', !!await waitFor(`document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('核对改期')`));
+  await run(`document.querySelector('#homework-date').value = '2026-11-15'; true`);
+  await submit();
+  ok('核对阶段反馈确认按钮且提交前日期不变', !!await feedback('已打开改期预览') && (await homework())?.date === '2026-11-13');
+  await click('[data-homework-confirm]');
+  ok('确认改期后就地显示截止前后与保留的执行时段', !!await waitFor(`
+    document.querySelector('#drawer-body .experience-feedback')?.textContent.includes(' → ') &&
+    document.querySelector('#drawer-body .experience-feedback')?.textContent.includes('19:00–20:00')`));
+  const changed = await homework();
+  ok('改截止不动执行时段', changed?.date === '2026-11-15' &&
+    JSON.stringify(changed.execution) === JSON.stringify(scheduled?.execution));
+  await next();
+  await openStep();
+  ok('撤销后复原截止日期，并反馈前后变化', (await homework())?.date === '2026-11-13' && !!await feedback('已撤销改期') &&
+    await run(`document.querySelector('.experience-feedback').textContent.includes(' → ')`));
+  await click('[data-experience-next]');
+  const options = await run(`[...document.querySelector('#experience-topic').options].map(o => [o.value, o.text])`);
+  ok('关键路线完成后可结束并保留全部二十四项自选引导', options.length === 24 && await run(`
+    document.querySelector('#experience-title').textContent === '关键体验已完成' &&
+    !document.querySelector('[data-experience-explore]').hidden &&
+    document.querySelector('#experience-choices').hidden`));
+  await click('[data-experience-assistant]');
+  ok('完成页可一步打开助手，仍处在隔离体验', await run(`
+    document.querySelector('#experience-title').textContent.includes('试用助手') &&
+    document.querySelector('#dock').classList.contains('is-open') && location.search === '?experience=1'`));
+  await click('[data-experience-topics]');
+  await click('[data-experience-browse]');
+  await run(`document.querySelector('#experience-topic').value = '28'`);
+  await click('[data-experience-topic]');
+  ok('可直接选择最后一项功能引导', await run(`document.querySelector('#experience-title').textContent.includes('推进竞赛阶段')`));
+  await click('[data-experience-topics]');
+  await click('[data-experience-browse]');
+  await click('[data-experience-topic]');
+  await click('[data-course-view="day"]');
+  ok('课表切换后解锁备考', !!await feedback('已切换课表视图'));
+  await next();
+  await click('[data-exam-plan]');
+  ok('倒排预览出现，写入之前路线保持当前步', await run(`!!document.querySelector('[data-exam-write]') &&
+    document.querySelector('[data-experience-next]').disabled`));
+  await click('[data-exam-write]');
+  ok('写入后提示可进入轻复盘', !!await feedback('复习段已写入'));
+  await next();
+  await click('[data-review-view="week"]');
+  await click('[data-review-to-note]');
+  await click('[data-note-save]');
+  ok('复盘随记写入后解锁回查', !!await feedback('已存为随记'));
+  await next();
+  await click('[data-view="notes"] [data-note-open]');
+  ok('打开真实随记后解锁项目协作', !!await feedback('已打开随记'));
+  await next();
+  await click('[data-object-open="contest"]');
+  ok('项目详情打开后提示关联资料', !!await feedback('项目详情'));
+  await next();
+  await click('[data-view="members"] [data-member-open="mb1"]');
+  ok('跨到联系人后保留竞赛筛选', await run(`document.body.dataset.scope === 'contest'`) &&
+    !!await feedback('竞赛项目关联的联系人'));
+  await next();
+  await click('[data-view="files"] [data-file-open="fd1"]');
+  ok('跨到附件后同一项目关联得到验证', !!await feedback('同一项目找到附件'));
+  await next();
+  await click('[data-view="templates"] [data-edit-template]');
+  ok('模板打开后可继续事项', !!await feedback('模板编辑器已打开'));
+  await next();
+  await click('#tasks-list [data-task-toggle]');
+  ok('事项提交后才解锁记录费用', !!await feedback('事项完成状态已更新'));
+  await next();
+  await click('[data-new-cost]');
+  await run(`document.querySelector('#cost-title').value = '示例打印费';
+    document.querySelector('#cost-amount').value = '6'; true`);
+  await click('[data-cost-save]');
+  ok('费用写入后可继续消费分析', !!await feedback('费用已保存'));
+  await next();
+  await click('[data-expense-period="year"]');
+  ok('切换统计周期后继续处理物品', !!await feedback('分析已切换'));
+  await next();
+  await click('#belonging-active [data-belonging-finish]');
+  ok('归还后的记录进入历史', !!await feedback('记录已移到历史'));
+  await next();
+  await openStep();
+  await run(`(() => { const input = document.querySelector('#palette-input'); input.value = '大学英语';
+    input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  ok('搜索命中后可继续助手', !!await feedback('找到大学英语相关结果'));
+  await next();
+  await openStep();
+  await click('#assistant-example');
+  ok('助手显示预览但尚未解锁下一步', !!await feedback('已生成改期预览') &&
+    await run(`document.querySelector('[data-experience-next]').disabled`));
+  await click('[data-command-confirm]');
+  ok('助手确认写入后才完成该步', !!await feedback('已确认并保存'));
+  await next();
+  await click('#map-help-button');
+  ok('功能全貌说明可进入插件市场', !!await feedback('已到达切换方式说明'));
+  await next();
+  await click('[data-feature-download="focus"]');
+  ok('市场下载完成后自动反馈', !!await feedback('番茄钟已安装'));
+  await next();
+  await click('#gate-focus [data-gate-action]');
+  await click('[data-focus-toggle]');
+  ok('番茄钟进入实际计时', !!await feedback('专注计时已启动'));
+  await next();
+  await click('#gate-refman [data-gate-action]');
+  await click('[data-new-ref]');
+  await run(`document.querySelector('#r-title').value = '节点设计示例'; true`);
+  await click('[data-ref-save]');
+  ok('文献实际写入体验状态', !!await feedback('文献已添加'));
+  await next();
+  await click('#account-button');
+  ok('访客抽屉呈现示例身份、工作区及可用操作', await run(`
+    document.querySelector('#account-name').textContent === '访客' &&
+    document.querySelector('#account-workspace-title').textContent === '示例工作区' &&
+    !!document.querySelector('[data-account-backup]') &&
+    document.querySelector('[data-experience-next]').disabled`));
+  win.setContentSize(390, 844);
+  await waitFor('innerWidth === 390');
+  await click('[data-account-login]');
+  ok('390px 账户分区无横向溢出，启用身份后仍需保存资料', await run(`
+    (() => {
+      const manager = document.querySelector('.account-manager');
+      return manager.scrollWidth <= manager.clientWidth &&
+        !!document.querySelector('#local-account-form') &&
+        document.querySelector('[data-experience-next]').disabled;
+    })()`));
+  ok('显示名称和配色立即预览，提交前保持原资料', await run(`
+    (() => {
+      const name = document.querySelector('#profile-name');
+      const color = document.querySelector('#profile-color');
+      name.value = '林同学';
+      name.dispatchEvent(new Event('input', { bubbles: true }));
+      color.value = 'blue';
+      color.dispatchEvent(new Event('change', { bubbles: true }));
+      const avatar = document.querySelector('#profile-preview');
+      return avatar.textContent === '林' && avatar.dataset.profileColor === 'blue' &&
+        document.querySelector('#account-name').textContent === '林同学' &&
+        jeeWeave.getState().localProfile.name === '同学';
+    })()`));
+  await shot('account-manager-narrow.png');
+  await run(`document.querySelector('#local-account-form').requestSubmit()`);
+  ok('资料保存后更新头像并完成账户引导', !!await feedback('示例资料已保存') &&
+    await run(`document.querySelector('#account-button .avatar-initial').textContent === '林' &&
+      document.querySelector('#local-profile-name').textContent === '林同学'`));
+  win.setContentSize(1440, 900);
+  await waitFor('innerWidth === 1440');
+  await click('#account-button');
+  await shot('account-manager-wide.png');
+  ok('账户备份导出包含已保存的示例资料', await run(`(async () => {
+    const create = URL.createObjectURL;
+    const click = HTMLAnchorElement.prototype.click;
+    let blob;
+    try {
+      URL.createObjectURL = value => { blob = value; return create.call(URL, value); };
+      HTMLAnchorElement.prototype.click = () => {};
+      document.querySelector('[data-account-backup]').click();
+    } finally {
+      URL.createObjectURL = create;
+      HTMLAnchorElement.prototype.click = click;
+    }
+    return JSON.parse(await blob.text()).data.localProfile.name === '林同学';
+  })()`));
+  await click('[data-account-logout]');
+  ok('退出示例身份保留已保存资料和工作区', await run(`
+    document.querySelector('#account-name').textContent === '访客' &&
+    jeeWeave.getState().localProfile.name === '林同学' &&
+    jeeWeave.getState().blocks.some(block => block.id === 'homework-homework-demo-original')`));
+  await click('[data-account-settings]');
+  ok('工作区管理打开本机数据区并聚焦备份操作', await run(`
+    document.activeElement.matches('#workspace-data-settings [data-export-json]') &&
+    !document.querySelector('#drawer').classList.contains('is-open')`));
+  await next();
+  ok('示例覆盖六种收件来源、五种附件格式、八种费用类别和两个账月', await run(`(() => {
+    const data = jeeWeave.getState();
+    return new Set(data.inbox.map(x => x.source)).size === 6 &&
+      new Set(data.standalone.files.map(x => x.format)).size === 5 &&
+      new Set(data.standalone.costs.map(x => x.category)).size === 8 &&
+      new Set(data.standalone.costs.map(x => x.date.slice(0, 7))).size === 2 &&
+      data.tools.references.some(x => x.id === 'practice-ref-joints');
+  })()`));
+  await click('[data-inbox-item="practice-inbox-web"]');
+  ok('能从自选体验打开网页收件原文', !!await feedback('已打开示例原文'));
+  await next();
+  await click('[data-place-course="up-2"]');
+  await run(`document.querySelector('#cday').value = '6';
+    document.querySelector('#cstart').value = document.querySelector('#cend').value = '9'; true`);
+  await click('[data-course-save]');
+  if (await run(`!!document.querySelector('[data-course-save][data-course-confirmation]')`)) await click('[data-course-save]');
+  ok('待安排课程保存后完成体验', !!await feedback('课程已进入课表'));
+  await next();
+  await click('[data-course-settings]');
+  await click('[data-cs-tab="display"]');
+  await click('[data-cs-display="room"]');
+  ok('课表显示设置写入后完成体验', !!await feedback('显示偏好已保存'));
+  await next();
+  await click('[data-cal-view="week"]');
+  ok('切到日历周视图后完成体验', !!await feedback('已切换到指定的日历视图'));
+  await next();
+  await click('[data-object-open="contest"]');
+  await click('[data-stage-set="contest:3"]');
+  ok('竞赛阶段更新后完成体验', !!await feedback('项目的当前阶段已更新'));
+  await click('[data-experience-next]');
+  ok('走完后统计全部二十九项完成', await run(`
+    !document.querySelector('[data-experience-explore]').hidden &&
+    document.querySelector('[data-experience-progress]').textContent.includes('29 / 29')`));
+  win.setContentSize(390, 844);
+  ok('窄屏体验步骤仍在视口内', !!await waitFor(`innerWidth === 390 &&
+    document.querySelector('#experience').getBoundingClientRect().right <= innerWidth`));
+  win.setContentSize(1440, 900);
+  await click('[data-experience-restart]');
+  ok('重新开始清空示例进度', !!await waitFor(`location.hash === '#inbox' &&
+    !!document.querySelector('[data-to-item="homework-demo-original"]') &&
+    !window.jeeWeave.getState().blocks.some(b => b.id === 'homework-homework-demo-original')`));
+  await click('#experience a[href="?"]');
+  ok('退出回到个人工作区', !!await waitFor(`!location.search && document.querySelector('#experience').hidden`));
+  ok('体验写入未进入个人工作区', (await run(`localStorage.getItem('jeeweave.concept.workspace.v1')`)) === workspaceBefore);
 
   // 刷新不再出现
   await win.reload();
-  await wait(2400);
+  await waitFor(`document.readyState === 'complete' && !!document.getElementById('guide') && document.getElementById('guide').hidden`, 5000, 100);
   ok('刷新后不再自动弹引导', (await run(`document.getElementById('guide').hidden`)) === true);
 
   // 设置页可重看
   await run(`document.querySelector('[data-nav="settings"]').click()`);
-  await wait(600);
+  await waitFor(`!!document.querySelector('[data-view="settings"][data-active]')`, 2000, 25);
   await run(`document.querySelector('[data-show-guide]').click()`);
-  await wait(500);
+  await waitFor(`!document.getElementById('guide').hidden`, 1500, 25);
   ok('设置页可重看引导', (await run(`!document.getElementById('guide').hidden`)) === true);
   await run(`document.querySelector('[data-guide-skip]').click()`);
-  await wait(400);
+  await waitFor(`document.getElementById('guide').hidden === true`, 1500, 25);
   ok('可跳过引导', (await run(`document.getElementById('guide').hidden`)) === true);
+
+  }
 
   /* ============================================================
      B. 命令层
      ============================================================ */
   section('B. 命令层');
+  if (active('B')) {
 
   await run(`document.querySelector('[data-nav="today"]').click()`);
-  await wait(500);
+  await waitFor(`!!document.querySelector('[data-view="today"][data-active]')`, 1500, 25);
 
   // 用 / 打开
   await run(`document.body.focus(); document.dispatchEvent(new KeyboardEvent('keydown', {key:'/', bubbles:true}))`);
-  await wait(500);
+  await waitFor(`document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
   const c1 = await run(`({
     open: document.getElementById('palette').classList.contains('is-open'),
     items: document.querySelectorAll('.palette-item').length,
@@ -178,10 +518,10 @@ async function main() {
     disabled: document.querySelectorAll('.palette-item.is-disabled').length
   })`);
   ok('按 / 打开命令面板', c1.open);
-  ok('命令项 ' + c1.items + ' 条', c1.items >= 30);
-  ok('含「数据命令」组', c1.groups.includes('数据命令'));
-  ok('含「视图命令」组', c1.groups.includes('视图命令'));
-  ok('含「记录」组', c1.groups.includes('记录'));
+  ok('命令项 ' + c1.items + ' 条', c1.items >= 20);
+  ok('含「打开」组', c1.groups.includes('打开'));
+  ok('含「写入」组', c1.groups.includes('写入'));
+  ok('斜杠模式只列命令', !c1.groups.includes('记录'));
   ok('每条带命令 id（' + c1.withId + '）', c1.withId === c1.cmdItems);
   note('禁用命令数: ' + c1.disabled);
   await shot('04-palette.png');
@@ -192,7 +532,7 @@ async function main() {
     i.value = 'view.cal';
     i.dispatchEvent(new Event('input', {bubbles:true}));
   })()`);
-  await wait(400);
+  await waitFor(`document.querySelectorAll('.palette-item').length === 1`, 1500, 25);
   const c2 = await run(`(() => {
     const items = [...document.querySelectorAll('.palette-item')];
     return { count: items.length, ids: items.map(i => i.querySelector('.cmd-id')?.textContent) };
@@ -201,54 +541,63 @@ async function main() {
 
   // 执行视图命令
   await run(`document.querySelector('.palette-item').click()`);
-  await wait(700);
+  await waitFor(`[...document.querySelectorAll('[data-view][data-active]')].map(v=>v.dataset.view).join(',') === 'calendar'`, 2000, 25);
   ok('视图命令跳转到日历', (await run(`[...document.querySelectorAll('[data-view][data-active]')].map(v=>v.dataset.view).join(',')`)) === 'calendar');
 
-  // 禁用命令给提示
+  // 写入命令必须带参数，点一下只填模板，不静默写数据
   await run(`document.querySelector('[data-nav="today"]').click()`);
-  await wait(400);
+  await waitFor(`!!document.querySelector('[data-view="today"][data-active]')`, 1500, 25);
   await run(`document.getElementById('open-palette').click()`);
-  await wait(500);
+  await waitFor(`document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
   const c3 = await run(`(() => {
     const i = document.getElementById('palette-input');
-    i.value = 'item.createInObject';
+    i.value = 'items.reschedule';
     i.dispatchEvent(new Event('input', {bubbles:true}));
     const item = document.querySelector('.palette-item');
     if (!item) return { missing: true };
-    const disabled = item.classList.contains('is-disabled');
+    const before = localStorage.getItem('jeeweave.concept.workspace.v1');
     item.click();
-    return { disabled, paletteStillOpen: document.getElementById('palette').classList.contains('is-open') };
+    return {
+      filled: document.getElementById('palette-input').value,
+      wrote: localStorage.getItem('jeeweave.concept.workspace.v1') !== before,
+      paletteStillOpen: document.getElementById('palette').classList.contains('is-open')
+    };
   })()`);
-  ok('未选对象时该命令禁用', c3.disabled === true);
-  ok('点禁用命令不关闭面板', c3.paletteStillOpen === true);
+  ok('写入命令点击后填入参数模板', String(c3.filled || '').indexOf('/items.reschedule --id') === 0);
+  ok('只填模板不写数据', c3.wrote === false);
+  ok('模板填回后面板保持打开', c3.paletteStillOpen === true);
   await run(`document.getElementById('scrim').click()`);
-  await wait(300);
+  await waitFor(`!document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
 
-  // 选对象后命令文案变化
+  // 选对象后命令文案变化（筛选命令已改名为 objects.filter）
   await run(`document.querySelector('[data-obj="contest"]').click()`);
-  await wait(600);
+  await waitFor(`document.body.classList.contains('has-scope')`, 1500, 25);
   await run(`document.getElementById('open-palette').click()`);
-  await wait(500);
+  await waitFor(`document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
   const c4 = await run(`(() => {
     const items = [...document.querySelectorAll('.palette-item')];
-    const sw = items.find(i => String(i.querySelector('.cmd-id')?.textContent || '').slice(1) === 'object.switch');
+    const sw = items.find(i => String(i.querySelector('.cmd-id')?.textContent || '').slice(1) === 'objects.filter');
     return { text: sw ? sw.querySelector('.nm').textContent : null,
-             enabled: sw ? !sw.classList.contains('is-disabled') : null };
+             available: sw ? !sw.classList.contains('is-disabled') : null };
   })()`);
   ok('选中对象后命令变「退出筛选」', c4.text && c4.text.includes('退出筛选'));
-  ok('该命令变为可用', c4.enabled === true);
+  ok('该命令在当前状态下可用', c4.available === true);
   await run(`document.getElementById('scrim').click()`);
-  await wait(300);
+  await waitFor(`!document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
 
   // 清除对象筛选
   await run(`document.querySelector('[data-clear-obj]').click()`);
-  await wait(500);
+  await waitFor(`!document.body.classList.contains('has-scope')`, 1500, 25);
+
+  }
 
   /* ============================================================
      C. 核心写操作（回归）
      ============================================================ */
   section('C. 核心写操作');
+  if (active('C')) {
 
+  // E 段的角标断言沿用 C 段收件操作后的计数；分段运行时由 --with=C 显式补齐。
   const beforeAdd = await run(`document.querySelectorAll('#timeline-body .tl-item').length`);
   await run(`(() => {
     const i = document.getElementById('capture-input');
@@ -418,7 +767,7 @@ async function main() {
   ok('无关条目变淡（' + f1.dim + '）', f1.dim > 0);
   ok('相关条目提亮（' + f1.foc + '）', f1.foc > 0);
   ok('无归属条目去色', (f1.orphanFilter || '').includes('grayscale'));
-  ok('无归属条目透明度更低（' + f1.orphanOpacity + '）', f1.orphanOpacity <= 0.3);
+  ok('无归属条目降透明度且保留正文', f1.orphanOpacity >= 0.7 && f1.orphanOpacity < 0.85);
   note('作用域条: ' + f1.bar);
   await shot('05-filter.png');
 
@@ -433,35 +782,45 @@ async function main() {
     dom: document.querySelectorAll('#inbox-body [data-inbox-item]').length,
     badge: document.getElementById('nav-inbox-count')?.textContent
   }))()`);
-  await run(`document.querySelector('#inbox-body [data-to-item]').click()`);
+  await run(`document.querySelector('#inbox-body [data-inbox-item]').click()`);
+  await run(`document.querySelector('#drawer [data-to-item]').click()`);
+  ok('整理类型占位提示及三个正式选项', await run(`(() => {
+    const options = [...document.querySelector('#notice-kind').options];
+    return options[0].disabled && options[0].textContent === '请选择整理类型' &&
+      options.slice(1).map(option => option.value).join(',') === 'schedule,reminder,homework';
+  })()`));
+  await run(`(() => {
+    const kind = document.querySelector('#notice-kind');
+    kind.value = 'homework';
+    kind.dispatchEvent(new Event('change', { bubbles: true }));
+    document.querySelector('#homework-course').value = 'english';
+    document.querySelector('#homework-date').value = '2026-11-13';
+    document.querySelector('#homework-form').requestSubmit();
+  })()`);
   await wait(800);
-  const ir1 = await run(`(() => {
+  ir1 = await run(`(() => {
     const raw = JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1'));
     return {
       dom: document.querySelectorAll('#inbox-body [data-inbox-item]').length,
       store: raw.inbox.length,
+      linked: raw.blocks.some(b => b.sourceNoticeId && raw.inbox.some(item => item.id === b.sourceNoticeId)),
       badge: document.getElementById('nav-inbox-count')?.textContent,
       badgeHidden: document.getElementById('nav-inbox-count')?.hidden
     };
   })()`);
-  ok('收件减少 1 条', ir1.dom === ir0.dom - 1);
-  ok('存档同步', ir1.store === ir0.dom - 1);
-  ok('角标同步（' + ir1.badge + '）', ir1.badge === String(ir0.dom - 1));
+  ok('保存作业后原收件仍在', ir1.dom === ir0.dom);
+  ok('存档保留作业来源', ir1.store === ir0.dom && ir1.linked);
+  ok('待关联角标减少一条（' + ir1.badge + '）', ir1.badge === String(Number(ir0.badge) - 1));
   ok('角标未隐藏', ir1.badgeHidden === false);
 
-  // 收件转完后命令消失
-  for (let k = 0; k < 3; k++) {
-    await run(`(() => { const b = document.querySelector('#inbox-body [data-to-item]'); if (b) b.click(); })()`);
-    await wait(600);
-  }
-  await wait(400);
+  // 搜索命令只打开收件箱，不能隐式转换第一条。
   await run(`document.getElementById('open-palette').click()`);
   await wait(500);
   const ir2 = await run(`(() => {
     const ids = [...document.querySelectorAll('.palette-item .cmd-id')].map(c => String(c.textContent).slice(1));
     return { hasConvert: ids.includes('inbox.convertFirst'), inboxCount: JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1')).inbox.length };
   })()`);
-  ok('收件清空后该命令消失', ir2.hasConvert === false && ir2.inboxCount === 0);
+  ok('不再隐式转换第一条收件', ir2.hasConvert === false && ir2.inboxCount === ir0.dom);
   await run(`document.getElementById('scrim').click()`);
   await wait(300);
 
@@ -481,14 +840,17 @@ async function main() {
   })()`);
   ok('删除生效', del1.exists === false);
 
+  }
+
   /* ============================================================
      D. 五页面
      ============================================================ */
   section('D. 五页面');
+  if (active('D')) {
 
   // D1 课表
   await run(`document.querySelector('[data-nav="courses"]').click()`);
-  await wait(800);
+  await waitFor(`!!document.querySelector('[data-view="courses"][data-active]') && document.querySelectorAll('#tt-grid .cg-period').length === 10`, 2500, 25);
   const co1 = await run(`(() => {
     const grid = document.getElementById('tt-grid');
     const days = [...document.querySelectorAll('#course-grid-head > div')].slice(1)
@@ -512,25 +874,25 @@ async function main() {
   await shot('06-courses.png');
 
   await run(`document.querySelector('[data-week-next]').click()`);
-  await wait(600);
+  await waitFor(`document.getElementById('course-week').textContent === '第 12 周'`, 2000, 25);
   ok('翻到第 12 周', (await run(`document.getElementById('course-week').textContent`)) === '第 12 周');
   await run(`document.querySelector('[data-week-prev]').click()`);
-  await wait(500);
+  await waitFor(`document.getElementById('course-week').textContent === '第 11 周'`, 2000, 25);
 
   await run(`document.querySelector('#tt-grid .cg-course').click()`);
-  await wait(700);
+  await waitFor(`document.getElementById('drawer').classList.contains('is-open') && document.getElementById('drawer-body').textContent.includes('教师')`, 2000, 25);
   const co2 = await run(`({
     open: document.getElementById('drawer').classList.contains('is-open'),
     hasTeacher: (document.getElementById('drawer-body').textContent || '').includes('教师'),
-    hasWeeks: (document.getElementById('drawer-body').textContent || '').includes('起始周')
+    hasWeeks: document.querySelectorAll('#course-edit-form #week-grid [data-week][aria-pressed="true"]').length > 0
   })`);
   ok('点课程块打开详情', co2.open && co2.hasTeacher && co2.hasWeeks);
   await run(`document.querySelector('[data-close-edit]')?.click()`);
-  await wait(400);
+  await waitFor(`!document.getElementById('drawer').classList.contains('is-open')`, 1500, 25);
 
   // D2 日历
   await run(`document.querySelector('[data-nav="calendar"]').click()`);
-  await wait(800);
+  await waitFor(`!!document.querySelector('[data-view="calendar"][data-active]') && document.querySelectorAll('#cal-grid .cal-day').length > 0`, 2500, 25);
   const ca1 = await run(`(() => {
     const grid = document.getElementById('cal-grid');
     const days = grid.querySelectorAll('.cal-day');
@@ -545,30 +907,49 @@ async function main() {
   ok('今天标记 12 号', ca1.todayNum === '12');
   ok('有事件点（' + ca1.events + '）', ca1.events > 0);
   ok('月份标题正确', ca1.month.includes('2026 年 11 月'));
+  const calendarRowsAligned = `() => {
+    const days = [...document.querySelectorAll('#cal-grid .cal-day')];
+    if (!days.some(day => day.classList.contains('out')) ||
+        !days.some(day => day.querySelector('.cal-evs'))) return false;
+    for (let row = 0; row < days.length; row += 7) {
+      const dates = days.slice(row, row + 7).map(day => day.querySelector('.cal-num').getBoundingClientRect());
+      if (dates.some(date => !date.height || Math.abs(date.top - dates[0].top) > 0.5)) return false;
+    }
+    return true;
+  }`;
+  ok('1440px 月历每周日期对齐，含跨月补位和有安排的日期', await run(`(${calendarRowsAligned})()`));
   await shot('07-calendar.png');
+  win.setSize(390, 900);
+  ok('390px 月历每周日期对齐', !!await waitFor(`innerWidth === 390 && (${calendarRowsAligned})()`));
+  await shot('07-calendar-narrow.png');
+  win.setSize(1440, 900);
+  await waitFor('innerWidth === 1440');
 
   await run(`document.querySelectorAll('[data-view="calendar"] .cal-head .icon-btn')[1].click()`);
-  await wait(600);
+  await waitFor(`document.getElementById('cal-month').textContent.includes('12 月')`, 2000, 25);
   ok('翻到下月', (await run(`document.getElementById('cal-month').textContent`)).includes('12 月'));
   await run(`document.querySelectorAll('[data-view="calendar"] .cal-head .icon-btn')[0].click()`);
-  await wait(500);
+  await waitFor(`document.getElementById('cal-month').textContent.includes('11 月')`, 2000, 25);
 
   await run(`document.querySelector('#cal-grid .cal-day.is-today').click()`);
-  await wait(700);
+  ok('点日期选中当天并更新摘要', await run(`document.querySelector('#cal-side-title').textContent.includes('11 月 12 日') &&
+    !document.getElementById('drawer').classList.contains('is-open')`));
+  await run(`document.querySelector('[data-cal-details]').click()`);
+  await waitFor(`document.getElementById('drawer').classList.contains('is-open') && document.getElementById('drawer-title').textContent.includes('11 月 12 日')`, 2000, 25);
   const ca2 = await run(`({
     open: document.getElementById('drawer').classList.contains('is-open'),
     title: document.getElementById('drawer-title').textContent,
     rows: document.querySelectorAll('[data-cal-open]').length
   })`);
-  ok('点日期打开当天', ca2.open && ca2.title.includes('11 月 12 日'));
+  ok('查看详情打开当天', ca2.open && ca2.title.includes('11 月 12 日'));
   ok('列出当天条目（' + ca2.rows + '）', ca2.rows > 0);
   await shot('08-daypanel.png');
   await run(`document.querySelector('[data-close-edit]')?.click()`);
-  await wait(400);
+  await waitFor(`!document.getElementById('drawer').classList.contains('is-open')`, 1500, 25);
 
   // D3 对象页
   await run(`document.querySelector('[data-nav="objects"]').click()`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('[data-view="objects"][data-active]') && document.querySelectorAll('[data-object-open]').length === 13`, 2500, 25);
   const ob1 = await run(`(() => {
     const cards = [...document.querySelectorAll('[data-object-open]')];
     const first = cards[0];
@@ -579,14 +960,14 @@ async function main() {
       foot: first?.querySelector('.obj-foot')?.textContent.trim()
     };
   })()`);
-  ok('对象卡 10 个', ob1.count === 10);
+  ok('对象卡 13 个', ob1.count === 13);
   ok('首卡为结构设计竞赛', ob1.firstName === '结构设计竞赛');
   ok('有阶段进度条（' + ob1.hasStages + ' 段）', ob1.hasStages === 5);
   note('首卡底部: ' + ob1.foot);
   await shot('09-objects.png');
 
   await run(`document.querySelector('[data-object-open]').click()`);
-  await wait(700);
+  await waitFor(`document.getElementById('drawer').classList.contains('is-open') && document.querySelectorAll('[data-stage-set]').length === 5`, 2000, 25);
   const ob2 = await run(`({
     open: document.getElementById('drawer').classList.contains('is-open'),
     stages: document.querySelectorAll('[data-stage-set]').length
@@ -595,7 +976,7 @@ async function main() {
   ok('列出 5 个阶段', ob2.stages === 5);
 
   await run(`document.querySelectorAll('[data-stage-set]')[3].click()`);
-  await wait(700);
+  await waitFor(`JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1')).stages.contest === 3 && document.getElementById('drawer').classList.contains('is-open')`, 2000, 25);
   const ob3 = await run(`({
     stage: JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1')).stages.contest,
     drawerReopened: document.getElementById('drawer').classList.contains('is-open')
@@ -603,12 +984,15 @@ async function main() {
   ok('阶段可切换（→' + ob3.stage + '）', ob3.stage === 3);
   ok('切换后详情重新打开', ob3.drawerReopened === true);
   await run(`document.querySelector('[data-close-edit]')?.click()`);
-  await wait(400);
+  await waitFor(`!document.getElementById('drawer').classList.contains('is-open')`, 1500, 25);
+
+  }
 
   /* ============================================================
      H4. 对象分类与跨页对象筛选
      ============================================================ */
   section('H4. 对象分类与跨页筛选');
+  if (active('H4')) {
   const oc0 = await run(`(() => {
     const chips = [...document.querySelectorAll('#object-filters [data-obj-kind]')];
     return {
@@ -619,11 +1003,11 @@ async function main() {
     };
   })()`);
   ok('对象分类按实际类别生成', oc0.labels.join(',') === 'all,课程,项目,社团,账目');
-  ok('对象分类计数来自数据', oc0.counts.join(',') === '10,3,4,2,1');
-  ok('默认显示全部对象', oc0.cards === 10 && oc0.selected.join() === 'all');
+  ok('对象分类计数来自数据', oc0.counts.join(',') === '13,6,4,2,1');
+  ok('默认显示全部对象', oc0.cards === 13 && oc0.selected.join() === 'all');
 
   await run(`document.querySelector('#object-filters [data-obj-kind="课程"]').click()`);
-  await wait(500);
+  await waitFor(`document.querySelector('#object-filters [data-obj-kind="课程"][aria-selected="true"]') && document.querySelectorAll('[data-object-open]').length === 6`, 1500, 25);
   const oc1 = await run(`(() => {
     const cards = [...document.querySelectorAll('[data-object-open]')];
     return {
@@ -632,22 +1016,22 @@ async function main() {
       sel: document.querySelector('#object-filters [data-obj-kind="课程"]').getAttribute('aria-selected')
     };
   })()`);
-  ok('点课程分类只留课程', oc1.n === 3 && oc1.kinds.length === 1 && oc1.kinds[0] === '课程' && oc1.sel === 'true');
+  ok('点课程分类只留课程', oc1.n === 6 && oc1.kinds.length === 1 && oc1.kinds[0] === '课程' && oc1.sel === 'true');
   await shot('09b-object-category.png');
 
   await run(`document.querySelector('#object-filters [data-obj-kind="社团"]').click()`);
-  await wait(500);
+  await waitFor(`document.querySelectorAll('[data-object-open]').length === 2`, 1500, 25);
   const oc2 = await run(`(() => {
     const cards = [...document.querySelectorAll('[data-object-open]')];
     return { n: cards.length, kind: cards[0]?.querySelector('.obj-kind')?.textContent };
   })()`);
   ok('点其他分类立即生效', oc2.n === 2 && oc2.kind === '社团');
   await run(`document.querySelector('#object-filters [data-obj-kind="all"]').click()`);
-  await wait(400);
+  await waitFor(`document.querySelectorAll('[data-object-open]').length === 13`, 1500, 25);
 
   // 对象浮窗筛选：对象页
   await run(`document.querySelector('[data-obj="contest"]').click()`);
-  await wait(700);
+  await waitFor(`document.body.classList.contains('has-scope') && document.querySelectorAll('[data-object-open].is-focused').length === 1`, 1500, 25);
   const so0 = await run(`(() => {
     const cards = [...document.querySelectorAll('[data-object-open]')];
     return {
@@ -656,11 +1040,11 @@ async function main() {
       focus: cards.filter(c => c.classList.contains('is-focused')).length
     };
   })()`);
-  ok('对象页浮窗筛选淡化其他对象', so0.total === 10 && so0.dim === 9 && so0.focus === 1);
+  ok('对象页浮窗筛选淡化其他对象', so0.total === 13 && so0.dim === 12 && so0.focus === 1);
 
   // 事项页：数据驱动条目
   await run(`document.querySelector('[data-nav="tasks"]').click()`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('[data-view="tasks"][data-active]') && document.querySelectorAll('[data-view="tasks"] [data-belong]').length > 0`, 2000, 25);
   const st0 = await run(`(() => {
     const rows = [...document.querySelectorAll('[data-view="tasks"] [data-belong]')];
     const main = [...document.querySelectorAll('#tasks-list [data-belong]')];
@@ -676,7 +1060,7 @@ async function main() {
 
   // 附件：静态条目
   await run(`document.querySelector('[data-nav="files"]').click()`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('[data-view="files"][data-active]') && document.querySelectorAll('[data-view="files"] [data-belong]').length === 5`, 2000, 25);
   const sf0 = await run(`(() => {
     const rows = [...document.querySelectorAll('[data-view="files"] [data-belong]')];
     return {
@@ -688,9 +1072,30 @@ async function main() {
   })()`);
   ok('附件页同步淡化（' + sf0.focus + ' 条相关）', sf0.total === 5 && sf0.focus === 2 && sf0.dim === 3 && sf0.neutral === 0);
 
+  // 附件筛选与详情（视图在 js/app/views/files.js）
+  await run(`document.querySelector('[data-file-filter="PDF"]').click()`);
+  await waitFor(`document.querySelectorAll('[data-view="files"] [data-file-open]').length === 2 && document.querySelector('[data-file-filter="PDF"]').getAttribute('aria-selected') === 'true'`, 1500, 25);
+  const ff1 = await run(`({
+    rows: document.querySelectorAll('[data-view="files"] [data-file-open]').length,
+    selected: document.querySelector('[data-file-filter="PDF"]').getAttribute('aria-selected')
+  })`);
+  ok('附件按格式筛选', ff1.rows === 2 && ff1.selected === 'true');
+  await run(`document.querySelector('[data-file-filter="all"]').click()`);
+  await waitFor(`document.querySelectorAll('[data-view="files"] [data-file-open]').length === 5`, 1500, 25);
+  await run(`document.querySelector('[data-view="files"] [data-file-open]').click()`);
+  await waitFor(`document.getElementById('drawer').classList.contains('is-open')`, 1500, 25);
+  const fd1 = await run(`({
+    open: document.getElementById('drawer').classList.contains('is-open'),
+    title: document.getElementById('drawer-title').textContent,
+    chips: document.querySelectorAll('#edit-objects [data-obj-chip]').length
+  })`);
+  ok('附件详情可打开', fd1.open && !!fd1.title && fd1.chips > 0);
+  await run(`document.querySelector('[data-close-edit]').click()`);
+  await waitFor(`!document.getElementById('drawer').classList.contains('is-open')`, 1500, 25);
+
   // 联系人：静态条目
   await run(`document.querySelector('[data-nav="members"]').click()`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('[data-view="members"][data-active]') && document.querySelectorAll('[data-view="members"] [data-belong]').length > 0`, 2000, 25);
   const sm0 = await run(`(() => {
     const rows = [...document.querySelectorAll('[data-view="members"] [data-belong]')];
     return {
@@ -705,7 +1110,7 @@ async function main() {
 
   // 随记 / 费用 / 收件箱 / 日历
   await run(`document.querySelector('[data-nav="notes"]').click()`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('[data-view="notes"][data-active]') && document.querySelectorAll('[data-note-open]').length === 4`, 2000, 25);
   const sn0 = await run(`(() => {
     const rows = [...document.querySelectorAll('[data-view="notes"] [data-belong]')];
     return { focus: rows.filter(r => r.classList.contains('is-focused')).length,
@@ -715,7 +1120,7 @@ async function main() {
   await shot('09d-notes-scope.png');
 
   await run(`document.querySelector('[data-nav="costs"]').click()`);
-  await wait(700);
+  await waitFor(`!!document.querySelector('[data-view="costs"][data-active]') && document.querySelectorAll('[data-cost-open]').length === 6`, 2000, 25);
   const sc0 = await run(`(() => {
     const rows = [...document.querySelectorAll('[data-view="costs"] [data-belong]')];
     return { focus: rows.filter(r => r.classList.contains('is-focused')).length,
@@ -724,7 +1129,7 @@ async function main() {
   ok('费用页参与筛选', sc0.focus > 0 && sc0.neutral === 0);
 
   await run(`document.querySelector('[data-nav="calendar"]').click()`);
-  await wait(800);
+  await waitFor(`!!document.querySelector('[data-view="calendar"][data-active]') && document.querySelectorAll('#cal-grid .cal-day').length > 0`, 2500, 25);
   const scal = await run(`(() => {
     const evs = [...document.querySelectorAll('[data-view="calendar"] [data-belong]')];
     return { total: evs.length,
@@ -739,7 +1144,7 @@ async function main() {
   await run(`document.querySelector('[data-obj="mechanics"]').click()`);
   await wait(500);
   await run(`document.querySelector('[data-nav="courses"]').click()`);
-  await wait(900);
+  await waitFor(`!!document.querySelector('[data-view="courses"][data-active]') && document.querySelectorAll('#tt-grid .cg-period').length === 10`, 2500, 25);
   const sco = await run(`(() => {
     const cards = [...document.querySelectorAll('[data-view="courses"] [data-belong]')];
     return { total: cards.length,
@@ -868,10 +1273,13 @@ async function main() {
   await run(`document.querySelector('[data-close-edit]').click()`);
   await wait(400);
 
+  }
+
   /* ============================================================
      E. 全视图切换 + 角标
      ============================================================ */
   section('E. 全视图切换');
+  if (active('E')) {
 
   const views = await run(`[...document.querySelectorAll('[data-view]')].map(v => v.dataset.view)`);
   let navOk = 0, navBad = [];
@@ -895,14 +1303,17 @@ async function main() {
     const t = document.querySelector('.rail-item[data-nav="today"] .badge');
     return { inbox: g('nav-inbox-count'), notes: g('nav-notes-count'), tasks: g('nav-tasks-count'), today: t?.textContent };
   })()`);
-  ok('收件角标为 0 且隐藏', bg.inbox === '0(hidden)');
+  ok('收件角标只计未关联消息', bg.inbox === ir1.badge);
   ok('随记角标为 4（' + bg.notes + '）', bg.notes === '4');
   note('角标: ' + JSON.stringify(bg));
+
+  }
 
   /* ============================================================
      F. 备份 / 恢复 / 导出 / 重置
      ============================================================ */
   section('F. 备份');
+  if (active('F')) {
 
   const bk1 = await run(`(() => {
     const p = window.jeeWeave.exportJSON();
@@ -918,21 +1329,44 @@ async function main() {
      bk1.blocks > 0 && bk1.notes > 0 && bk1.costs > 0);
 
   // 恢复：只保留 3 块
-  const bk2 = await run(`(() => {
-    const snap = JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1'));
-    const backup = { app: 'jeeweave', version: 1, data: JSON.parse(JSON.stringify(snap)) };
-    backup.data.blocks = backup.data.blocks.slice(0, 3);
-    backup.data.standalone.notes = [];
-    const r = window.jeeWeave.importBackup(JSON.stringify(backup));
-    return {
-      ok: r.ok, blocks: r.summary?.blocks,
-      domItems: document.querySelectorAll('#timeline-body .tl-item').length,
-      storeBlocks: JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1')).blocks.length,
-      notePanels: document.querySelectorAll('[data-note-open]').length
-    };
-  })()`);
-  ok('恢复成功', bk2.ok === true);
-  ok('恢复后 3 块', bk2.blocks === 3 && bk2.storeBlocks === 3);
+  const chooseBackup = `(() => {
+    const data = jeeWeave.getState();
+    data.blocks = data.blocks.slice(0, 3);
+    data.standalone.notes = [];
+    const files = new DataTransfer();
+    files.items.add(new File([JSON.stringify({ app: 'jeeweave', version: 1, data })], '恢复测试.json'));
+    const input = document.querySelector('#backup-input');
+    input.files = files.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`;
+  await run(`document.querySelector('.rail [data-nav="settings"]').click()`);
+  const previewBackup = async () => {
+    await run(chooseBackup);
+    return waitFor(`document.querySelector('#drawer.is-open [data-backup-confirm]') &&
+      document.querySelector('#drawer-body').textContent.includes('3 条安排')`);
+  };
+  ok('选文件后先展示预览，备份未写入', !!await previewBackup() &&
+    (await run(`jeeWeave.getState().blocks.length`)) === bk1.blocks);
+  await run(`document.querySelector('#drawer .drawer-foot [data-close-edit]').click()`);
+  ok('取消恢复时原资料保留', (await run(`jeeWeave.getState().blocks.length`)) === bk1.blocks);
+  await previewBackup();
+  ok('恢复写入失败时原资料保留，可重试', await run(`(() => {
+    const write = Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem = () => { throw Error('测试写入失败'); };
+      document.querySelector('[data-backup-confirm]').click();
+    } finally { Storage.prototype.setItem = write; }
+    return !document.querySelector('[data-backup-error]').hidden && jeeWeave.getState().blocks.length === ${bk1.blocks};
+  })()`));
+  await run(`document.querySelector('[data-backup-confirm]').click()`);
+  const bk2 = await run(`({
+    drawerClosed: !document.querySelector('#drawer').classList.contains('is-open'),
+    domItems: document.querySelectorAll('#timeline-body .tl-item').length,
+    storeBlocks: JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1')).blocks.length,
+    notePanels: document.querySelectorAll('[data-note-open]').length
+  })`);
+  ok('确认恢复成功后关闭预览', bk2.drawerClosed);
+  ok('恢复后 3 块', bk2.storeBlocks === 3);
   ok('恢复后界面同步（' + bk2.domItems + ' 条）', bk2.domItems === 3);
   ok('恢复后随记清空', bk2.notePanels === 0);
 
@@ -942,33 +1376,104 @@ async function main() {
     const r1 = window.jeeWeave.importBackup('{"foo":"bar"}');
     const r2 = window.jeeWeave.importBackup('不是 JSON');
     const r3 = window.jeeWeave.importBackup('{"data":{"blocks":"not-array"}}');
+    const r4 = window.jeeWeave.importBackup('{"blocks":[{}],"inbox":[],"standalone":{}}');
+    const r5 = window.jeeWeave.importBackup(JSON.stringify({ version: 2, data: jeeWeave.getState() }));
     return {
       r1ok: r1.ok, r1reason: r1.reason,
-      r2ok: r2.ok, r3ok: r3.ok,
+      r2ok: r2.ok, r3ok: r3.ok, r4ok: r4.ok, r5ok: r5.ok,
       unchanged: before === localStorage.getItem('jeeweave.concept.workspace.v1')
     };
   })()`);
   ok('缺字段的备份被拒', bk3.r1ok === false);
   ok('非 JSON 被拒', bk3.r2ok === false);
   ok('blocks 类型错误被拒', bk3.r3ok === false);
-  ok('三次拒绝都没改动数据', bk3.unchanged === true);
+  ok('缺少安排身份和未来版本的备份均被拒，原资料保持原样',
+     bk3.r4ok === false && bk3.r5ok === false && bk3.unchanged === true);
   note('拒绝原因示例: ' + bk3.r1reason);
+
+  const handover = await run(`(() => {
+    const app = window.jeeWeave;
+    const ready = app.getState().blocks[0];
+    const toggle = done => app.commands.prepare('items.done', { id: ready.id, done });
+    app.commands.confirm(toggle(!ready.done).ticket);
+    const staleTicket = toggle(Boolean(ready.done)).ticket;
+    const before = app.getState();
+    const broken = structuredClone(before);
+    broken.standalone.files = [null];
+    const invalid = app.importBackup(JSON.stringify(broken));
+    const next = structuredClone(before);
+    next.objects.auditObject = { name: '恢复对象', kind: '项目', color: '#185faa', stages: [] };
+    next.blocks.push({ id: 'audit-dual', date: '2026-11-14', day: 5, kind: 'life',
+      title: '双对象日历检查', objectId: 'contest', objectIds: ['contest', 'auditObject'],
+      start: 30, end: 60, done: false });
+    next.standalone = { costs: [] };
+    next.localProfile = { signedIn: true, name: '恢复账户', color: 'blue' };
+    next.taskTemplates = [{ id: 'audit-template', name: '恢复模板', objectId: 'auditObject', steps: ['检查'] }];
+    const imported = app.importBackup(JSON.stringify(next));
+    let staleResult = false;
+    try { app.commands.confirm(staleTicket); } catch { staleResult = true; }
+    const backupState = localStorage.getItem('jeeweave.concept.workspace.v1');
+    let resetResult;
+    const persisted = Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem = () => { throw Error('模拟本机写入失败'); };
+      resetResult = app.resetWorkspace();
+    } finally { Storage.prototype.setItem = persisted; }
+    return {
+      invalid: !invalid.ok,
+      rendered: imported.ok && !!document.querySelector('.obj-item[data-obj="auditObject"]') &&
+        document.querySelector('#local-profile-name').textContent === '恢复账户' &&
+        document.querySelector('[data-template-card="audit-template"] .theme-object-name').textContent === '恢复对象' &&
+        document.querySelector('#members-sub').textContent.includes('0 位'),
+      staleResult: staleResult && document.querySelector('#undo-hint').hidden,
+      rollback: resetResult === false && app.getState().objects.auditObject.name === '恢复对象' &&
+        localStorage.getItem('jeeweave.concept.workspace.v1') === backupState
+    };
+  })()`);
+  ok('拒绝含空记录的备份', handover.invalid);
+  ok('导入后立即刷新对象、账户、模板与旧备份缺省列表', handover.rendered);
+  ok('恢复后旧命令票据与撤销失效', handover.staleResult);
+  ok('清空写入失败时保留内存与存档', handover.rollback);
+
+  const secondaryScope = await run(`(() => {
+    document.querySelector('.rail-item[data-nav="calendar"]').click();
+    document.querySelector('[data-cal-view="month"]').click();
+    document.querySelector('.obj-item[data-obj="auditObject"]').click();
+    const cell = document.querySelector('#cal-grid [data-cal-day="2026-11-14"]');
+    const month = !!cell.querySelector('[data-belong="contest auditObject"].is-focused');
+    cell.click();
+    document.querySelector('[data-cal-details]').click();
+    const detail = !!document.querySelector('#drawer [data-cal-open="audit-dual"].is-focused');
+    document.querySelector('#drawer [data-close-edit]').click();
+    document.querySelector('[data-cal-view="day"]').click();
+    const day = !!document.querySelector('#cal-dayview [data-cal-open="audit-dual"].is-focused');
+    document.querySelector('[data-cal-view="week"]').click();
+    const week = !!document.querySelector('#cal-weekview [data-cal-open="audit-dual"].is-focused');
+    return { month, detail, day, week };
+  })()`);
+  ok('月、周、日与日期详情均按第二归属筛选', Object.values(secondaryScope).every(Boolean));
 
   // 重置
   const bk4 = await run(`(() => {
     window.jeeWeave.resetWorkspace();
     const raw = JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1'));
-    return { blocks: raw.blocks.length, inbox: raw.inbox.length, notes: raw.standalone.notes.length, costs: raw.standalone.costs.length };
+    return { blocks: raw.blocks.map(b => b.id), inbox: raw.inbox.length, notes: raw.standalone.notes.length, costs: raw.standalone.costs.length };
   })()`);
-  ok('重置回 15 块', bk4.blocks === 15);
+  ok('重置回 18 条示例，包含三条新增待办', bk4.blocks.length === 18 &&
+    ['thu-todo-tripod', 'thu-todo-writing', 'thu-todo-lab'].every(id => bk4.blocks.includes(id)));
   ok('重置回 3 条收件', bk4.inbox === 3);
   ok('重置回 4 篇随记', bk4.notes === 4);
   ok('重置回 6 条账目', bk4.costs === 6);
+  ok('重置后清除失效对象的筛选', await run(`!document.querySelector('.obj-item[data-obj="auditObject"]') &&
+    !document.body.classList.contains('has-scope') && !document.querySelector('.scope-bar')`));
+
+  }
 
   /* ============================================================
      G. 响应式 / 手机
      ============================================================ */
   section('G. 响应式');
+  if (active('G')) {
 
   win.setSize(1024, 800);
   await wait(700);
@@ -1019,7 +1524,7 @@ async function main() {
     cards: document.querySelectorAll('[data-sheet-obj]').length
   })`);
   ok('手机点胶囊打开抽屉', r3.open === true);
-  ok('抽屉 11 个选项（' + r3.cards + '）', r3.cards === 11);
+  ok('抽屉 14 个选项（' + r3.cards + '）', r3.cards === 14);
   await shot('13-mobile-sheet.png');
 
   // 从抽屉选对象
@@ -1036,10 +1541,13 @@ async function main() {
   win.setSize(1440, 900);
   await wait(700);
 
+  }
+
   /* ============================================================
      H. 主题 + 持久化
      ============================================================ */
   section('H. 主题与持久化');
+  if (active('H')) {
 
   const t1 = await run(`document.body.dataset.theme`);
   await run(`document.getElementById('btn-theme').click()`);
@@ -1079,10 +1587,13 @@ async function main() {
   const p3 = await run(`JSON.parse(localStorage.getItem('jeeweave.concept.workspace.v1')).blocks.length`);
   ok('二次刷新不重复累加', p3 === p2.blocks);
 
+  }
+
   /* ============================================================
      H2. 安装态 / 复盘切换 / 课表默认 / 导出收敛
      ============================================================ */
   section('H2. 插件态与默认视图');
+  if (active('H2')) {
 
   const i0 = await run(`({
     focusBadge: document.querySelector('[data-state-badge="focus"]')?.textContent,
@@ -1180,10 +1691,13 @@ async function main() {
   ok('导出入口唯一且在设置', ex.total === 1 && ex.inSettings === 1);
   ok('随记与课表不再有导出键', ex.strayNotes === 0 && ex.strayCourses === 0);
 
+  }
+
   /* ============================================================
      H3. 管理组还原 / 品牌标识 / 事项筛选按钮
      ============================================================ */
   section('H3. 管理组与品牌');
+  if (active('H3')) {
   const mg = await run(`({
     account: !!document.querySelector('#rail-nav [data-nav="account"]'),
     flows: !!document.querySelector('#rail-nav [data-nav="flows"]'),
@@ -1192,14 +1706,14 @@ async function main() {
     chips: document.querySelectorAll('#task-filters [data-task-filter]').length,
     flowCards: document.querySelectorAll('[data-view="map"] .flow-card').length,
     mergeNote: (document.querySelector('[data-view="map"] .merge-note')?.textContent || '').includes('切换方式'),
-    settingsAccount: !!document.querySelector('[data-view="settings"] h2') &&
-      [...document.querySelectorAll('[data-view="settings"] h2')].some(h => h.textContent.includes('账号与设备'))
+    settingsAccount: !!document.querySelector('[data-view="settings"] #local-account-settings h2') &&
+      [...document.querySelectorAll('[data-view="settings"] #local-account-settings h2')].some(h => h.textContent.includes('本地账户'))
   })`);
   ok('账号与切换方式不再单独占导航', mg.account === false && mg.flows === false);
   ok('切换方式并入功能全貌并带说明', mg.flowCards === 6 && mg.mergeNote);
-  ok('账号与设备并入设置', mg.settingsAccount);
+  ok('本地账户并入设置', mg.settingsAccount);
   ok('品牌标识使用桌面端图标', mg.brand === 'assets/app-icon.svg');
-  ok('事项页筛选按钮已移除', mg.tasksFilter === false && mg.chips === 5);
+  ok('事项页直接提供五个筛选标签', mg.tasksFilter === false && mg.chips === 5);
 
   // 收件箱参与对象筛选（此时重置后的 3 条示例数据仍在）
   await run(`(() => { const c = document.querySelector('[data-clear-obj]'); if (c) c.click(); })()`);
@@ -1219,13 +1733,722 @@ async function main() {
   await run(`document.querySelector('[data-clear-obj]').click()`);
   await wait(400);
 
+  }
+
   /* ============================================================
-     I. 控制台
+     J. 对象名转义
      ============================================================ */
+  section('J. 对象名转义');
+  if (active('J')) {
+
+  win.setSize(390, 844);
+  await waitFor(`!!document.getElementById('objs-capsule')`, 1500, 25);
+  const xssInjected = await run(`(() => {
+    const payload = 'XSS<img src=x onerror="window.__xss=1">';
+    const exported = window.jeeWeave.exportJSON();
+    exported.data.objects['obj-xss'] = { name: payload, kind: '项目', color: '#2e796a', stages: [] };
+    exported.data.stages['obj-xss'] = 0;
+    const result = window.jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data: exported.data }));
+    return { ok: !!result.ok };
+  })()`);
+  ok('带标签的对象名可导入', xssInjected.ok === true);
+  await run(`document.getElementById('objs-capsule').click()`);
+  await waitFor(`document.getElementById('obj-sheet').classList.contains('is-open')`, 2000, 25);
+  const xssRendered = await run(`(() => {
+    const grid = document.getElementById('obj-sheet-grid');
+    const names = [...grid.querySelectorAll('.oc-name')].map(function (node) { return node.textContent; });
+    return {
+      open: document.getElementById('obj-sheet').classList.contains('is-open'),
+      literal: names.some(function (text) { return text.indexOf('<img') >= 0; }),
+      images: grid.querySelectorAll('img').length,
+      executed: !!window.__xss
+    };
+  })()`);
+  ok('对象抽屉显示原始文本', xssRendered.open && xssRendered.literal && xssRendered.images === 0);
+  ok('对象名未执行脚本', xssRendered.executed === false);
+  await run(`document.getElementById('obj-sheet-close').click()`);
+  win.setSize(1440, 900);
+  await waitFor(`document.documentElement.clientWidth > 1000`, 2000, 50);
+
+  }
+
+  /* ============================================================
+     K. 11 月 29 日参赛反馈
+     ============================================================ */
+  section('K. 11 月 29 日参赛反馈');
+  if (active('K')) {
+    ok('旧课表可直接选作业归属，保存失败整体回滚，重试复用一个对象', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      const data = JWSeed.emptyState();
+      for (const n of [1, 2]) data.courses.push({ id: 'feedback-old-' + n, name: '旧存档课程', day: n, start: 1, end: 1, color: 'course' });
+      data.inbox.unshift({ id: 'feedback-notice', text: '交一份反馈练习', type: 'task', source: 'chat' });
+      if (!jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data })).ok) return false;
+      $('.rail [data-nav="inbox"]').click();
+      $('[data-inbox-item="feedback-notice"]').click();
+      $('[data-to-item]').click();
+      const kind = $('#notice-kind'), placeholderColor = getComputedStyle(kind).color;
+      kind.value = 'homework';
+      kind.dispatchEvent(new Event('change', { bubbles: true }));
+      const options = [...$('#homework-course').options].filter(option => option.text === '旧存档课程');
+      if (options.length !== 1 || getComputedStyle(kind).color === placeholderColor) return false;
+      $('[data-obj-chip="' + options[0].value + '"]').click();
+      $('#homework-date').value = '2026-11-12';
+      const original = Storage.prototype.setItem;
+      try {
+        Storage.prototype.setItem = () => { throw Error('模拟存储失败'); };
+        $('#homework-form').requestSubmit();
+      } finally { Storage.prototype.setItem = original; }
+      const failed = jeeWeave.getState();
+      if ($('#homework-error').hidden || failed.objects[options[0].value]?.kind !== '课程' ||
+          failed.blocks.some(block => block.sourceNoticeId === 'feedback-notice')) return false;
+      $('#homework-form').requestSubmit();
+      const saved = jeeWeave.getState();
+      const homework = saved.blocks.find(block => block.sourceNoticeId === 'feedback-notice');
+      $('[data-close-edit]').click();
+      return saved.objects[homework?.objectId]?.kind === '课程' &&
+        saved.courses.filter(course => course.name === '旧存档课程').every(course => course.objectId === homework.objectId);
+    })()`));
+    ok('待安排课程带入原字段，确认后入课表和对象，取消或缺信息时保留', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="courses"]').click();
+      $('[data-place-course="up-1"]').click();
+      if ($('#cname').value !== '军训' || !$('[data-week="16"].is-on')) return false;
+      $('[data-close-edit]').click();
+      $('[data-place-course="up-1"]').click();
+      $('[data-course-save]').click();
+      if ($('#course-error').hidden || !$('[data-place-course="up-1"]')) return false;
+      $('#cday').value = '0';
+      $('#cstart').value = $('#cend').value = '10';
+      $('[data-course-save]').click();
+      if ($('[data-course-save][data-course-confirmation]')) $('[data-course-save]').click();
+      const saved = jeeWeave.getState();
+      const course = saved.courses.find(item => item.name === '军训');
+      return saved.objects[course?.objectId]?.name === '军训' && !saved.unplacedCourses.some(item => item.id === 'up-1');
+    })()`));
+    const taskResult = await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="tasks"]').click();
+      if ($('#task-filters [data-task-filter="focus"]') ||
+          $('#task-filters [data-task-filter="all"]').getAttribute('aria-selected') !== 'true') return '默认筛选';
+      const tasks = jeeWeave.getState().blocks.filter(block => block.kind !== 'course');
+      if (document.querySelectorAll('#tasks-list [data-task-open]').length !== tasks.length) return '全部事项数量';
+      $('[data-task-filter="today"]').click();
+      const toggle = $('#tasks-list [data-task-toggle]');
+      const id = toggle.dataset.taskToggle;
+      toggle.click();
+      if ($('#tasks-list [data-task-open="' + id + '"]')) return '今日完成后仍在列表';
+      $('[data-task-filter="done"]').click();
+      if (!$('#tasks-list [data-task-open="' + id + '"]')) return '已完成筛选没有记录';
+      $('.rail [data-nav="calendar"]').click();
+      $('[data-cal-view="month"]').click();
+      $('[data-cal-today]').click();
+      $('[data-cal-day="2026-11-13"]').click();
+      if ($('#drawer').classList.contains('is-open') || !$('#cal-side-title').textContent.includes('13 日')) return '日期选择';
+      $('[data-cal-details]').click();
+      if (!$('#drawer').classList.contains('is-open')) return '查看日期详情';
+      $('[data-close-edit]').click();
+      $('[data-cal-step="1"]').click();
+      $('[data-cal-today]').click();
+      return $('[data-cal-day="2026-11-12"].is-selected') !== null;
+    })()`);
+    ok('事项默认全部，保留单独筛选及日历显式详情和今天按钮', taskResult === true, taskResult === true ? '' : taskResult);
+    win.setSize(390, 844);
+    await waitFor(`innerWidth <= 400`);
+    ok('窄屏考试日期与对象分行，可保存空范围及 25 分钟上限，随记只纵向调整', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="exam"]').click();
+      $('[data-exam-new]').click();
+      if ($('#exam-date').getBoundingClientRect().bottom > $('#exam-object-field').getBoundingClientRect().top) return false;
+      $('#exam-title').value = '反馈考试';
+      $('[data-exam-cap="45"]').click();
+      if ($('#exam-cap').value !== '45') return false;
+      $('#exam-cap').value = '25';
+      $('#exam-form').requestSubmit();
+      const exam = jeeWeave.getState().exams.find(item => item.title === '反馈考试');
+      if (exam?.dailyCapMin !== 25 || exam.scope.length) return false;
+      $('.rail [data-nav="notes"]').click();
+      $('[data-note-open]').click();
+      const area = $('#note-body');
+      const bounds = area.getBoundingClientRect();
+      const drawer = $('#drawer').getBoundingClientRect();
+      $('[data-close-edit]').click();
+      return getComputedStyle(area).resize === 'vertical' && bounds.width <= drawer.width;
+    })()`));
+    win.setSize(1440, 900);
+    await waitFor(`innerWidth > 1000`);
+    const costResult = await run(`(() => {
+      const $ = s => document.querySelector(s);
+      function set(selector, value, event) {
+        const field = $(selector);
+        field.value = value;
+        field.dispatchEvent(new Event(event, { bubbles: true }));
+      }
+      $('.rail [data-nav="costs"]').click();
+      $('#scope-bar [data-clear-obj]')?.click();
+      set('#cost-sort', 'amount-desc', 'change');
+      const row = $('[data-view="costs"] [data-cost-open]');
+      const expense = $('[data-cost-open="c1"]');
+      if (row.dataset.costOpen !== 'c5' || !row.querySelector('.cost-amount.is-income')) return '金额排序或收入样式';
+      if (getComputedStyle(row.querySelector('.cost-amount')).color === getComputedStyle(row.querySelector('.row-title')).color) return '收入未标绿';
+      if (getComputedStyle(expense.querySelector('.cost-amount')).color !== getComputedStyle(expense.querySelector('.row-title')).color) {
+        return '支出金额颜色 ' + getComputedStyle(expense.querySelector('.cost-amount')).color;
+      }
+      set('#cost-sort', 'oldest', 'change');
+      return $('[data-view="costs"] [data-cost-open]').dataset.costOpen === 'c5' || '日期排序';
+    })()`);
+    ok('费用收入绿色、支出维持正文颜色，并可按金额与日期排序', costResult === true, costResult === true ? '' : costResult);
+    const searchResult = await run(`(() => {
+      const $ = s => document.querySelector(s);
+      if ($('#files-search') || $('#members-search') || $('[data-homework-demo]')) return false;
+      const input = $('#palette-input');
+      const find = (query, id) => {
+        $('#open-palette').click();
+        input.value = query;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return $('#palette-list [data-command-id="' + id + '"]');
+      };
+      const member = jeeWeave.getState().standalone.members.find(item => item.contact);
+      const task = jeeWeave.getState().blocks.find(item => JWAppDates.blockDate(item) !== JWAppDates.DEMO_ISO);
+      for (const [query, id, title] of [
+        ['对比表.xlsx', 'files.open:fd1', '节点板对比表.xlsx'],
+        [member.contact, 'members.open:' + member.id, member.name],
+        ['摄影社器材柜', 'belongings.open:bel-demo-tripod', '三脚架'],
+        [task.title, 'tasks.open:' + task.id, null],
+        ['兼职收入', 'costs.open:c5', null],
+        ['旧存档课程', 'courses.open:feedback-old-1', null],
+      ]) {
+        const result = find(query, id);
+        if (!result) return '未搜索到 ' + id;
+        result.click();
+        if (!$('#drawer').classList.contains('is-open') || (title && $('#drawer-title').textContent !== title)) return '未打开 ' + id;
+        $('#drawer-close').click();
+      }
+      const exam = find('四级模拟', 'exam.open:ex-english');
+      if (!exam) return false;
+      exam.click();
+      return !!$('[data-view="exam"][data-active]') && !!find('办事：材料', 'templates.open:tpl-errand') &&
+        !find('/文件', 'files.open:fd1');
+    })()`);
+    ok('全局搜索能跨页匹配文件名、联系方式、物品地点、非当天事项及其他记录并打开详情',
+      searchResult === true, searchResult === true ? '' : searchResult);
+    ok('对象删除有确认，写入失败无变化，成功后记录与其他关联保留，撤销恢复原关联', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="objects"]').click();
+      $('[data-obj-kind="all"]').click();
+      $('[data-object-open="contest"]').click();
+      $('[data-object-delete]').click();
+      $('[data-object-delete-cancel]').click();
+      if (!jeeWeave.getState().objects.contest) return false;
+      $('[data-object-delete]').click();
+      const store = Storage.prototype.setItem;
+      try {
+        Storage.prototype.setItem = () => { throw Error('模拟写盘失败'); };
+        $('[data-object-delete-confirm]').click();
+      } finally { Storage.prototype.setItem = store; }
+      if ($('#drawer-body [role="alert"]').hidden || !jeeWeave.getState().objects.contest) return false;
+      $('[data-object-delete-confirm]').click();
+      const after = jeeWeave.getState();
+      if (after.objects.contest || $('[data-object-open="contest"]') || 'contest' in after.stages ||
+          after.standalone.members.find(row => row.id === 'mb1').objectIds.join() !== 'mechanics' ||
+          !after.standalone.files.some(row => row.id === 'fd1' && !row.objectIds.includes('contest'))) return false;
+      $('#undo-hint [data-undo]').click();
+      const restored = jeeWeave.getState();
+      return !!restored.objects.contest && restored.stages.contest === 2 &&
+        restored.standalone.members.find(row => row.id === 'mb1').objectIds.includes('contest');
+    })()`));
+    ok('删除正在聚焦的课程对象后课程保留，备份恢复及重新载入均不补回该对象', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      const courseIds = jeeWeave.getState().courses.map(course => course.id);
+      $('[data-obj="mechanics"]').click();
+      $('[data-object-open="mechanics"]').click();
+      $('[data-object-delete]').click();
+      $('[data-object-delete-confirm]').click();
+      const data = jeeWeave.getState();
+      return !document.body.dataset.scope && !data.objects.mechanics &&
+        JSON.stringify(data.courses.map(course => course.id)) === JSON.stringify(courseIds) &&
+        !data.courses.some(course => course.objectId === 'mechanics') &&
+        jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data })).ok &&
+        !jeeWeave.getState().objects.mechanics;
+    })()`));
+    await win.loadURL(URL);
+    ok('重新载入后仍保留对象删除状态', !!await waitFor(`window.jeeWeave && !jeeWeave.getState().objects.mechanics &&
+      !document.querySelector('[data-obj="mechanics"]')`));
+
+    const stageResult = await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="objects"]').click();
+      const card = $('[data-object-open="contest"]');
+      card.click();
+      const current = $('.object-detail .stage-row[aria-current="step"]');
+      const statuses = [...document.querySelectorAll('.object-detail .stage-row .when')].map(node => node.textContent);
+      if (statuses.join() !== '已完成,已完成,当前,待开始,待开始' || current?.tagName !== 'BUTTON') return statuses.join() || '没有阶段状态';
+      const stages = jeeWeave.getState().objects.contest.stages;
+      const reordered = [stages[2], ...stages.filter((stage, index) => index !== 2)];
+      $('[data-edit-stages]').click();
+      $('#obj-stages').value = reordered.join(String.fromCharCode(10));
+      $('#object-stages-form').requestSubmit();
+      if (jeeWeave.getState().stages.contest !== 0) return $('#object-stages-form [role="alert"]')?.textContent || '当前阶段索引';
+      if ($('.stage-row[aria-current="step"] .nm')?.textContent !== stages[2]) return '当前阶段名称';
+      return $('[data-object-open="contest"] .obj-stage-summary').textContent.includes('1 / 5') || '卡片阶段进度';
+    })()`);
+    ok('对象阶段按顺序显示状态，编辑后按名称保留当前阶段', stageResult === true, stageResult === true ? '' : stageResult);
+    ok('桌面切换功能时关闭详情，打开助手后切换保留面板和文字', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="today"]').click();
+      if ($('#drawer').classList.contains('is-open')) return false;
+      $('#btn-assistant').click();
+      $('#assistant-input').value = '保留的测试输入';
+      $('.rail [data-nav="inbox"]').click();
+      if (!$('#dock').classList.contains('is-open') || $('#assistant-input').value !== '保留的测试输入') return false;
+      $('#dock-close').click();
+      $('[data-inbox-item]').click();
+      $('.rail [data-nav="inbox"]').click();
+      if (!$('#drawer').classList.contains('is-open')) return false;
+      location.hash = '#objects';
+      return true;
+    })()`) && !!await waitFor(`!!document.querySelector('[data-view="objects"][data-active]') &&
+      !document.querySelector('#drawer').classList.contains('is-open')`));
+    await run(`document.querySelector('.rail [data-nav="today"]').click();
+      document.querySelector('#today-todos [data-task-toggle]').click(); true`);
+    for (const width of [1440, 390]) {
+      win.setContentSize(width, 844);
+      await waitFor(`innerWidth === ${width}`);
+      ok('今天的勾选框统一对齐标题首行，完成图标居中（' + width + 'px）', await run(`(() => {
+        const centered = (control, title, lineHeight) => {
+          const box = control.getBoundingClientRect();
+          const top = title.getBoundingClientRect().top;
+          const icon = control.querySelector('svg');
+          if (Math.abs(box.top + box.height / 2 - (top + lineHeight / 2)) > 1) return false;
+          if (!icon) return control.getAttribute('aria-pressed') === 'false';
+          const mark = icon.getBoundingClientRect();
+          return Math.abs(mark.top + mark.height / 2 - box.top - box.height / 2) <= 1 &&
+            Math.abs(mark.left + mark.width / 2 - box.left - box.width / 2) <= 1;
+        };
+        const schedule = [...document.querySelectorAll('#timeline-body .tl-check')];
+        const tasks = [...document.querySelectorAll('#today-todos button.check')];
+        return schedule.some(control => control.classList.contains('is-done')) &&
+          tasks.some(control => control.classList.contains('is-done')) &&
+          schedule.every(control => centered(control, control.parentElement.querySelector('.tl-title'), 18)) &&
+          tasks.every(control => centered(control, control.parentElement.querySelector('.row-title'), 13 * 1.45));
+      })()`));
+    }
+    win.setContentSize(1440, 900);
+  }
+
+  section('L. 普通工作区助手与收件');
+  if (active('L')) {
+    const source = '周五交英语提纲，下周三晚上复习材料力学。';
+    const submitText = input => run(`document.querySelector('#assistant-input').value = ` + JSON.stringify(input) +
+      `; document.querySelector('#assistant-form').requestSubmit(); true`);
+    await run(`(() => {
+      const data = JWSeed.emptyState();
+      data.blocks.push({ id: 'model-test-homework', title: '英语写作提纲', objectId: 'english',
+        kind: 'deadline', date: '2026-11-13', day: 4, start: 1439, end: 1439, allDayDeadline: true });
+      jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data }));
+      document.querySelector('.rail [data-nav="inbox"]').click();
+      window.realModelWorker = window.Worker;
+      window.createdModelWorkers = 0;
+      window.Worker = class extends EventTarget {
+        constructor() { super(); window.createdModelWorkers++; }
+        postMessage(request) {
+          let message;
+          if (request.text.startsWith('下载失败')) {
+            message = { type: 'error', message: '模拟模型下载失败' };
+          } else if (request.current) {
+            message = { type: 'result', rows: [{ line: '材料力学错题复盘' }] };
+          } else {
+            message = { type: 'result', rows: [
+              { line: '周五交英语提纲' },
+              { line: '下周三晚上复习材料力学' },
+            ] };
+          }
+          setTimeout(() => this.dispatchEvent(new MessageEvent('message', { data: message })), 0);
+        }
+        terminate() {}
+      };
+      document.querySelector('#btn-assistant').click();
+    })()`);
+    await submitText('把刚才那份英语写作提纲安排到下周三晚上，具体几点我还没定');
+    ok('已有作业的日期明确时只追问执行时段', await run(`document.querySelector('#assistant-status').textContent.includes('只需补充起止时间')`));
+    await submitText('19:00 到 19:30');
+    ok('已保存作业接续补问后进入原事项确认预览', await run(`!!document.querySelector('[data-command-confirm]') &&
+      document.querySelector('#drawer-body').textContent.includes('19:00')`));
+    await run(`document.querySelector('[data-command-cancel]').click();
+      if (!document.querySelector('#dock').classList.contains('is-open')) document.querySelector('#btn-assistant').click(); true`);
+    const before = await run(`JSON.stringify(jeeWeave.getState().blocks)`);
+    ok('打开助手不启动模型', (await run(`window.createdModelWorkers`)) === 0);
+    await submitText('12.8截止提交英语作文作业');
+    ok('原句无模型直接生成一条具名截止草稿，留空钟点且尚未保存', await run(`
+      window.createdModelWorkers === 0 && document.querySelectorAll('[data-text-row]').length === 1 &&
+      document.querySelector('#assistant-row-0-title').value === '提交英语作文作业' &&
+      document.querySelector('#assistant-kind-0').value === 'deadline' &&
+      document.querySelector('#assistant-row-0-date').value === '2026-12-08' &&
+      document.querySelector('#assistant-row-0-start').value === '' &&
+      document.querySelector('#assistant-model-consent').hidden &&
+      !document.querySelector('[data-assistant-model-edit]').hidden`) &&
+      (await run(`JSON.stringify(jeeWeave.getState().blocks)`)) === before);
+    await run(`document.querySelector('#assistant-text-draft').requestSubmit(); true`);
+    ok('确认后从助手直接打开十二月的截止事项', await run(`(() => {
+      const link = document.querySelector('#assistant-text-review [data-task-open]');
+      link.click();
+      const task = jeeWeave.getState().blocks.find(item => item.id === link.dataset.taskOpen);
+      return task.date === '2026-12-08' && task.allDayDeadline && task.kind === 'deadline' &&
+        document.querySelector('#edit-title').value === task.title && window.createdModelWorkers === 0;
+    })()`));
+    await run(`document.querySelector('#undo-hint [data-undo]').click(); document.querySelector('#btn-assistant').click(); true`);
+    await submitText('英语作文作业12.8截止');
+    ok('日期在标题末尾也可直接识别，未启动模型', await run(`
+      document.querySelector('#assistant-row-0-title').value === '英语作文作业' &&
+      document.querySelector('#assistant-row-0-date').value === '2026-12-08' && window.createdModelWorkers === 0`));
+    await run(`document.querySelector('[data-assistant-text-reset]').click(); true`);
+    ok('开始新的整理先确认，原文、日期和名称仍在', await run(`
+      !document.querySelector('[data-assistant-reset-confirm]').hidden &&
+      document.querySelector('#assistant-row-0-title').value === '英语作文作业' &&
+      document.querySelector('#assistant-row-0-date').value === '2026-12-08' &&
+      document.querySelector('#assistant-text-review').textContent.includes('英语作文作业12.8截止')`));
+    await run(`document.querySelector('[data-assistant-keep]').click(); document.querySelector('#dock-close').click();
+      document.querySelector('#btn-assistant').click(); true`);
+    ok('保留草稿并关闭重开，仍可继续编辑和保存', await run(`
+      document.querySelector('[data-assistant-reset-confirm]').hidden &&
+      document.querySelector('#assistant-row-0-title').value === '英语作文作业'`));
+    await run(`document.querySelector('[data-assistant-model-edit]').click(); true`);
+    await submitText('请把这条写得简洁一点');
+    ok('主动选改写后才询问下载，保留现有草稿', await run(`
+      !document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0 &&
+      document.querySelector('#assistant-row-0-title').value === '英语作文作业'`));
+    await run(`document.querySelector('[data-assistant-text-reset]').click();
+      document.querySelector('[data-assistant-discard]').click(); true`);
+    ok('明确放弃后才清空草稿与待同意下载', await run(`
+      !document.querySelector('#assistant-text-draft') && document.querySelector('#assistant-model-consent').hidden &&
+      document.querySelector('#assistant-input').value === '' && window.createdModelWorkers === 0`));
+    await submitText(source);
+    ok('发送模型文字仅打开同意面板，不启动 Worker', await run(`
+      !document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0`));
+    ok('切换下载源更新确认提示，仍等用户同意', await run(`(() => {
+      const host = document.querySelector('#assistant-model-host');
+      host.value = host.value === 'mirror' ? 'official' : 'mirror';
+      host.dispatchEvent(new Event('change'));
+      return document.querySelector('#assistant-model-consent-detail').textContent.includes(host.selectedOptions[0].textContent) &&
+        !document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0;
+    })()`));
+    await run(`document.querySelector('[data-assistant-decline]').click(); true`);
+    ok('暂不下载保留原文且不启动 Worker', await run(`
+      document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0 &&
+      document.querySelector('#assistant-text-review').textContent.includes('周五交英语提纲')`));
+    await submitText(source);
+    await run(`document.querySelector('[data-assistant-download]').click(); true`);
+    ok('用户确认后才启动模型 Worker', (await run(`window.createdModelWorkers`)) === 1);
+    ok('模型协议生成两条可编辑草稿并指出缺项，尚未写入', !!await waitFor(`
+      document.querySelectorAll('[data-text-row]').length === 2 &&
+      document.querySelector('#assistant-text-status').textContent.includes('第 2 条缺少开始时间、结束时间')`) &&
+      await run(`JSON.stringify(jeeWeave.getState().blocks)`) === before);
+
+    await submitText('19:00 到 19:30');
+    ok('只补缺时段并继续上下文', !!await waitFor(`document.querySelector('#assistant-row-1-start')?.value === '19:00' &&
+      document.querySelector('#assistant-row-1-end')?.value === '19:30'`));
+    await submitText('第二条改到周四');
+    ok('指定第二条改日期，第一条和已补时间保留', !!await waitFor(`document.querySelector('#assistant-row-1-date')?.value === '2026-11-19' &&
+      document.querySelector('#assistant-row-1-start')?.value === '19:00' &&
+      document.querySelector('#assistant-row-0-date')?.value === '2026-11-13'`));
+    await submitText('第二条请改写得短一点，侧重错题回顾');
+    ok('模型改写指定草稿名称，日期和已补时段不变', !!await waitFor(`document.querySelector('#assistant-row-1-title')?.value === '材料力学错题复盘' &&
+      document.querySelector('#assistant-row-1-date')?.value === '2026-11-19' &&
+      document.querySelector('#assistant-row-1-start')?.value === '19:00'`));
+
+    const saved = await run(`(() => {
+      const submit = () => document.querySelector('#assistant-text-draft').requestSubmit();
+      const write = Storage.prototype.setItem;
+      try { Storage.prototype.setItem = () => { throw Error('模拟磁盘错误'); }; submit(); }
+      finally { Storage.prototype.setItem = write; }
+      const failed = jeeWeave.getState();
+      if (failed.blocks.some(record => record.createdBy === 'assistant-text') ||
+          failed.inbox.some(record => record.meta === '本机模型整理 · 原文') ||
+          !document.querySelector('#assistant-text-draft')) return null;
+      submit();
+      const data = jeeWeave.getState();
+      const records = data.blocks.filter(record => record.createdBy === 'assistant-text');
+      return { records, notice: data.inbox.find(record => record.id === records[0]?.sourceNoticeId) };
+    })()`);
+    ok('两条草稿和同一份原文一起保存，写入失败未留下记录', saved?.records.length === 2 &&
+      saved.notice?.text === source && saved.records.every(record => record.sourceNoticeId === saved.notice.id));
+    await run(`document.querySelector('#dock-close').click()`);
+    ok('来源统计随收件变化，原文详情能打开两条事项', !!await run(`(() => {
+      const data = jeeWeave.getState();
+      const notice = data.inbox.find(record => record.meta === '本机模型整理 · 原文');
+      document.querySelector('[data-inbox-item="' + notice.id + '"]').click();
+      return document.querySelector('#inbox-source-total').textContent.includes(data.inbox.length + ' 条') &&
+        document.querySelectorAll('#drawer-body [data-task-open]').length === 2;
+    })()`));
+    await run(`document.querySelector('#undo-hint [data-undo]').click()`);
+    ok('撤销一起清除事项和助手新增原文', await run(`JSON.stringify(jeeWeave.getState().blocks)`) === before &&
+      await run(`!jeeWeave.getState().inbox.some(record => record.meta === '本机模型整理 · 原文')`));
+
+    await run(`document.querySelector('#btn-assistant').click()`);
+    await submitText('下载失败时仍保留这句话');
+    await run(`document.querySelector('[data-assistant-download]').click(); true`);
+    await waitFor(`document.querySelector('#assistant-text-status').textContent.includes('模拟模型下载失败')`);
+    await run(`document.querySelector('[data-assistant-manual]').click(); window.Worker = window.realModelWorker; true`);
+    ok('模型失败可带着原文打开手动整理', await run(`document.querySelector('#inbox-text')?.value === '下载失败时仍保留这句话'`));
+    await run(`document.querySelector('[data-close-edit]').click(); document.querySelector('[data-inbox-help-dismiss]').click();`);
+    ok('普通收件指引可关掉并重新打开', await run(`(() => {
+      const hint = document.querySelector('#inbox-help');
+      if (!hint.hidden) return false;
+      document.querySelector('[data-inbox-help]').click();
+      return !hint.hidden;
+    })()`));
+  }
+
+  if (active('M') && process.env.JEEWEAVE_MODEL_CHECK === '1') {
+    section('M. 真模型浏览器实测');
+    const gpu = await run(`(async () => {
+      const adapter = await navigator.gpu?.requestAdapter();
+      return adapter ? { shaderF16: adapter.features.has('shader-f16') } : null;
+    })()`);
+    ok('浏览器可用 WebGPU 半精度', gpu?.shaderF16);
+    if (gpu?.shaderF16) {
+      await run(`document.querySelector('#btn-assistant').click();
+        document.querySelector('[data-assistant-mode]').click();
+        const downloads = document.querySelector('#assistant-model-host');
+        if (downloads.querySelector('[value="site"]').disabled) downloads.value = 'mirror';
+        document.querySelector('#assistant-input').value = '周五交英语提纲，下周三晚上复习材料力学。';
+        document.querySelector('#assistant-form').requestSubmit(); true`);
+      ok('真模型前先显示独立下载确认', await run(`!document.querySelector('#assistant-model-consent').hidden`));
+      await run(`document.querySelector('[data-assistant-download]').click(); true`);
+      const began = Date.now();
+      await waitFor(`document.querySelectorAll('[data-text-row]').length > 0 ||
+        /无法|未能|失败|没给出/.test(document.querySelector('#assistant-text-status').textContent)`, 250000, 1000);
+      const result = await run(`({
+        status: document.querySelector('#assistant-text-status').textContent,
+        titles: [...document.querySelectorAll('[data-text-field="title"]')].map(e => e.value),
+        dates: [...document.querySelectorAll('[data-text-field="date"]')].map(e => e.value),
+      })`);
+      const split = result?.titles.length === 2 && result.titles[0].includes('英语') && /提纲|提要/.test(result.titles[0]) &&
+        result.titles[1].includes('材料力学') && result.dates.join(',') === '2026-11-13,2026-11-18' &&
+        result.status.includes('第 2 条缺少开始时间、结束时间');
+      const cold = Date.now() - began;
+      ok('真实推理参与生成两条中文草稿并保留原文日期', split, JSON.stringify(result) + ' ' + cold + 'ms ' + JSON.stringify(modelDiagnostics));
+      if (split) {
+        await run(`document.querySelector('#assistant-input').value = '第二条改写成简短名称，强调材料力学错题复盘';
+          document.querySelector('#assistant-form').requestSubmit(); true`);
+        const warmStart = Date.now();
+        await waitFor(`!document.querySelector('#assistant-input').disabled`, 40000, 500);
+        const edited = await run(`({
+          first: document.querySelector('#assistant-row-0-title').value,
+          second: document.querySelector('#assistant-row-1-title').value,
+          status: document.querySelector('#assistant-text-status').textContent,
+        })`);
+        const accurate = edited?.second.includes('材料力学错题复盘') && edited.first === result.titles[0];
+        const retained = edited?.second === result.titles[1] && edited.first === result.titles[0] &&
+          edited.status.includes('原文和现有草稿已保留');
+        ok('自由改写保留关键词，或提示后原样保留两条草稿', accurate || retained, JSON.stringify(edited));
+        if (!accurate) note('自由改写样例需要人工核对，未采纳的结果已拦截');
+        await run(`document.querySelector('#assistant-input').value = '第二条的名称改短一点，只留复习的课程名';
+          document.querySelector('#assistant-form').requestSubmit(); true`);
+        await waitFor(`!document.querySelector('#assistant-input').disabled`, 30000, 500);
+        const shortTitle = await run(`document.querySelector('#assistant-row-1-title').value`);
+        const shortened = shortTitle.includes('材料力学') && shortTitle.length < result.titles[1].length;
+        if (!shortened) note('模型自主缩写样例尚不稳定');
+        console.log('真实模型同源冷启动拆分 ' + cold + 'ms；改写样例保留关键词=' + accurate + '；真实缩写=' + shortened +
+          '；未采纳时保留草稿=' + retained + '；两次续轮检测共 ' + (Date.now() - warmStart) + 'ms');
+        await run(`document.querySelector('#assistant-input').value = '第二条标题改成：材料力学错题复盘';
+          document.querySelector('#assistant-form').requestSubmit(); true`);
+        ok('用户指定的新标题只替换第二条，原定日期不变', await run(`
+          document.querySelector('#assistant-row-0-title').value`) === result.titles[0] && await run(`
+          document.querySelector('#assistant-row-1-title').value === '材料力学错题复盘' &&
+          document.querySelector('#assistant-row-1-date').value === '2026-11-18'`));
+      }
+    }
+  }
+
+  if (active('N')) {
+    section('N. 11 月 30 日课表与费用反馈');
+    await run(`jeeWeave.resetWorkspace()`);
+    ok('课程按结束时间自动完成，事项列表和各筛选计数只包含非课程记录', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      const data = jeeWeave.getState();
+      data.courses.push(
+        { id: 'n-past-course', name: '上午测试课', day: 3, start: 3, end: 3 },
+        { id: 'n-active-course', name: '下午测试课', day: 3, start: 5, end: 5 },
+        { id: 'n-future-course', name: '晚上测试课', day: 3, start: 9, end: 9 }
+      );
+      if (!jeeWeave.importBackup(JSON.stringify({ data })).ok) return false;
+      $('.rail [data-nav="today"]').click();
+      const card = id => $('[data-block="' + id + '"] .tl-card');
+      if (!card('c-mech-thu').classList.contains('is-done') || !card('n-past-course').querySelector('.tl-check.is-done') ||
+          !card('n-active-course').classList.contains('is-now') || card('n-future-course').classList.contains('is-done') ||
+          card('c-mech-thu').querySelector('[data-toggle-block]') || !card('thu-build-now').querySelector('[data-toggle-block]') ||
+          jeeWeave.getState().blocks.find(block => block.id === 'thu-mech').done) return false;
+      $('.rail [data-nav="tasks"]').click();
+      const nonCourses = data.blocks.filter(block => block.kind !== 'course');
+      if (document.querySelectorAll('#tasks-list [data-task-open]').length !== nonCourses.length ||
+          Number($('#task-filters [data-count="all"]').textContent) !== nonCourses.length ||
+          $('[data-view="tasks"] [data-task-open="thu-mech"]')) return false;
+      $('[data-task-filter="done"]').click();
+      const completed = nonCourses.filter(block => block.done);
+      if (document.querySelectorAll('#tasks-list [data-task-open]').length !== completed.length ||
+          Number($('#task-filters [data-count="done"]').textContent) !== completed.length) return false;
+      $('.rail [data-nav="calendar"]').click();
+      $('[data-cal-view="day"]').click();
+      $('[data-cal-today]').click();
+      return [...document.querySelectorAll('#cal-dayview .cal-dayview-row')].some(row =>
+        row.textContent.includes('上午测试课') && row.querySelector('.cal-done'));
+    })()`));
+    ok('同名旧示例与课表合并后使用当前课表时间，并打开该课程', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      const data = jeeWeave.getState();
+      const course = data.courses.find(item => item.id === 'c-mech-thu');
+      course.start = course.end = 5;
+      if (!jeeWeave.importBackup(JSON.stringify({ data })).ok) return false;
+      $('.rail [data-nav="today"]').click();
+      const row = $('[data-block="c-mech-thu"]');
+      if ($('[data-block="thu-mech"]') || !row.querySelector('.tl-card.is-now') ||
+          !row.querySelector('.tl-time').textContent.includes('14:45')) return false;
+      row.querySelector('.tl-title').click();
+      const showsCourse = $('#drawer-title').textContent === '材料力学' && !!$('#course-edit-form');
+      $('[data-close-edit]').click();
+      return showsCourse;
+    })()`));
+    await run(`document.querySelector('[data-task-filter="all"]').click(); jeeWeave.resetWorkspace()`);
+    win.setContentSize(390, 844);
+    ok('窄屏周课表的教室、节次时间和星期表头完整对齐', !!await waitFor(`(() => {
+      if (innerWidth !== 390) return false;
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="courses"]').click();
+      $('[data-course-view="week"]').click();
+      const room = $('.cg-course[data-course="c-mech-thu"] .is-room');
+      const rect = room.getBoundingClientRect();
+      const card = room.closest('button').getBoundingClientRect();
+      const dates = [...document.querySelectorAll('#course-grid-head .ch-sub')];
+      return room.textContent === '实验楼 A302' && room.scrollWidth <= room.clientWidth &&
+        rect.top > card.top && rect.bottom <= card.bottom &&
+        [...document.querySelectorAll('.cg-period span')].every(time => time.scrollWidth <= time.clientWidth) &&
+        getComputedStyle($('.ch-today-label')).display === 'none' &&
+        dates.every(date => Math.abs(date.getBoundingClientRect().top - dates[0].getBoundingClientRect().top) < 1);
+    })()`));
+    await shot('30-course-week-narrow.png');
+    ok('窄屏日课表能显示完整课程名和三行课程资料', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('[data-course-view="day"]').click();
+      $('[data-course-day="5"]').click();
+      const button = $('.tt-single-course[data-course="c-lab-sat"]');
+      const text = [...button.children];
+      const rect = button.getBoundingClientRect();
+      const fitted = text.every(item => {
+        const bounds = item.getBoundingClientRect();
+        return item.scrollWidth <= item.clientWidth && bounds.top > rect.top && bounds.bottom < rect.bottom;
+      });
+      return text.length === 4 && text[0].textContent === '结构实验' && fitted;
+    })()`));
+    await shot('30-course-day-narrow.png');
+    await run(`document.querySelector('[data-course-view="week"]').click()`);
+    win.setContentSize(1440, 900);
+    await waitFor('innerWidth === 1440');
+    ok('批量课程可读，起止周应用独占一行，更新保留周次中的空档', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      const data = jeeWeave.getState();
+      const course = data.courses.find(c => c.id === 'c-math-mon');
+      course.weeks = [2, 4, 5];
+      if (!jeeWeave.importBackup(JSON.stringify({ data })).ok) return false;
+      $('.rail [data-nav="courses"]').click();
+      $('[data-course-settings]').click();
+      $('[data-cs-tab="batch"]').click();
+      const check = $('[data-batch-course="c-math-mon"]');
+      const label = check.parentElement.querySelector('.cs-batch-name');
+      const from = $('#cs-batch-from'), to = $('#cs-batch-to'), apply = $('[data-cs-batch-apply]');
+      if (label.textContent !== '高等数学' || label.offsetWidth < 45 ||
+          apply.getBoundingClientRect().top < to.getBoundingClientRect().bottom) return false;
+      check.click();
+      from.value = '7'; to.value = '6'; apply.click();
+      if (jeeWeave.getState().courses.find(c => c.id === course.id).weeks.join() !== '2,4,5') return false;
+      from.value = '1'; to.value = '6'; apply.click();
+      return jeeWeave.getState().courses.find(c => c.id === course.id).weeks.join() === '1,2,4,5,6';
+    })()`));
+    await shot('30-course-batch.png');
+    ok('拒绝倒置和跨节重叠，写入失败保留旧作息，成功后更新网格', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('[data-cs-tab="periods"]').click();
+      const start = $('[data-pstart="1"]'), end = $('[data-pend="1"]'), save = $('[data-cs-save-periods]');
+      end.value = '07:59'; save.click();
+      if (jeeWeave.getState().courseConfig.periods) return false;
+      end.value = '09:00'; save.click();
+      if (jeeWeave.getState().courseConfig.periods) return false;
+      start.value = '07:50'; end.value = '08:45';
+      const original = Storage.prototype.setItem;
+      try { Storage.prototype.setItem = () => { throw Error('模拟存储失败'); }; save.click(); }
+      finally { Storage.prototype.setItem = original; }
+      if (jeeWeave.getState().courseConfig.periods || !$('.cg-period').textContent.includes('08:00')) return false;
+      save.click();
+      return jeeWeave.getState().courseConfig.periods[0].start === 470 && $('.cg-period').textContent.includes('07:50');
+    })()`));
+    ok('五项开关修改课表，隐藏周末时周表与日视图只渲染工作日', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('[data-cs-tab="display"]').click();
+      const switches = [...document.querySelectorAll('[data-cs-display]')];
+      const card = () => $('.cg-course[data-course="c-mech-thu"]');
+      if (!card().textContent.includes('教师：王老师') || !card().textContent.includes('周次：1–16')) return false;
+      switches.forEach(button => button.click());
+      return switches.every(button => button.getAttribute('aria-checked') === 'false') &&
+        !/王老师|A302|周次/.test(card().textContent) &&
+        !$('.ch-today, .cg-cell.is-today, .cg-course[data-course="c-lab-sat"]') &&
+        $('#course-grid-head').children.length === 6 && $('#tt-daypicker').children.length === 5;
+    })()`));
+    await win.loadURL(URL);
+    ok('重新载入后作息、课表显示和课程对象仍保留', !!await waitFor(`window.jeeWeave &&
+      document.querySelector('.cg-period')?.textContent.includes('07:50') &&
+      document.querySelector('#course-grid-head').children.length === 6 &&
+      ['c-math-mon', 'c-math-fri'].every(id => {
+        const data = jeeWeave.getState();
+        return data.objects[data.courses.find(c => c.id === id).objectId]?.name === '高等数学';
+      })`));
+    win.setSize(390, 900);
+    ok('390px 下隐藏周末后，表头与内容都使用五列日期', !!await waitFor(`(() => {
+      if (innerWidth !== 390) return false;
+      document.querySelector('.rail [data-nav="courses"]').click();
+      const columns = selector => getComputedStyle(document.querySelector(selector)).gridTemplateColumns;
+      return columns('#course-grid-head').split(' ').length === 6 && columns('#course-grid-head') === columns('#tt-grid');
+    })()`));
+    win.setSize(1440, 900);
+    ok('待安排课程的提示值颜色和正常选项不同，可选日期和节次', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('.rail [data-nav="courses"]').click();
+      $('[data-place-course="up-1"]').click();
+      return ['#cday', '#cstart', '#cend'].every(selector => {
+        const select = $(selector), placeholder = select.options[0], choice = select.options[1];
+        const color = getComputedStyle(select).color;
+        if (!placeholder.disabled || getComputedStyle(placeholder).color === getComputedStyle(choice).color) return false;
+        select.value = choice.value;
+        return getComputedStyle(select).color !== color;
+      });
+    })()`));
+    ok('本月费用按真实记录统计到分，上月、最后一个分桶和无日期账目口径正确', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      const data = jeeWeave.getState();
+      const today = new Date(), year = today.getFullYear(), m = today.getMonth();
+      const date = d => JWAppDates.isoOf(d);
+      data.standalone.costs = [
+        { id: 'n1', amount: -10.25, date: date(new Date(year, m, 3)) },
+        { id: 'n2', amount: -20.50, date: date(new Date(year, m + 1, 0)) },
+        { id: 'n3', amount: 50, date: date(today) },
+        { id: 'n4', amount: -61.50, date: date(new Date(year, m, 0)) },
+        { id: 'n5', amount: -999 }
+      ].map(row => ({ title: '测试账目', category: '其他', ...row }));
+      if (!jeeWeave.importBackup(JSON.stringify({ data })).ok) return false;
+      $('.rail [data-nav="costs"]').click();
+      const values = [...document.querySelectorAll('[data-view="costs"] .stat-value')].map(node => node.textContent);
+      return values.join() === '30.75元,+19.25元' && $('#cost-month-change').textContent === '比上月少 50%' &&
+        $('#cost-month-income').textContent === '收入 ¥50.00' &&
+        $('#cost-month-bars').lastElementChild.title.endsWith('¥20.50') &&
+        $('[data-cost-open="n5"]');
+    })()`));
+    await shot('30-cost-overview.png');
+  }
+
   section('I. 控制台');
-  ok('无 executeJavaScript 失败（' + runErrors.length + '）', runErrors.length === 0);
-  ok('全程无控制台错误（' + consoleErrs.length + '）', consoleErrs.length === 0);
-  if (consoleErrs.length) note('错误详情: ' + JSON.stringify(consoleErrs.slice(0, 5)));
+  if (active('I')) {
+    ok('无 executeJavaScript 失败（' + runErrors.length + '）', runErrors.length === 0);
+    ok('全程无控制台错误（' + consoleErrs.length + '）', consoleErrs.length === 0);
+    if (consoleErrs.length) note('错误详情: ' + JSON.stringify(consoleErrs.slice(0, 5)));
+  }
 
   /* ---------- 汇总 ---------- */
   fs.appendFileSync(LOG, '\n========================================\n');

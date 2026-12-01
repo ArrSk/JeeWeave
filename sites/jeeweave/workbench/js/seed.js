@@ -26,7 +26,14 @@
     { id: 'wed-return', day: 2, start: 960, end: 990, title: '归还社团器材', place: '器材室', kind: 'club', objectId: 'club' },
     { id: 'fri-deadline', day: 4, start: 720, end: 750, title: '交报名表', place: '班长 · 12:00 截止', kind: 'deadline', objectId: 'contest' },
     { id: 'sat-test', day: 5, start: 600, end: 720, title: '加载测试', place: '结构实验室', kind: 'project', objectId: 'contest' },
-    { id: 'sun-report', day: 6, start: 1290, end: 1320, title: '实验报告截止', place: '助教邮箱 · 22:00', kind: 'deadline', objectId: 'lab' }
+    { id: 'sun-report', day: 6, start: 1290, end: 1320, title: '大学物理实验报告', place: '大学物理 · 助教邮箱 · 22:00', kind: 'deadline', objectId: 'physics' }
+  ];
+
+  // 截止时间是最晚办完的时间，执行时段由自己安排。
+  var TODAY_TODO_EXAMPLES = [
+    { id: 'thu-todo-tripod', day: 3, start: 1050, end: 1080, title: '把三脚架还到器材室', place: '摄影社 · 器材室 17:30 关门', kind: 'deadline', objectId: 'club', done: false },
+    { id: 'thu-todo-writing', day: 3, start: 1200, end: 1230, title: '发 Unit 5 写作提纲给同桌', place: '互评前先补齐两个例子', kind: 'deadline', objectId: 'english', done: false },
+    { id: 'thu-todo-lab', day: 3, start: 1320, end: 1350, title: '上传实验原始读数', place: '传到小组共享表，标明试件编号', kind: 'deadline', objectId: 'lab', done: false }
   ];
 
   var DEFAULT_INBOX = [
@@ -79,6 +86,29 @@
     { id: 'c6', title: '超市日用品', amount: -86.50, category: '日用', objectId: 'life', date: '2026-11-06', time: '19:20' }
   ];
 
+  // 考试只是锚点：复习段由倒排写入普通安排，之后可逐条改期或勾完成。
+  var DEFAULT_EXAMS = [
+    {
+      id: 'ex-mechanics', objectId: 'mechanics', title: '材料力学 期末考试',
+      date: '2026-11-19', dailyCapMin: 90,
+      scope: [
+        { id: 'mech-bend', label: '弯曲应力', weight: 3 },
+        { id: 'mech-combo', label: '组合变形', weight: 2 },
+        { id: 'mech-buckling', label: '压杆稳定', weight: 2 },
+        { id: 'mech-papers', label: '往年卷', weight: 1 }
+      ]
+    },
+    {
+      id: 'ex-english', objectId: 'english', title: '大学英语 四级模拟',
+      date: '2026-12-03', dailyCapMin: 60,
+      scope: [
+        { id: 'eng-listen', label: '听力精练', weight: 2 },
+        { id: 'eng-writing', label: '写作提纲', weight: 2 },
+        { id: 'eng-reading', label: '阅读真题', weight: 1 }
+      ]
+    }
+  ];
+
   // 联系人与附件：与旧版静态示例一致，之后由 store 渲染
   var DEFAULT_MEMBERS = [
     { id: 'mb1', name: '王建国', kind: '老师', contact: '138****2210', objectIds: ['mechanics', 'contest'] },
@@ -99,33 +129,76 @@
     { id: 'fd5', name: '第12讲板书.jpg', format: '图片', size: '820 KB', addedAt: '2026-11-07', objectIds: ['mechanics'] }
   ];
 
-  function emptyState() {
+  var DEFAULT_BELONGINGS = [
+    { id: 'bel-demo-tripod', name: '三脚架', itemKind: 'borrow', dueDate: '2026-11-12', objectId: 'club', location: '摄影社器材柜', status: 'active' },
+    { id: 'bel-demo-meter', name: '实验用万用表', itemKind: 'warranty', dueDate: '2026-12-18', objectId: 'mechanics', status: 'active' },
+    { id: 'bel-demo-pass', name: '竞赛场地通行证', itemKind: 'expire', dueDate: '2026-11-20', objectId: 'contest', status: 'active' },
+    { id: 'bel-demo-lens', name: '定焦镜头', itemKind: 'borrow', dueDate: '2026-11-10', objectId: 'club', status: 'done', resolvedOn: '2026-11-10' },
+    { id: 'bel-demo-book', name: '图书馆借阅《结构力学》', itemKind: 'borrow', dueDate: '2026-11-05', objectId: 'contest', location: '图书馆', status: 'done', resolvedOn: '2026-11-05' },
+    { id: 'bel-demo-charger', name: '借教室充电线', itemKind: 'borrow', dueDate: '2026-11-04', objectId: 'life', status: 'done', resolvedOn: '2026-11-04' }
+  ];
+
+  var HOMEWORK_EXAMPLES = [{
+    id: 'homework-demo-original', source: 'chat', objectId: 'english', type: 'task',
+    text: '示例通知：大学英语写作提纲周五（11 月 13 日）交。', meta: '演示 · 英语课群'
+  }, {
+    id: 'homework-demo-reschedule', source: 'chat', objectId: 'english', type: 'task',
+    text: '示例改期：写作提纲改到周日（11 月 15 日）交。', meta: '演示 · 英语课群'
+  }];
+
+  var PRACTICE_INBOX = [
+    { id: 'practice-inbox-web', source: 'web', type: 'task', objectId: 'contest', text: '11 月 14 日 14:00–15:30 到实验楼 A302 参加赛前说明会。', meta: '示例原文 · 校内活动公告' },
+    { id: 'practice-inbox-photo', source: 'photo', type: 'task', objectId: 'club', text: '11 月 16 日 17:00 前到器材柜归还备用存储卡。', meta: '示例照片摘录 · 器材借用单' },
+    { id: 'practice-inbox-note', source: 'note', type: 'task', objectId: 'contest', text: '下次讨论前核对模型尺寸和材料清单。', meta: '示例手记 · 赛前准备' }
+  ];
+
+  var PRACTICE_FILES = [
+    { id: 'practice-file-doc', name: '模型装配说明.docx', format: '文档', size: '24 KB', addedAt: '2026-11-11', objectIds: ['contest'] },
+    { id: 'practice-file-zip', name: '加载记录原始数据.zip', format: '其他', size: '220 KB', addedAt: '2026-11-10', objectIds: ['contest', 'lab'] }
+  ];
+
+  var PRACTICE_COSTS = [
+    { id: 'practice-cost-transit', title: '返校公交', amount: -4, category: '交通', objectId: '', date: '2026-11-02', time: '09:00' },
+    { id: 'practice-cost-other', title: '补配器材柜钥匙', amount: -12.50, category: '其他', objectId: 'club', date: '2026-11-10', time: '16:20' },
+    { id: 'practice-cost-oct', title: '训练材料', amount: -420, category: '竞赛', objectId: 'contest', date: '2026-10-28', time: '12:50' }
+  ];
+
+  var PRACTICE_REFERENCES = [
+    { id: 'practice-ref-joints', title: '空间桁架节点连接设计', source: '竞赛资料（示例）', year: '2025', objectId: 'contest', status: 'todo' },
+    { id: 'practice-ref-loads', title: '模型加载试验数据整理', source: '实验室阅读清单（示例）', year: '2026', objectId: 'lab', status: 'todo' }
+  ];
+
+  function emptyState(practice) {
     return {
       schema: SCHEMA,
       view: 'today',
-      blocks: clone(DEFAULT_BLOCKS),
+      blocks: clone(DEFAULT_BLOCKS.concat(TODAY_TODO_EXAMPLES)),
+      todayExamplesSeeded: true,
+      belongingExamplesSeeded: true,
       standalone: {
         tasks: [],
         members: clone(DEFAULT_MEMBERS),
-        files: clone(DEFAULT_FILES),
-        belongings: [],
+        files: clone(practice ? DEFAULT_FILES.concat(PRACTICE_FILES) : DEFAULT_FILES),
+        belongings: clone(DEFAULT_BELONGINGS),
         notes: clone(DEFAULT_NOTES),
-        costs: clone(DEFAULT_COSTS)
+        costs: clone(practice ? DEFAULT_COSTS.concat(PRACTICE_COSTS) : DEFAULT_COSTS)
       },
       extraItems: [],
-      inbox: clone(DEFAULT_INBOX),
+      inbox: clone(practice ? HOMEWORK_EXAMPLES.concat(DEFAULT_INBOX, PRACTICE_INBOX) : DEFAULT_INBOX),
       courses: clone(DEFAULT_COURSES),
+      exams: clone(DEFAULT_EXAMS),
       unplacedCourses: [
         { id: 'up-1', title: '军训', weekText: '1-19 周', raw: '军训李富强(共19周)/1-19周/无' },
         { id: 'up-2', title: '改革开放史', weekText: '待定', raw: '改革开放史鹿晓红' },
         { id: 'up-3', title: '形势与政策', weekText: '待定', raw: '形势与政策(共8周)/未排课' }
       ],
       objects: clone(OBJECT_META),
+      objectsComplete: true,
       stages: { contest: 2, mechanics: 2, club: 1, life: 1 },
       archived: [],
       alarms: [],
       taskTemplates: [],
-      tools: { focusMinutes: 25, references: [] },
+      tools: { focusMinutes: 25, references: practice ? clone(PRACTICE_REFERENCES) : [] },
       courseConfig: { name: '2026 秋季学期', start: '2026-08-31', weeks: 16 },
       features: null,            // 功能开关；null = 全部默认开启
       activeObject: null,        // 对象筛选；null = 全部（默认不在任何对象里）
@@ -137,12 +210,15 @@
   window.JWSeed = {
     schema: SCHEMA,
     blocks: DEFAULT_BLOCKS,
+    todayTodoExamples: TODAY_TODO_EXAMPLES,
     inbox: DEFAULT_INBOX,
     courses: DEFAULT_COURSES,
+    exams: DEFAULT_EXAMS,
     notes: DEFAULT_NOTES,
     costs: DEFAULT_COSTS,
     members: DEFAULT_MEMBERS,
     files: DEFAULT_FILES,
+    belongings: DEFAULT_BELONGINGS,
     objectMeta: OBJECT_META,
     emptyState: emptyState
   };

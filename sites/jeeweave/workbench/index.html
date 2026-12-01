@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>几微 JeeWeave · 工作台</title>
 <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/tokens.css">
-<link rel="stylesheet" href="css/shell.css">
-<link rel="stylesheet" href="css/forms.css">
-<link rel="stylesheet" href="css/views.css">
+<link rel="stylesheet" href="css/tokens.css?v=20261128-spacing">
+<link rel="stylesheet" href="css/shell.css?v=20261127-themed-samples">
+<link rel="stylesheet" href="css/forms.css?v=20261128-spacing">
+<link rel="stylesheet" href="css/views.css?v=20261128-spacing">
 <link rel="stylesheet" href="css/responsive.css">
-<link rel="stylesheet" href="css/course.css">
-<link rel="stylesheet" href="css/responsive-end.css">
+<link rel="stylesheet" href="css/course.css?v=20261127-feedback">
+<link rel="stylesheet" href="css/responsive-end.css?v=20261127-mobile-polish">
+<link rel="stylesheet" href="css/utilities.css">
 </head>
 <body data-theme="light">
 
@@ -40,6 +41,7 @@
   <symbol id="i-user-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 19a6 6 0 0 1 11 0"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
   <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="i-chev-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
   <symbol id="i-chev-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
@@ -86,9 +88,41 @@
     <button class="icon-btn" type="button" id="btn-theme" aria-label="切换主题">
       <svg class="icon" aria-hidden="true" id="theme-icon"><use href="#i-moon"/></svg>
     </button>
-    <span class="avatar" aria-label="账户">阿</span>
+    <button class="avatar" id="account-button" data-open-account type="button" aria-label="本地账户" aria-controls="drawer" data-profile-color="teal">
+      <svg class="icon" aria-hidden="true"><use href="#i-user-circle"/></svg>
+      <span class="avatar-initial" aria-hidden="true"></span>
+    </button>
   </div>
 </header>
+
+<section class="experience" id="experience" aria-labelledby="experience-title" hidden>
+  <div class="experience-copy">
+    <div class="experience-heading"><span data-experience-progress></span><h2 id="experience-title" tabindex="-1"></h2></div>
+    <p data-experience-hint aria-live="polite"></p>
+  </div>
+  <div class="experience-actions">
+    <button class="btn btn-quiet btn-sm" type="button" data-experience-open hidden></button>
+    <button class="btn btn-primary btn-sm" type="button" data-experience-next disabled>下一步</button>
+    <div class="experience-actions" data-experience-explore hidden>
+      <button class="btn btn-primary btn-sm" type="button" data-experience-assistant>试用助手</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-experience-browse aria-controls="experience-choices" aria-expanded="false">浏览全部引导</button>
+      <a class="btn btn-quiet btn-sm" href="?">回到工作台</a>
+    </div>
+    <details class="experience-menu">
+      <summary>更多</summary>
+      <div>
+        <button class="btn btn-quiet btn-sm" type="button" data-experience-skip>跳过此步</button>
+        <button class="btn btn-quiet btn-sm" type="button" data-experience-topics hidden>选择其他功能</button>
+        <button class="btn btn-quiet btn-sm" type="button" data-experience-restart>重新开始</button>
+        <a class="btn btn-quiet btn-sm" href="?">退出体验</a>
+      </div>
+    </details>
+  </div>
+  <div class="experience-actions" id="experience-choices" hidden>
+    <select class="list-input" id="experience-topic" aria-label="选择功能引导"></select>
+    <button class="btn btn-primary btn-sm" type="button" data-experience-topic>开始所选引导</button>
+  </div>
+</section>
 
 <div class="shell">
 
@@ -138,6 +172,9 @@
           <button class="rail-item" type="button" data-nav="calendar">
             <svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg><span>日历</span>
           </button>
+          <button class="rail-item" type="button" data-nav="exam">
+            <svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span>备考</span>
+          </button>
         </div>
       </div>
 
@@ -178,7 +215,7 @@
         </button>
         <div class="rail-items">
           <button class="rail-item" type="button" id="nav-search">
-            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>全局搜索</span><span class="badge" style="font-size:9px;letter-spacing:.02em">/</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>全局搜索</span><span class="badge eyebrow" >/</span>
           </button>
           <button class="rail-item" type="button" id="nav-assistant">
             <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>助手</span>
@@ -273,8 +310,8 @@
       <button class="add-obj" type="button" data-new-object>
         <svg class="icon icon-xs" aria-hidden="true"><use href="#i-plus"/></svg><span>新建对象</span>
       </button>
-      <button class="objs-clear" type="button" id="objs-clear">
-        <svg class="icon icon-xs" aria-hidden="true"><use href="#i-close"/></svg><span>清除筛选</span>
+      <button class="objs-clear" type="button" id="objs-clear" aria-label="取消对象聚焦" title="取消对象聚焦">
+        <svg class="icon icon-xs" aria-hidden="true"><use href="#i-close"/></svg><span>取消对象聚焦</span>
       </button>
     </div>
   </aside>
@@ -319,6 +356,7 @@
       </p>
     </div>
     <div class="pagehead-actions">
+      <a class="btn btn-ghost" href="?experience=1" data-experience-start>开始体验</a>
       <button class="btn btn-ghost" type="button" data-nav="inbox">整理收件</button>
       <button class="btn btn-primary" type="button" data-quick-add>
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>新建事项
@@ -326,16 +364,20 @@
     </div>
   </div>
 
+  <div id="exam-banner" hidden></div>
+
   <!-- 录入框：设计决定 #6，放在内容上方 -->
   <form class="capture-bar" id="capture-form" autocomplete="off">
-    <label class="capture-bar-inner">
+    <div class="capture-bar-inner">
       <span class="capture-plus" aria-hidden="true">
         <svg class="icon icon-sm"><use href="#i-plus"/></svg>
       </span>
       <input type="text" id="capture-input" name="title" maxlength="80"
-             placeholder="记一句，或说一句话…  回车保存" aria-label="快速记一条">
-      <button class="capture-submit" type="submit" aria-label="保存">保存</button>
-    </label>
+             placeholder="记一句，或说一句话…  回车保存" aria-label="快速记一条" enterkeyhint="done"
+             aria-describedby="capture-error">
+      <button class="capture-submit" type="submit" aria-label="保存" disabled>保存</button>
+    </div>
+    <p class="edit-error" id="capture-error" role="alert" hidden></p>
     <div class="capture-result" id="capture-result" hidden>
       <span id="capture-result-text"></span>
       <span class="capture-result-actions">
@@ -357,8 +399,8 @@
     <aside class="stack">
       <section class="panel card-next">
         <div class="panel-body">
-          <div class="panel-head" style="padding:0 0 8px;border:0">
-            <h2 style="color:var(--accent-ink)">下一步</h2><span class="next-badge">建议</span>
+          <div class="panel-head flush-head" >
+            <h2 class="text-accent" >下一步</h2><span class="next-badge">建议</span>
           </div>
           <p class="next-title">打印报名表，<mark>周五 12:00</mark> 前交给班长</p>
           <p class="next-meta">收件箱里有一条相关信息，截止时间已经核对过。</p>
@@ -370,7 +412,7 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head"><h2>今日待办</h2><span class="spacer"></span><button class="btn btn-quiet btn-sm" type="button" data-nav="tasks">全部</button></div>
+        <div class="panel-head"><h2>今日待办</h2><span class="note">到期提醒</span><span class="spacer"></span><button class="btn btn-quiet btn-sm" type="button" data-nav="tasks" data-task-filter="all">全部事项</button></div>
         <div class="panel-body tight" id="today-todos"><!-- 由 renderTodayTodos 从 store.blocks 生成 --></div>
       </section>
 
@@ -402,7 +444,7 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1>收件箱</h1>
-      <p class="pagehead-sub"><span>先接住原始信息，再决定安排到哪一天、关联哪个对象</span></p>
+      <p class="pagehead-sub"><span>保留原文，核对后记作业或更新截止</span></p>
     </div>
     <div class="pagehead-actions">
       <button class="btn btn-primary" type="button" data-new-inbox>
@@ -413,7 +455,11 @@
 
   <div class="grid-2">
     <div class="panel">
-      <div class="panel-head"><h2>未处理</h2><span class="pill warn" style="font-size:10px" id="inbox-count">0</span><span class="spacer"></span><span class="note">点条目可转为事项</span></div>
+      <div class="panel-head"><h2>收到的消息</h2><span class="pill warn text-2xs" id="inbox-count">0</span><span class="spacer"></span><button class="btn btn-quiet btn-sm" type="button" data-inbox-help hidden>整理指引</button></div>
+      <div class="panel-body tight" id="inbox-help" hidden>
+        <p class="edit-hint">打开一条收件核对原文，点「整理收件」，确认后可从原通知回到同一条记录。</p>
+        <button class="btn btn-quiet btn-sm" type="button" data-inbox-help-dismiss>知道了</button>
+      </div>
       <div class="panel-body tight" id="inbox-body"><!-- 由 renderInbox 从 store.inbox 生成 --></div>
     </div>
 
@@ -431,15 +477,8 @@
       </section>
 
       <section class="panel">
-        <div class="panel-head"><h2>来源统计</h2></div>
-        <div class="panel-body">
-          <div class="cat-list">
-            <div class="cat-row" style="--c:#5b6ee8"><i></i><span class="nm">群消息</span><span class="amt">12</span><span class="pct">52%</span></div>
-            <div class="cat-row" style="--c:#9a6bf0"><i></i><span class="nm">课程通知</span><span class="amt">6</span><span class="pct">26%</span></div>
-            <div class="cat-row" style="--c:#22a3ad"><i></i><span class="nm">微信</span><span class="amt">3</span><span class="pct">13%</span></div>
-            <div class="cat-row" style="--c:#e0952a"><i></i><span class="nm">网页摘录</span><span class="amt">2</span><span class="pct">9%</span></div>
-          </div>
-        </div>
+        <div class="panel-head"><h2>来源统计</h2><span class="note" id="inbox-source-total"></span></div>
+        <div class="panel-body"><div class="cat-list" id="inbox-sources"></div></div>
       </section>
     </aside>
   </div>
@@ -505,7 +544,7 @@
         <button class="seg-btn" role="tab" aria-selected="true" data-review-view="day">今天</button>
         <button class="seg-btn" role="tab" aria-selected="false" data-review-view="week">本周</button>
       </div>
-      <button class="btn btn-primary" type="button" data-review-to-note>存入随记</button>
+      <button class="btn btn-primary" type="button" data-review-to-note>整理成随记</button>
     </div>
   </div>
 
@@ -513,22 +552,15 @@
     <div class="grid-2">
       <div class="stack">
         <section class="panel">
-          <div class="panel-head"><h2>待跟进</h2><span class="pill" style="font-size:10px" id="review-followup-count">0</span></div>
+          <div class="panel-head"><h2>待跟进</h2><span class="pill text-2xs"  id="review-followup-count">0</span></div>
           <div class="panel-body tight" id="review-followup"><!-- 由 renderReview 生成 --></div>
         </section>
       </div>
 
       <aside class="stack">
         <section class="panel">
-          <div class="panel-head"><h2>今天回顾</h2><span class="spacer"></span><span class="note">11 月 12 日 星期四</span></div>
-          <div class="panel-body">
-            <div class="stat-row" style="grid-template-columns:repeat(2,1fr)">
-              <div class="stat"><p class="stat-label">完成</p><p class="stat-value">1<small>件</small></p></div>
-              <div class="stat"><p class="stat-label">顺延</p><p class="stat-value">2<small>件</small></p></div>
-            </div>
-            <p class="row-desc" style="margin-top:12px">上上周四你也把 19:00 的建模留到了晚上 21:00。要不要把晚上的这一段固定下来？</p>
-            <div class="next-actions"><button class="btn btn-ghost btn-sm" type="button" data-toast="已沿用">沿用</button><button class="btn btn-quiet btn-sm" type="button" data-toast="已换到 20:00">换到 20:00</button></div>
-          </div>
+          <div class="panel-head"><h2>今天回顾</h2></div>
+          <div class="panel-body" id="review-day-summary"></div>
         </section>
       </aside>
     </div>
@@ -538,23 +570,15 @@
     <div class="grid-2">
       <div class="stack">
         <section class="panel">
-          <div class="panel-head"><h2>这周还剩</h2><span class="spacer"></span><span class="note">第 11 周 · 剩余 3 天</span></div>
+          <div class="panel-head"><h2>本周待跟进</h2></div>
           <div class="panel-body tight" id="review-remaining"><!-- 由 renderReview 生成 --></div>
         </section>
       </div>
 
       <aside class="stack">
         <section class="panel">
-          <div class="panel-head"><h2>本周回顾</h2><span class="spacer"></span><span class="note">11/9–11/15</span></div>
-          <div class="panel-body">
-            <div class="stat-row" style="grid-template-columns:repeat(3,1fr)">
-              <div class="stat"><p class="stat-label">完成</p><p class="stat-value">5<small>件</small></p></div>
-              <div class="stat"><p class="stat-label">顺延</p><p class="stat-value">3<small>件</small></p></div>
-              <div class="stat"><p class="stat-label">专注</p><p class="stat-value">3<small>段</small></p></div>
-            </div>
-            <p class="row-desc" style="margin-top:12px">这周的顺延集中在晚上 19:00 之后。把「结构建模」固定到晚上一段，比每天临时决定更稳。</p>
-            <div class="next-actions"><button class="btn btn-ghost btn-sm" type="button" data-toast="已固定到晚上">固定到晚上</button><button class="btn btn-quiet btn-sm" type="button" data-toast="已稍后">下周再说</button></div>
-          </div>
+          <div class="panel-head"><h2>本周回顾</h2></div>
+          <div class="panel-body" id="review-week-summary"></div>
         </section>
       </aside>
     </div>
@@ -566,60 +590,14 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1>办事模板</h1>
-      <p class="pagehead-sub"><span>把常做的一串步骤存下来，下次直接套用</span></p>
+      <p class="pagehead-sub"><span>维护常做事项的步骤清单</span></p>
     </div>
     <div class="pagehead-actions">
       <button class="btn btn-primary" type="button" data-new-template><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>新建模板</button>
     </div>
   </div>
 
-  <div class="grid-2">
-    <div class="stack">
-      <section class="panel">
-        <div class="panel-head"><h2>办事：材料、办理、结果</h2><span class="spacer"></span><button class="btn btn-quiet btn-sm" type="button" data-edit-template>编辑</button></div>
-        <div class="panel-body">
-          <div class="stage-list">
-            <div class="stage-row done"><span class="dot"></span><span class="nm">核对需要的材料</span></div>
-            <div class="stage-row done"><span class="dot"></span><span class="nm">确认地点与办理时间</span></div>
-            <div class="stage-row now"><span class="dot"></span><span class="nm">完成办理</span><span class="when">进行中</span></div>
-            <div class="stage-row"><span class="dot"></span><span class="nm">确认受理结果</span></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head"><h2>出门：物品、地址、出发</h2><span class="spacer"></span><button class="btn btn-quiet btn-sm" type="button" data-edit-template>编辑</button></div>
-        <div class="panel-body">
-          <div class="stage-list">
-            <div class="stage-row"><span class="dot"></span><span class="nm">确认地址与时间</span></div>
-            <div class="stage-row"><span class="dot"></span><span class="nm">核对证件、钥匙与物品</span></div>
-            <div class="stage-row"><span class="dot"></span><span class="nm">出发前最后检查</span></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-head"><h2>借还：物品、交接、确认</h2><span class="spacer"></span><button class="btn btn-quiet btn-sm" type="button" data-edit-template>编辑</button></div>
-        <div class="panel-body">
-          <div class="stage-list">
-            <div class="stage-row done"><span class="dot"></span><span class="nm">核对物品与借还对象</span></div>
-            <div class="stage-row now"><span class="dot"></span><span class="nm">完成交接</span><span class="when">今天</span></div>
-            <div class="stage-row"><span class="dot"></span><span class="nm">确认对方收到</span></div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <aside class="stack">
-      <section class="panel">
-        <div class="panel-head"><h2>用在哪些事上</h2></div>
-        <div class="panel-body tight">
-          <div class="row" data-belong="club"><i class="row-line" style="--c:#e0596f"></i><div class="row-body"><p class="row-title">还摄影社的镜头</p><p class="row-meta"><span class="tag colored" style="--c:#22a3ad">借还模板</span></p></div></div>
-          <div class="row" data-belong="contest"><i class="row-line" style="--c:#e0952a"></i><div class="row-body"><p class="row-title">报名表打印提交</p><p class="row-meta"><span class="tag colored" style="--c:#5b6ee8">办事模板</span></p></div></div>
-        </div>
-      </section>
-    </aside>
-  </div>
+  <div class="stack" id="template-list"></div>
 </section>
 
 <!-- ==================== 课表 ==================== -->
@@ -664,9 +642,7 @@
     <span class="course-tip">点空白格添加课程</span>
     <span class="spacer"></span>
     <span class="course-stats" id="course-stats">11 次课 · 共 10 门课程</span>
-    <button class="course-week-pick" type="button" data-week-pick>
-      第 11 周<svg class="icon icon-xs" aria-hidden="true"><use href="#i-chev-down"/></svg>
-    </button>
+    <select class="course-week-pick" data-week-pick aria-label="选择课表周次"></select>
   </div>
 
   <!-- 周视图网格 -->
@@ -718,6 +694,7 @@
       <div class="cal-head">
         <span class="cal-month" id="cal-month">2026 年 11 月<span>第 11 周</span></span>
         <span class="spacer"></span>
+        <button class="btn btn-ghost btn-sm" type="button" data-cal-today>今天</button>
         <button class="icon-btn" type="button" aria-label="上一月" data-cal-step="-1"><svg class="icon icon-sm"><use href="#i-chev-left"/></svg></button>
         <button class="icon-btn" type="button" aria-label="下一月" data-cal-step="1"><svg class="icon icon-sm"><use href="#i-chev-right"/></svg></button>
       </div>
@@ -728,13 +705,51 @@
 
     <aside class="stack" id="cal-aside">
       <section class="panel">
-        <div class="panel-head"><h2 id="cal-side-title">11 月 12 日 · 周四</h2></div>
+        <div class="panel-head"><h2 id="cal-side-title">11 月 12 日 · 周四</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" type="button" data-cal-details>查看详情</button></div>
         <div class="panel-body tight" id="cal-side-list"><!-- 由 renderCalendarSide 生成 --></div>
       </section>
 
       <section class="panel">
         <div class="panel-head"><h2>本月节点</h2></div>
         <div class="panel-body tight" id="cal-month-nodes"><!-- 由 renderCalendarSide 生成 --></div>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<!-- ==================== 备考 ==================== -->
+<section class="view" data-view="exam">
+  <div class="pagehead">
+    <div class="pagehead-main">
+      <h1>备考</h1>
+      <p class="pagehead-sub">
+        <span>以考试日为锚点，倒排复习段</span><i class="sep-dot"></i>
+        <span id="exam-summary">还没有考试</span>
+      </p>
+    </div>
+    <div class="pagehead-actions">
+      <button class="btn btn-primary" type="button" data-exam-new>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>加一场考试
+      </button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-head"><h2>考试</h2><span class="note">按日期</span></div>
+      <div class="panel-body tight" id="exam-list"><!-- 由 renderExam 生成 --></div>
+    </div>
+
+    <aside class="stack">
+      <section class="panel">
+        <div class="panel-head"><h2>倒排计划</h2><span class="note" id="exam-detail-note"></span></div>
+        <div class="panel-body" id="exam-detail"><!-- 由 renderExamDetail 生成 --></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>怎么用</h2></div>
+        <div class="panel-body">
+          <p class="edit-hint">复习段就是普通安排：写入后可以逐条改时间、勾完成，也会出现在今天、日历和事项里。重排只处理还没完成的部分，排不下的范围会直接说明。</p>
+        </div>
       </section>
     </aside>
   </div>
@@ -755,42 +770,6 @@
   <div class="chips" role="tablist" id="object-filters"><!-- 分类由 renderObjects 按实际对象生成 --></div>
 
   <div class="grid-cards">
-    <article class="panel obj-card" style="--c:#e0952a" data-open-drawer="object">
-      <div class="obj-top"><span class="obj-dot"></span><span class="obj-name">结构设计竞赛</span><span class="obj-kind">项目</span></div>
-      <p class="obj-desc">12 月初比赛，现在在概念设计阶段，还差两版节点方案。</p>
-      <div class="obj-stages">
-        <span class="stage-seg done"></span><span class="stage-seg done"></span>
-        <span class="stage-seg now"></span><span class="stage-seg"></span><span class="stage-seg"></span>
-      </div>
-      <div class="obj-foot"><b>3 / 5</b><span>阶段</span><i class="sep-dot"></i><b>2 件</b><span>待办</span><i class="sep-dot"></i><span>12/06 比赛</span></div>
-    </article>
-
-    <article class="panel obj-card" style="--c:#5b6ee8" data-open-drawer="object">
-      <div class="obj-top"><span class="obj-dot"></span><span class="obj-name">材料力学</span><span class="obj-kind">课程</span></div>
-      <p class="obj-desc">每周一、二、四、五上课，第 12 讲讲到弯扭组合。</p>
-      <div class="obj-stages">
-        <span class="stage-seg done"></span><span class="stage-seg done"></span><span class="stage-seg done"></span>
-        <span class="stage-seg now"></span><span class="stage-seg"></span>
-      </div>
-      <div class="obj-foot"><b>第 12 / 16 讲</b><i class="sep-dot"></i><b>3 件</b><span>待办</span></div>
-    </article>
-
-    <article class="panel obj-card" style="--c:#22a3ad" data-open-drawer="object">
-      <div class="obj-top"><span class="obj-dot"></span><span class="obj-name">摄影社</span><span class="obj-kind">社团</span></div>
-      <p class="obj-desc">周六外拍，镜头要提前登记；还有一套借来的设备没还。</p>
-      <div class="obj-stages">
-        <span class="stage-seg done"></span><span class="stage-seg now"></span>
-        <span class="stage-seg"></span><span class="stage-seg"></span>
-      </div>
-      <div class="obj-foot"><b>2 件</b><span>待办</span><i class="sep-dot"></i><b>1 件</b><span>逾期</span></div>
-    </article>
-
-    <article class="panel obj-card" style="--c:#28a06a" data-open-drawer="object">
-      <div class="obj-top"><span class="obj-dot"></span><span class="obj-name">生活</span><span class="obj-kind">账目</span></div>
-      <p class="obj-desc">这个月的生活支出，含餐饮、交通和日常用品。</p>
-      <div class="obj-stages"><span class="stage-seg done"></span><span class="stage-seg now"></span><span class="stage-seg"></span></div>
-      <div class="obj-foot"><b>¥1,842</b><span>本月</span><i class="sep-dot"></i><span>预算 ¥2,500</span></div>
-    </article>
   </div>
 </section>
 
@@ -811,24 +790,24 @@
       <section class="panel">
         <div class="panel-head"><h2>节点板到底选哪种</h2><span class="spacer"></span><span class="note">今天 13:20</span></div>
         <div class="panel-body">
-          <p class="row-desc" style="font-size:12.5px;line-height:1.65">三种节点的对比想到一半：铝合金轻但加工费高，钢的便宜但重，碳纤维性能好但来不及。明天问王老师之前，先把成本和重量算出来。</p>
-          <div class="row-meta" style="margin-top:10px"><span class="tag colored" style="--c:#e0952a">结构设计竞赛</span><span class="tag">设计阶段</span></div>
+          <p class="row-desc text-note" >三种节点的对比想到一半：铝合金轻但加工费高，钢的便宜但重，碳纤维性能好但来不及。明天问王老师之前，先把成本和重量算出来。</p>
+          <div class="row-meta mt-10" ><span class="tag colored" style="--c:#e0952a">结构设计竞赛</span><span class="tag">设计阶段</span></div>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-head"><h2>英语写作的模板问题</h2><span class="spacer"></span><span class="note">昨天 20:05</span></div>
         <div class="panel-body">
-          <p class="row-desc" style="font-size:12.5px;line-height:1.65">老师说不要套模板，但我发现自己写的每段结构还是那三句。下次试着从例子倒着写。</p>
-          <div class="row-meta" style="margin-top:10px"><span class="tag colored" style="--c:#9a6bf0">大学英语</span></div>
+          <p class="row-desc text-note" >老师说不要套模板，但我发现自己写的每段结构还是那三句。下次试着从例子倒着写。</p>
+          <div class="row-meta mt-10" ><span class="tag colored" style="--c:#9a6bf0">大学英语</span></div>
         </div>
       </section>
 
       <section class="panel">
         <div class="panel-head"><h2>外拍路线</h2><span class="spacer"></span><span class="note">11/8</span></div>
         <div class="panel-body">
-          <p class="row-desc" style="font-size:12.5px;line-height:1.65">校门口集合 → 老城墙 → 河边。日出前半小时到城墙，带长焦。</p>
-          <div class="row-meta" style="margin-top:10px"><span class="tag colored" style="--c:#22a3ad">摄影社</span><span class="tag">未关联</span></div>
+          <p class="row-desc text-note" >校门口集合 → 老城墙 → 河边。日出前半小时到城墙，带长焦。</p>
+          <div class="row-meta mt-10" ><span class="tag colored" style="--c:#22a3ad">摄影社</span><span class="tag">未关联</span></div>
         </div>
       </section>
     </div>
@@ -861,7 +840,10 @@
 
   <div class="grid-2">
     <div class="panel">
-      <div class="panel-head"><h2>账目</h2><span class="spacer"></span><span class="note">按时间</span></div>
+      <div class="panel-head"><h2>账目</h2><span class="spacer"></span><select class="list-input" id="cost-sort" aria-label="账目排序">
+        <option value="recent">时间从新到旧</option><option value="oldest">时间从旧到新</option>
+        <option value="amount-desc">金额大小从高到低</option><option value="amount-asc">金额大小从低到高</option>
+      </select></div>
       <div class="panel-body tight">
         <div class="row is-clickable" data-open-drawer="cost" style="--c:#e0596f">
           <div class="row-icon" style="--c:#5b6ee8"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></div>
@@ -886,7 +868,7 @@
         <div class="row is-clickable" data-open-drawer="cost" style="--c:#5b6ee8">
           <div class="row-icon" style="--c:#5b6ee8"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></div>
           <div class="row-body"><p class="row-title">兼职收入</p><p class="row-meta"><span>收入</span><i class="sep-dot"></i><span>11/6</span></p></div>
-          <div class="row-side"><b style="color:var(--ok)">+¥800.00</b></div>
+          <div class="row-side">b class="text-ok" >+¥800.00</b></div>
         </div>
       </div>
     </div>
@@ -895,16 +877,11 @@
       <section class="panel">
         <div class="panel-head"><h2>本月概览</h2></div>
         <div class="panel-body">
-          <div class="stat-row" style="grid-template-columns:repeat(2,1fr)">
-            <div class="stat"><p class="stat-label">支出</p><p class="stat-value">1,842<small>元</small></p><p class="stat-delta up">比上月多 12%</p></div>
-            <div class="stat"><p class="stat-label">结余</p><p class="stat-value">958<small>元</small></p><p class="stat-delta down">预算还剩 26%</p></div>
+          <div class="stat-row cols-2" >
+            <div class="stat"><p class="stat-label">支出</p><p class="stat-value"></p><p class="stat-delta" id="cost-month-change"></p></div>
+            <div class="stat"><p class="stat-label">结余</p><p class="stat-value"></p><p class="stat-delta" id="cost-month-income"></p></div>
           </div>
-          <div class="bars" style="margin-top:14px">
-            <div class="bar"><div class="bar-fill" style="--h:38%"></div><span class="bar-label">W1</span></div>
-            <div class="bar"><div class="bar-fill" style="--h:52%"></div><span class="bar-label">W2</span></div>
-            <div class="bar is-peak"><div class="bar-fill" style="--h:88%"></div><span class="bar-label">W3</span></div>
-            <div class="bar"><div class="bar-fill" style="--h:44%"></div><span class="bar-label">W4</span></div>
-          </div>
+          <div class="bars mt-14" id="cost-month-bars"></div>
         </div>
       </section>
 
@@ -941,7 +918,13 @@
     </div>
   </div>
 
-  <div class="stat-row" id="expense-stats" style="margin-bottom:16px">
+  <div class="expense-range-controls" aria-label="消费统计期间" role="group">
+    <button class="btn btn-ghost btn-sm" type="button" data-expense-step="-1">上一期</button>
+    <output id="expense-range" aria-live="polite"></output>
+    <button class="btn btn-ghost btn-sm" type="button" data-expense-step="1">下一期</button>
+    <button class="btn btn-ghost btn-sm" type="button" data-expense-reset>回到本期</button>
+  </div>
+  <div class="stat-row mb-16" id="expense-stats" >
     <div class="stat"><p class="stat-label">本月总支出</p><p class="stat-value">1,842<small>元</small></p><p class="stat-delta up">比上月多 12%</p></div>
     <div class="stat"><p class="stat-label">日均支出</p><p class="stat-value">76.8<small>元</small></p><p class="stat-delta down">比上月少 4%</p></div>
     <div class="stat"><p class="stat-label">预算使用</p><p class="stat-value">73<small>%</small></p><p class="stat-delta">还剩 ¥658</p></div>
@@ -1026,19 +1009,14 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1>附件</h1>
-      <p class="pagehead-sub" id="files-sub"><span>5 个文件</span><i class="sep-dot"></i><span>按对象和格式查找</span></p>
+      <p class="pagehead-sub" id="files-sub"><span>5 个文件</span><i class="sep-dot"></i><span>按文件名或格式查找</span></p>
     </div>
     <div class="pagehead-actions">
       <button class="btn btn-primary" type="button" data-new-file><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>加入文件</button>
     </div>
   </div>
 
-  <div class="chips" role="tablist" id="file-filters">
-    <button class="chip" role="tab" aria-selected="true" data-file-filter="all">全部 <span class="n" data-file-count="all">5</span></button>
-    <button class="chip" role="tab" aria-selected="false" data-file-filter="图片">图片 <span class="n" data-file-count="图片">2</span></button>
-    <button class="chip" role="tab" aria-selected="false" data-file-filter="PDF">PDF <span class="n" data-file-count="PDF">2</span></button>
-    <button class="chip" role="tab" aria-selected="false" data-file-filter="表格">表格 <span class="n" data-file-count="表格">1</span></button>
-  </div>
+  <div class="chips" role="tablist" id="file-filters" aria-label="附件格式"></div>
 
   <div class="grid-2">
     <div class="panel">
@@ -1061,7 +1039,7 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1>物品与期限</h1>
-      <p class="pagehead-sub"><span>借还、保修和到期</span><i class="sep-dot"></i><span class="pill warn">1 件快到期</span></p>
+      <p class="pagehead-sub"><span>借还、保修和到期</span><i class="sep-dot"></i><span id="belonging-summary"></span></p>
     </div>
     <div class="pagehead-actions">
       <button class="btn btn-primary" type="button" data-new-belonging><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>记录物品</button>
@@ -1070,45 +1048,18 @@
 
   <div class="grid-2">
     <div class="panel">
-      <div class="panel-head"><h2>进行中</h2><span class="spacer"></span><span class="note">2 件</span></div>
-      <div class="panel-body tight">
-        <div class="row is-clickable" data-open-drawer="belonging" data-belong="club" style="--c:#e0596f">
-          <div class="row-icon" style="--c:#e0596f"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg></div>
-          <div class="row-body">
-            <p class="row-title">借入移动硬盘</p>
-            <p class="row-desc">摄影社器材柜，归还前核对线材。</p>
-            <p class="row-meta"><span class="tag colored" style="--c:#e0596f">明天到期</span><span class="tag colored" style="--c:#22a3ad">摄影社</span></p>
-          </div>
-          <div class="row-side"><b class="over">11/11</b></div>
-        </div>
-        <div class="row is-clickable" data-open-drawer="belonging" data-belong="mechanics" style="--c:#22a3ad">
-          <div class="row-icon" style="--c:#22a3ad"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg></div>
-          <div class="row-body">
-            <p class="row-title">图书借阅</p>
-            <p class="row-desc">图书馆借的《材料力学》，已逾期 1 天。</p>
-            <p class="row-meta"><span class="tag colored" style="--c:#e0596f">已逾期 1 天</span><span class="tag colored" style="--c:#5b6ee8">材料力学</span></p>
-          </div>
-          <div class="row-side"><b class="over">11/9</b></div>
-        </div>
-      </div>
+      <div class="panel-head"><h2>进行中</h2><span class="spacer"></span><span class="note" id="belonging-count"></span></div>
+      <div class="panel-body tight" id="belonging-active"></div>
     </div>
 
     <aside class="stack">
       <section class="panel">
-        <div class="panel-head"><h2>处理步骤</h2></div>
-        <div class="panel-body">
-          <div class="stage-list">
-            <div class="stage-row done"><span class="dot"></span><span class="nm">核对物品与借还对象</span></div>
-            <div class="stage-row now"><span class="dot"></span><span class="nm">完成交接</span><span class="when">今天</span></div>
-            <div class="stage-row"><span class="dot"></span><span class="nm">确认对方收到</span></div>
-          </div>
-        </div>
+        <div class="panel-head"><h2>到期提醒</h2></div>
+        <div class="panel-body tight" id="belonging-due"></div>
       </section>
       <section class="panel">
         <div class="panel-head"><h2>历史</h2></div>
-        <div class="panel-body tight">
-          <div class="row" data-belong="club"><i class="row-line" style="--c:#28a06a"></i><div class="row-body"><p class="row-title">三脚架</p><p class="row-meta"><span>11/18 已归还</span></p></div></div>
-        </div>
+        <div class="panel-body tight" id="belonging-history"></div>
       </section>
     </aside>
   </div>
@@ -1234,11 +1185,14 @@
 
 <!-- ==================== 功能全貌 ==================== -->
 <section class="view" data-view="map">
-  <div class="pagehead">
+  <div class="pagehead map-pagehead">
     <div class="pagehead-main">
       <h1>功能全貌</h1>
-      <p class="pagehead-sub"><span>21 项能力</span><i class="sep-dot"></i><span>按用途分为四组</span><i class="sep-dot"></i><span>切换方式说明已并入本页</span></p>
+      <p class="pagehead-sub"><span>21 项能力</span><i class="sep-dot"></i><span>按用途分为四组</span></p>
     </div>
+    <button class="btn btn-ghost btn-sm" type="button" id="map-help-button" aria-controls="map-help">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg>说明
+    </button>
   </div>
 
   <div class="stack">
@@ -1358,11 +1312,11 @@
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head"><h2>功能之间怎么切换</h2><span class="spacer"></span><span class="note">原「切换方式」页已并入 · 6 种机制</span></div>
+    <section class="panel" id="map-help" aria-labelledby="map-help-title">
+      <div class="panel-head"><h2 id="map-help-title" tabindex="-1">功能之间怎么切换</h2><span class="spacer"></span><span class="note">原「切换方式」页已并入 · 6 种机制</span></div>
       <div class="panel-body">
         <p class="merge-note">独立的「切换方式」页已经并到这里：日常切换靠下面六种机制，各有适用场景，不需要再开新页。</p>
-        <div class="grid-3" style="margin-top:12px">
+        <div class="grid-3 mt-12" >
           <article class="panel flow-card">
             <span class="flow-num">1</span>
             <h2 class="flow-title">功能栏常驻</h2>
@@ -1440,23 +1394,23 @@
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-today"/></svg></span><span class="feat-name">今天</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-today"/></svg></span><span class="feat-name">今天</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">打开就看见今天的安排。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-inbox"/></svg></span><span class="feat-name">收件箱</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-inbox"/></svg></span><span class="feat-name">收件箱</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">先接住，再整理。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-task"/></svg></span><span class="feat-name">事项</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-task"/></svg></span><span class="feat-name">事项</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">安排、截止与完成清单。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-review"/></svg></span><span class="feat-name">轻复盘</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-review"/></svg></span><span class="feat-name">轻复盘</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">回看待跟进和近期截止。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-template"/></svg></span><span class="feat-name">办事模板</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-template"/></svg></span><span class="feat-name">办事模板</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">复用一组办事步骤。</p>
           </article>
         </div>
@@ -1468,11 +1422,11 @@
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#22a3ad">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-course"/></svg></span><span class="feat-name">课表</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-course"/></svg></span><span class="feat-name">课表</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">日周视图、编辑和导入。</p>
           </article>
           <article class="panel feat-card" style="--c:#22a3ad">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="feat-name">日历</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="feat-name">日历</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">按日期查看全部安排。</p>
           </article>
         </div>
@@ -1484,32 +1438,32 @@
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-object"/></svg></span><span class="feat-name">对象</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-object"/></svg></span><span class="feat-name">对象</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">阶段、事项和资料归到一处。</p>
           </article>
           <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-note"/></svg></span><span class="feat-name">随记</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-note"/></svg></span><span class="feat-name">随记</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">记录想法，可挂对象。</p>
           </article>
           <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cost"/></svg></span><span class="feat-name">费用</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cost"/></svg></span><span class="feat-name">费用</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">支出、预算与 CSV 导入。</p>
           </article>
           <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="feat-name">消费分析</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="feat-name">消费分析</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">依赖费用，关掉费用后一起收起。</p>
           </article>
           <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"/></svg></span><span class="feat-name">联系人</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"/></svg></span><span class="feat-name">联系人</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">一位联系人可关联多个对象。</p>
           </article>
           <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"/></svg></span><span class="feat-name">附件</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"/></svg></span><span class="feat-name">附件</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">按归属和格式找文件。</p>
           </article>
           <article class="panel feat-card" style="--c:#e0952a" id="feat-belongings">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg></span><span class="feat-name">物品与期限</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="false"></span></div>
-            <p class="feat-desc">未开启。开启后在日历显示期限，也可在这里单独管理。</p>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg></span><span class="feat-name">物品与期限</span><span  class="switch ml-auto" role="switch" aria-checked="false"></span></div>
+            <p class="feat-desc">管理借还、保修和到期，在今天查看提醒。</p>
           </article>
         </div>
       </div>
@@ -1520,31 +1474,31 @@
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#9a6bf0">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg></span><span class="feat-name">全局搜索</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg></span><span class="feat-name">全局搜索</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">顶栏和 <kbd>/</kbd> 共用同一入口。</p>
           </article>
           <article class="panel feat-card" style="--c:#9a6bf0">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-spark"/></svg></span><span class="feat-name">助手</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-spark"/></svg></span><span class="feat-name">助手</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">关掉后工具栏按钮和右侧停靠一起消失。</p>
           </article>
           <article class="panel feat-card" style="--c:#9a6bf0" id="feat-focus">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-focus"/></svg></span><span class="feat-name">番茄钟</span><span class="pill plugin-state" data-plugin-state="focus">未下载</span></div>
-            <p class="feat-desc">未下载。按需下载，下载后仍需打开一次。</p>
+            <p class="feat-desc">设定专注时长，记录每次专注。</p>
           </article>
           <article class="panel feat-card" style="--c:#9a6bf0" id="feat-refman">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></span><span class="feat-name">文献清单</span><span class="pill plugin-state" data-plugin-state="refman">未打开</span></div>
-            <p class="feat-desc">已下载，尚未打开。打开后即可整理文献来源与阅读状态。</p>
+            <p class="feat-desc">整理文献来源与阅读状态。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-map"/></svg></span><span class="feat-name">功能全貌</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-map"/></svg></span><span class="feat-name">功能全貌</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">功能索引。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="feat-name">功能管理</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="feat-name">功能管理</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">就是当前这页，不能关。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="feat-name">设置</span><span style="margin-left:auto" class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="feat-name">设置</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
             <p class="feat-desc">导出、恢复、清空，以及账号与设备。</p>
           </article>
         </div>
@@ -1591,7 +1545,7 @@
       </div>
     </section>
 
-    <section class="panel set-group">
+    <section class="panel set-group" id="workspace-data-settings">
       <div class="panel-head"><h2>本机数据</h2></div>
       <div class="set-row">
         <div class="lbl"><b>导出 JSON</b><small>把工作区资料保存成一个文件</small></div>
@@ -1607,29 +1561,18 @@
       </div>
     </section>
 
-    <section class="panel set-group">
-      <div class="panel-head"><h2>账号与设备</h2><span class="spacer"></span><button class="btn btn-ghost btn-sm" type="button" data-account-logout>退出</button></div>
+    <section class="panel set-group" id="local-account-settings">
+      <div class="panel-head"><h2>本地账户</h2></div>
       <div class="set-row">
-        <div class="lbl"><b>阿然</b><small>学号 2026****17 · 材料科学与工程 · 本地演示</small></div>
-        <span class="pill ok" style="font-size:9.5px">本机</span>
-      </div>
-      <div class="set-row">
-        <div class="lbl"><b>同步</b><small>不联网、不上传；同一设备刷新或重开可恢复</small></div>
-        <span class="switch" role="switch" aria-checked="false"></span>
-      </div>
-      <div class="set-row">
-        <div class="lbl"><b>设备</b><small>当前浏览器 Windows · Chrome；手机 Android · 3 天前</small></div>
-        <span class="val">2 台</span>
-      </div>
-      <div class="set-row">
-        <div class="lbl"><b>隐私</b><small>账号仅用于演示本地流程，不发送验证码，不保存密码</small></div>
+        <div class="lbl"><b id="local-profile-name">访客</b><small id="local-profile-status">可使用示例身份体验资料设置</small></div>
+        <button class="btn btn-ghost btn-sm" id="local-profile-action" type="button" data-open-account>管理账户</button>
       </div>
     </section>
 
     <section class="panel set-group">
       <div class="panel-head"><h2>离线与安装</h2></div>
       <div class="set-row">
-        <div class="lbl"><b>首次引导</b><small>重新看一遍三步说明</small></div>
+        <div class="lbl"><b>新手体验</b><small>用示例通知走一遍作业流程，再探索其他功能</small></div>
         <button class="btn btn-ghost btn-sm" type="button" data-show-guide>重新查看</button>
       </div>
       <div class="set-row">
@@ -1638,7 +1581,7 @@
       </div>
       <div class="set-row">
         <div class="lbl"><b>版本</b><small>参赛网页</small></div>
-        <span class="val">2026.11.24</span>
+        <span class="val" data-build-version>2026.11.24</span>
       </div>
     </section>
   </div>
@@ -1648,37 +1591,68 @@
   </div>
 
   <!-- ==================== 助手停靠 ==================== -->
-  <aside class="dock" id="dock" aria-label="助手">
+  <aside class="dock" id="dock" aria-label="助手" inert>
     <div class="dock-inner">
       <div class="dock-head">
         <h2>助手</h2>
-        <span class="pill quiet" style="font-size:9.5px">示例</span>
         <span class="spacer"></span>
         <button class="icon-btn" type="button" id="dock-close" aria-label="关闭助手">
           <svg class="icon icon-sm" aria-hidden="true"><use href="#i-close"/></svg>
         </button>
       </div>
       <div class="dock-body">
-        <div class="chat-user">明天要交的报名表还没弄，帮我看看从哪开始</div>
         <div class="chat-bot">
-          <b>明天的报名表</b>还差打印和交班长两步。收件箱里那条「周五 12:00 前交」是同一件事，截止时间我核对过了。
-          <div class="chat-cite"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-link"/></svg>来源：收件箱 · 11/12</div>
+          <b>记事项、安排作业或改截止</b>
           <div class="chat-actions">
-            <button class="btn btn-primary btn-sm" type="button">用这个安排</button>
-            <button class="btn btn-quiet btn-sm" type="button">不用</button>
+            <button class="btn btn-primary btn-sm" type="button" data-assistant-mode aria-pressed="false">用本机模型整理文字</button>
+          </div>
+          <div class="chat-actions">
+            <button class="btn btn-ghost btn-sm" type="button" data-assistant-example="把这条群通知记成英语作业">记作业示例</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="assistant-example" data-assistant-example="把提交报名表草稿的截止改到下周一">改期示例</button>
+            <button class="btn btn-ghost btn-sm" type="button" data-assistant-example="把写作提纲安排在下周三 19:00–19:30">排时段示例</button>
           </div>
         </div>
-        <div class="chat-bot">
-          结构建模这周排在 <b>周二 14:00</b> 和 <b>周二 19:00</b>，中间隔了 3 小时。上次你说这个阶段还剩两版方案，要不要在周四也留一段？
+        <div class="chat-bot" id="assistant-text" hidden>
+          <p class="edit-hint" data-assistant-model-hint hidden>粘贴一段通知或待办，或输入要改写的内容。使用模型前会单独征求同意。</p>
+          <div id="assistant-model-consent" hidden>
+            <div class="edit-field"><label for="assistant-model-host">模型下载源</label><select id="assistant-model-host">
+            <option value="site" hidden disabled>本站静态文件</option>
+            <option value="official">Hugging Face</option><option value="mirror">HF-Mirror</option>
+            </select></div>
+            <p id="assistant-model-consent-detail"></p>
+            <div class="chat-actions">
+              <button class="btn btn-primary btn-sm" type="button" data-assistant-download aria-describedby="assistant-model-consent-detail">同意并下载</button>
+              <button class="btn btn-quiet btn-sm" type="button" data-assistant-decline>暂不下载</button>
+            </div>
+          </div>
+          <p id="assistant-text-status" role="status"></p>
+          <div id="assistant-text-review"></div>
+          <div class="chat-actions">
+            <button class="btn btn-quiet btn-sm" type="button" data-assistant-model-edit hidden>用本机模型改写</button>
+            <button class="btn btn-quiet btn-sm" type="button" data-assistant-manual hidden>保留原文并手动整理</button>
+            <button class="btn btn-quiet btn-sm" type="button" data-assistant-text-reset hidden>开始新的整理</button>
+          </div>
+          <div data-assistant-reset-confirm hidden>
+            <p>放弃后会清除原文和未保存的修改。</p>
+            <div class="chat-actions">
+              <button class="btn btn-ghost btn-sm" type="button" data-assistant-keep>保留草稿</button>
+              <button class="btn btn-quiet btn-sm" type="button" data-assistant-discard>放弃草稿</button>
+            </div>
+          </div>
+        </div>
+        <div class="chat-bot" id="assistant-result" hidden>
+          <p id="assistant-status" role="status"></p>
+          <div id="assistant-choices" class="assistant-choices"></div>
         </div>
       </div>
       <div class="dock-foot">
-        <div class="dock-input">
-          <textarea rows="1" placeholder="说一句话，或粘贴一段文字…"></textarea>
-          <button class="dock-send" type="button" aria-label="发送">
+        <form class="dock-input" id="assistant-form">
+          <textarea id="assistant-input" rows="1" required maxlength="160" aria-label="作业请求"
+            placeholder="例如：12.8截止提交英语作文作业"></textarea>
+          <button class="dock-send" type="submit" aria-label="发送">
             <svg class="icon icon-sm" aria-hidden="true"><use href="#i-send"/></svg>
           </button>
-        </div>
+        </form>
       </div>
     </div>
   </aside>
@@ -1689,12 +1663,13 @@
 <div class="palette" id="palette" role="dialog" aria-label="搜索或命令">
   <div class="palette-input">
     <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
-    <input type="text" id="palette-input" placeholder="搜索事项、课程、对象，或输入命令…" autocomplete="off">
+    <input type="text" id="palette-input" placeholder="搜索工作台记录，或输入命令…" autocomplete="off">
   </div>
   <div class="palette-list" id="palette-list"></div>
   <div class="palette-foot">
     <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
     <span><kbd>Enter</kbd> 打开</span>
+    <span><kbd>/help</kbd> 帮助</span>
     <span><kbd>Esc</kbd> 关闭</span>
   </div>
 </div>
@@ -1731,35 +1706,33 @@
     <div class="guide-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
 
     <div class="guide-step" data-guide-step="0">
-      <h2 id="guide-title">几微，把零散的事织回背景</h2>
-      <p>记下来不用先想清楚归到哪。对象是帮你事后归类的一层滤镜，不是必须先填的表。</p>
+      <h2 id="guide-title">从一条群通知开始</h2>
+      <p>打开英语课群的示例消息，核对原文、所属课程和截止日期，再确认生成作业。</p>
       <div class="guide-demo">
-        <div class="gd-row"><span class="gd-dot" style="--c:#a3aab9"></span>先记一句，默认不挂任何对象</div>
-        <div class="gd-row"><span class="gd-dot" style="--c:#e0952a"></span>之后想归类，再挂到「结构设计竞赛」</div>
+        <div class="gd-row">大学英语 · 写作提纲周五交</div>
       </div>
     </div>
 
     <div class="guide-step" data-guide-step="1" hidden>
-      <h2>怎么记</h2>
-      <p>今天页最上面那行，打完按回车就存下了。想整理时点开卡片改标题、时间、对象。</p>
+      <h2>安排自己写作业的时间</h2>
+      <p>把写提纲排在周三晚，保留周五的截止，再到日历查看。</p>
       <div class="guide-demo">
-        <div class="gd-input"><span>＋</span>记一句，或说一句话…</div>
-        <div class="gd-row"><span class="gd-dot" style="--c:#5b6ee8"></span>回车保存，刷新也不丢</div>
+        <div class="gd-row">周三 19:00–20:00 做 · 周五交</div>
       </div>
     </div>
 
     <div class="guide-step" data-guide-step="2" hidden>
-      <h2>去哪找</h2>
-      <p>左侧是全部功能；右侧对象栏可以只看某件事；按 <kbd>/</kbd> 能打字去任何地方。</p>
+      <h2>用对象找回同一份作业</h2>
+      <p>在「今天」切换到大学英语，改一次截止并撤销。随后可以继续试用备考倒排、课表、助手等功能。</p>
       <div class="guide-demo">
-        <div class="gd-row"><span class="gd-dot" style="--c:#22a3ad"></span>对象栏：只看结构设计竞赛</div>
-        <div class="gd-row"><span class="gd-dot" style="--c:#9a6bf0"></span><kbd>/</kbd> 命令：去日历 / 新建随记</div>
+        <div class="gd-row">使用独立示例，退出后回到自己的工作区。</div>
       </div>
     </div>
 
     <div class="guide-foot">
       <button class="btn btn-quiet btn-sm" type="button" data-guide-skip>跳过</button>
       <span class="spacer"></span>
+      <a class="btn btn-ghost btn-sm" href="?experience=1" data-guide-enter>开始体验</a>
       <button class="btn btn-ghost btn-sm" type="button" data-guide-prev hidden>上一步</button>
       <button class="btn btn-primary btn-sm" type="button" data-guide-next>开始</button>
     </div>
@@ -1767,14 +1740,53 @@
 </div>
 
 <div class="demo-badge">
-  <i></i>新版工作台 <b class="build-tag">v20261125-9701</b>
-  <a class="badge-link" href="../classic/index.html">回旧版</a>
+  <i></i>新版工作台 <b class="build-tag">v20261127-workspace-audit</b>
 </div>
 
 <script src="js/core.js"></script>
-<script src="js/seed.js"></script>
+<script src="js/command-core.js"></script>
+<script src="js/exam-plan.js?v=20261126-exam"></script>
+<script src="js/seed.js?v=20261127-themed-samples"></script>
 <script src="js/plugins/focus.js"></script>
-<script src="js/plugins/refman.js"></script>
-<script src="js/app.js"></script>
+<script src="js/plugins/refman.js?v=20261127-feedback-2"></script>
+<script src="js/app/dates.js"></script>
+<script src="js/app/format.js"></script>
+<script src="js/app/courses.js"></script>
+<script src="js/app/views/files.js"></script>
+<script src="js/app/views/notes.js"></script>
+<script src="js/app/views/costs.js"></script>
+<script src="js/app/views/courses.js"></script>
+<script src="js/app/views/calendar.js"></script>
+<script src="js/app/views/objects.js"></script>
+<script src="js/app/views/tasks.js"></script>
+<script src="js/app/views/members.js"></script>
+<script src="js/app/views/belongings.js"></script>
+<script src="js/app/views/templates.js"></script>
+<script src="js/app/views/profile.js"></script>
+<script src="js/app/views/course-settings.js"></script>
+<script src="js/app/views/today.js"></script>
+<script src="js/app/views/exam.js"></script>
+<script src="js/app/views/inbox.js"></script>
+<script src="js/app/guide.js"></script>
+<script src="js/app/shell-events.js"></script>
+<script src="js/app/palette.js"></script>
+<script src="js/app/assistant.js"></script>
+<script src="js/app/shortcuts.js"></script>
+<script src="js/app/object-rail.js"></script>
+<script src="js/app/entries.js"></script>
+<script src="js/app/commands.js"></script>
+<script src="js/app/object-form.js"></script>
+<script src="js/app/course-form.js"></script>
+<script src="js/app/course-editor.js"></script>
+<script src="js/app/object-chips.js"></script>
+<script src="js/app/undo-events.js"></script>
+<script src="js/app/tasks-events.js"></script>
+<script src="js/app/settings-events.js"></script>
+<script src="js/app/navigation.js"></script>
+<script src="js/app/drawer-events.js"></script>
+<script src="js/app/quick-openers.js"></script>
+<script src="js/app/forms.js"></script>
+<script src="js/app/feature-manager.js"></script>
+<script src="js/app.js?v=20261127-workspace-audit"></script>
 </body>
 </html>

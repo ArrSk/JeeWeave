@@ -90,7 +90,7 @@
   letter-spacing: -.02em; color: var(--ink);
 }
 .course-week-label small {
-  display: block; font-size: 10.5px; color: var(--ink-4); margin-top: 1px;
+  display: block; font-size: 11px; color: var(--ink-4); margin-top: 1px;
 }
 .course-week-label small.is-linked {
   color: var(--accent-ink); cursor: pointer; text-decoration: underline;
@@ -145,7 +145,7 @@
   font-size: 11px; font-weight: 540; color: var(--ink-4);
 }
 .course-grid-head .ch-sub {
-  display: block; font-size: 10.5px; font-weight: 450;
+  display: block; font-size: 11px; font-weight: 450;
   color: var(--ink-4); margin-top: 1px;
   font-variant-numeric: tabular-nums;
 }
@@ -163,6 +163,10 @@
   min-width: 0;
 }
 
+.course-grid-head, .course-grid-body {
+  grid-template-columns: var(--course-period-column, 52px) repeat(var(--course-days, 7), minmax(0, 1fr));
+}
+
 /* 节次列：三行（节号 / 开始 / 结束） */
 .cg-period {
   padding: 7px 6px 7px 0;
@@ -175,7 +179,7 @@
 .cg-period b {
   display: block; font-size: 12px; font-weight: 600; color: var(--ink-3);
 }
-.cg-period span { display: block; font-size: 10px; color: var(--ink-4); line-height: 1.5; }
+.cg-period span { display: block; font-size: 11px; color: var(--ink-4); line-height: 1.5; }
 
 /* 普通格子 */
 .cg-cell {
@@ -186,6 +190,8 @@
   transition: background var(--dur) var(--ease);
 }
 .cg-cell.is-first { border-left: 0; }
+.cg-group { display: grid; grid-template-rows: subgrid; }
+.cg-course-slot { position: relative; min-width: 0; }
 .cg-cell.is-today { background: color-mix(in oklab, var(--accent) 3%, transparent); }
 .cg-cell.is-weekend { background: color-mix(in oklab, var(--ink) 1.5%, transparent); }
 .cg-cell.is-empty:hover { background: var(--surface-3); cursor: pointer; }
@@ -231,7 +237,7 @@
 }
 .cg-course .cg-meta {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.3;
   color: var(--ink-3);
   overflow: hidden;
@@ -244,7 +250,7 @@
 }
 .cg-course.is-now b::after {
   content: " · 现在";
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 650;
   opacity: .75;
 }
@@ -340,7 +346,7 @@
 
 .week-count {
   float: right;
-  font-size: 10.5px; font-weight: 500; color: var(--ink-4);
+  font-size: 11px; font-weight: 500; color: var(--ink-4);
   text-transform: none; letter-spacing: 0;
 }
 
@@ -416,9 +422,19 @@
   cursor: pointer;
 }
 .cs-batch-row:hover { background: var(--surface-3); }
-.cs-batch-row input { margin: 0; flex: none; }
+.cs-batch-row input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+.cs-batch-row input[type="checkbox"]:focus-visible,
+.cs-switch-row .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cs-switch-row .switch { border: 0; padding: 0; }
 .cs-batch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
-.cs-batch-meta { font-size: 10.5px; color: var(--ink-4); flex: none; }
+.cs-batch-meta { font-size: 11px; color: var(--ink-4); flex: none; }
 
 .cs-period-head,
 .cs-period-row {
@@ -428,7 +444,7 @@
   align-items: center;
 }
 .cs-period-head {
-  font-size: 10px; font-weight: 640; letter-spacing: .04em;
+  font-size: 11px; font-weight: 640; letter-spacing: .04em;
   color: var(--ink-4); text-transform: uppercase;
   padding-bottom: 5px;
 }
@@ -494,7 +510,7 @@
 }
 .co-week-tag, .co-count {
   margin-left: auto;
-  font-size: 10.5px; font-weight: 560;
+  font-size: 11px; font-weight: 560;
   color: var(--ink-4);
   font-variant-numeric: tabular-nums;
 }
@@ -527,14 +543,14 @@
 }
 .co-stat span {
   display: block;
-  font-size: 10px; color: var(--ink-4); margin-top: 1px;
+  font-size: 11px; color: var(--ink-4); margin-top: 1px;
 }
 
 /* 学期进度 */
 .co-progress { margin-top: 12px; }
 .co-progress-label {
   display: flex; align-items: baseline; gap: 8px;
-  font-size: 10.5px; color: var(--ink-4);
+  font-size: 11px; color: var(--ink-4);
   margin-bottom: 5px;
 }
 .co-progress-label span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
@@ -581,7 +597,7 @@
 }
 .co-now-tag {
   flex: none;
-  font-size: 9.5px; font-weight: 640;
+  font-size: 11px; font-weight: 640;
   padding: 2px 6px; border-radius: 99px;
   background: var(--c); color: #fff;
 }
@@ -611,7 +627,7 @@
 .co-dist-fill.is-today { background: var(--accent); }
 .co-dist-n {
   flex: none; width: 16px; text-align: right;
-  font-size: 10.5px; color: var(--ink-4);
+  font-size: 11px; color: var(--ink-4);
   font-variant-numeric: tabular-nums;
 }
 
@@ -636,7 +652,7 @@
 }
 .co-course-days {
   flex: none;
-  font-size: 10.5px; color: var(--ink-4);
+  font-size: 11px; color: var(--ink-4);
   font-variant-numeric: tabular-nums;
 }
 
@@ -685,7 +701,7 @@
   display: block; font-size: 13px; font-weight: 580; color: var(--ink);
   line-height: 1.4;
 }
-.cal-dv-body span {
+.cal-dv-body > span {
   display: block; font-size: 11px; color: var(--ink-4); margin-top: 2px;
 }
 .cal-dv-empty {
@@ -711,7 +727,7 @@
   border-bottom: 1px solid var(--line-soft);
 }
 .cw-head b { font-size: 12px; font-weight: 620; }
-.cw-head span { font-size: 10px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
+.cw-head span { font-size: 11px; color: var(--ink-4); font-variant-numeric: tabular-nums; }
 .cw-col.is-today .cw-head b { color: var(--accent); }
 .cw-body {
   display: flex; flex-direction: column; gap: 4px;
@@ -728,10 +744,10 @@
   width: 2.5px; border-radius: 99px; background: var(--c);
 }
 .cw-item b { display: block; font-size: 11px; font-weight: 580; line-height: 1.35; }
-.cw-item span {
+.cw-item > span {
   display: block; margin-top: 1px;
-  font-size: 9.5px; color: var(--ink-4);
+  font-size: 11px; color: var(--ink-4);
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.cw-empty { padding: 10px 4px; text-align: center; font-size: 10.5px; color: var(--ink-4); }
+.cw-empty { padding: 10px 4px; text-align: center; font-size: 11px; color: var(--ink-4); }
 

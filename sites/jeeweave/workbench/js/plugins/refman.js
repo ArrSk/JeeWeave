@@ -24,8 +24,7 @@
               '<div class="edit-field"><label for="r-year">年份</label>' +
                 '<input id="r-year" type="text" maxlength="4" placeholder="2025"></div>' +
             '</div>' +
-            '<div class="edit-field"><label for="r-object">关联对象</label>' +
-              '<select id="r-object">' + api.objectOptions('') + '</select></div>' +
+            api.objectPicker('r-object', '关联对象', '') +
             '<p class="edit-error" id="r-error" hidden></p>' +
           '</form>',
           '<span class="spacer"></span>' +

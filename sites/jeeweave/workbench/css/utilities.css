@@ -1,0 +1,52 @@
+/* ============================================================
+   内联样式清理后的工具类
+   仅供原内联布局使用；按需删除，不要继续在这里堆新规则。
+   ============================================================ */
+
+.ml-auto { margin-left: auto !important; }
+.flex-1 { flex: 1 !important; }
+.w-full { width: 100% !important; }
+.cursor-pointer { cursor: pointer !important; }
+.rotate-90 { transform: rotate(-90deg) !important; }
+.cols-2 { grid-template-columns: repeat(2, 1fr) !important; }
+
+.text-note { font-size: 12.5px !important; line-height: 1.65 !important; }
+.text-danger { color: var(--danger) !important; }
+.text-accent { color: var(--accent-ink) !important; }
+.text-ok { color: var(--ok) !important; }
+.eyebrow { font-size: 11px !important; letter-spacing: .02em !important; }
+.text-2xs { font-size: 11px !important; }
+.display-title { font-size: 18px !important; font-weight: 600 !important; letter-spacing: -.02em !important; }
+
+.mt-4 { margin-top: 4px !important; }
+.mt-8 { margin-top: 8px !important; }
+.mt-10 { margin-top: 10px !important; }
+.mt-12 { margin-top: 12px !important; }
+.mt-14 { margin-top: 14px !important; }
+.mb-16 { margin-bottom: 16px !important; }
+
+.row-flex { display: flex !important; gap: 7px !important; }
+
+.flush-head { padding: 0 0 8px !important; border: 0 !important; }
+.pad-8-12 { padding: 8px 12px !important; }
+
+.empty-note {
+  padding: 32px 16px !important;
+  text-align: center !important;
+  font-size: 12.5px !important;
+  color: var(--ink-4) !important;
+}
+.empty-note-lg { padding: 34px 16px !important; }
+.empty-note-sm { padding: 30px 12px !important; }
+.empty-note-xs { padding: 18px 12px !important; font-size: 12px !important; }
+.empty-note-grid { grid-column: 1 / -1 !important; }
+
+.field-box-note {
+  background: var(--surface-2) !important;
+  border: 1px solid var(--line-soft) !important;
+  padding: 10px 12px !important;
+  border-radius: var(--r-sm) !important;
+  font-size: 12.5px !important;
+  color: var(--ink-2) !important;
+  line-height: 1.6 !important;
+}

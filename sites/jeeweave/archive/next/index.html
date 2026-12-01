@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>几微 JeeWeave · 新版 Demo</title>
+  <meta name="description" content="几微 JeeWeave 新版概念工作台：把群消息、邮件、网页、语音和照片收成对象与阶段，排进时间，再交给助手调整；外观可在设置里切换经典与纸面。静态演示，数据均为虚构。" />
+  <meta name="theme-color" content="#f2ecdf" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="next.css" />
+  <link rel="stylesheet" href="shell.css" />
+  <link rel="stylesheet" href="loom.css" id="theme-paper" disabled />
+</head>
+<body class="app-body assist-dock-closed">
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H8l-4 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3Z"/><path d="M8 9h8M8 13h5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24"><path d="M9 7H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v1a3 3 0 0 1-3 3M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v1a3 3 0 0 1-3 3"/></symbol>
+    <symbol id="i-diamond" viewBox="0 0 24 24"><path d="m12 3 9 9-9 9-9-9Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10.3 21a2 2 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M10 14l1-5 8-8 4 4-8 8Z"/></symbol>
+    <symbol id="i-course" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M9 10v11m6-11v11"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.6-8 6 6 0 0 1 11.5 1.5A3.3 3.3 0 0 1 17 18Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h9a6 6 0 0 1 0 12"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 20 4-1 11-11-3-3L5 16Z"/><path d="m14 7 3 3"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.01"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+    <symbol id="i-folder-open" viewBox="0 0 24 24"><path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 10H5Z"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.5"/><path d="M17 4.5a3.5 3.5 0 0 1 0 6.8M22 20v-2a4 4 0 0 0-3-3.8"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2Z"/><path d="M9 8h6M9 12h6"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4M12 8v4l3 2"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15m6-12v15"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6Z"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5m6-5v5M7 8h10v3a5 5 0 0 1-10 0ZM12 16v5"/></symbol>
+    <symbol id="i-sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8"/><path d="M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16"/><path d="M4 20v-4h4"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m4 12 16-8-6 16-2.5-6.5Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3Z"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4Z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H20Z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z"/><path d="M14 3v5h4M9 13h6M9 17h4"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="几微 JeeWeave · 新版 Demo">
+      <img class="brand-icon" src="assets/app-icon.svg" alt="" width="28" height="28" />
+      <span class="brand-name">几微</span>
+      <span class="brand-en">JeeWeave</span>
+      <span class="badge-demo">新版 Demo</span>
+    </a>
+    <p class="crumb"><span>工作台</span><span class="crumb-sep">/</span><b id="crumb-view">今天</b></p>
+    <div class="top-command">
+      <button class="top-search" type="button" data-open-palette title="搜索或运行命令">
+        <svg class="icon icon-sm"><use href="#i-search"/></svg>
+        <span>搜索或命令</span>
+        <kbd class="kbd kbd-quiet">/</kbd>
+      </button>
+      <button class="top-capture" type="button" data-open="capture" title="收进来（⌘K）" aria-label="收进来">
+        <svg class="icon icon-sm"><use href="#i-plus"/></svg>
+      </button>
+    </div>
+    <div class="top-actions">
+      <button class="sync-pill" type="button" data-open-account id="sync-pill">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <span id="sync-label">未登录</span>
+      </button>
+      <a class="top-link" href="../../demo/index.html">设计说明</a>
+    </div>
+  </header>
+
+  <div class="shell">
+    <nav class="fn-rail" aria-label="功能">
+      <button class="fn-item fn-projects-toggle" type="button" data-toggle-projects title="项目与计划" aria-expanded="false" aria-controls="projects">
+        <span class="fn-ico"><svg class="icon"><use href="#i-layers"/></svg></span>
+        <span class="fn-text">项目</span>
+      </button>
+
+      <div class="fn-group">
+        <button class="fn-item" type="button" data-view="today" aria-current="page" title="今天">
+          <span class="fn-ico"><svg class="icon"><use href="#i-calendar"/></svg><b class="fn-badge" id="nav-today-count">6</b></span>
+          <span class="fn-text">今天</span>
+        </button>
+        <button class="fn-item" type="button" data-view="items" title="事项">
+          <span class="fn-ico"><svg class="icon"><use href="#i-check"/></svg><b class="fn-badge" id="nav-items-count">5</b></span>
+          <span class="fn-text">事项</span>
+        </button>
+        <button class="fn-item" type="button" data-view="courses" title="课程表">
+          <span class="fn-ico"><svg class="icon"><use href="#i-course"/></svg></span>
+          <span class="fn-text">课程</span>
+        </button>
+        <button class="fn-item" type="button" data-view="calendar" title="日历">
+          <span class="fn-ico"><svg class="icon"><use href="#i-grid"/></svg></span>
+          <span class="fn-text">日历</span>
+        </button>
+        <button class="fn-item" type="button" data-view="objects" title="对象">
+          <span class="fn-ico"><svg class="icon"><use href="#i-layers"/></svg></span>
+          <span class="fn-text">对象</span>
+        </button>
+        <button class="fn-item" type="button" data-note-manager title="随记管理">
+          <span class="fn-ico"><svg class="icon"><use href="#i-note"/></svg></span>
+          <span class="fn-text">随记</span>
+        </button>
+        <button class="fn-item" type="button" data-view="map" title="地图">
+          <span class="fn-ico"><svg class="icon"><use href="#i-map"/></svg><b class="fn-badge">31</b></span>
+          <span class="fn-text">地图</span>
+        </button>
+      </div>
+
+      <p class="fn-caption">接口</p>
+      <div class="fn-group">
+        <button class="fn-item fn-intake" type="button" data-toggle-intake title="接口：教务系统、邮箱、网页关注" aria-expanded="false" aria-controls="intake-flyout">
+          <span class="fn-ico"><svg class="icon"><use href="#i-globe"/></svg><i class="fn-led is-on" data-intake-led></i></span>
+          <span class="fn-text">接口</span>
+        </button>
+      </div>
+
+      <div class="fn-group fn-bottom">
+        <button class="fn-item" type="button" data-assistant-open title="从功能栏打开助手">
+          <span class="fn-ico"><svg class="icon"><use href="#i-spark"/></svg></span>
+          <span class="fn-text">助手</span>
+        </button>
+        <button class="fn-item" type="button" data-open="plugins" title="侧边栏插件与权限">
+          <span class="fn-ico"><svg class="icon"><use href="#i-plug"/></svg></span>
+          <span class="fn-text">插件</span>
+        </button>
+        <button class="fn-item" type="button" data-open="settings" title="设置与外观">
+          <span class="fn-ico"><svg class="icon"><use href="#i-settings"/></svg></span>
+          <span class="fn-text">设置</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="intake-flyout" id="intake-flyout" role="menu" aria-label="外部接口" hidden>
+      <div class="intake-head"><b>接口</b><small>示例来源 · 不连接外部账号</small></div>
+      <button class="intake-row" type="button" role="menuitem" data-interface-jump="school">
+        <span class="intake-mark"><svg class="icon icon-sm"><use href="#i-course"/></svg></span>
+        <span class="intake-text"><b>教务系统</b><small>只读课表与调课</small></span>
+        <span class="intake-tag">模拟接入</span>
+        <i class="fn-led is-sim" data-interface-led="school"></i>
+        <span class="intake-state" data-interface-state="school">本页模拟</span>
+      </button>
+      <button class="intake-row" type="button" role="menuitem" data-interface-jump="mail">
+        <span class="intake-mark"><svg class="icon icon-sm"><use href="#i-mail"/></svg></span>
+        <span class="intake-text"><b>邮箱</b><small>读取指定邮件</small></span>
+        <i class="fn-led is-sim" data-interface-led="mail"></i>
+        <span class="intake-state" data-interface-state="mail">本页模拟</span>
+      </button>
+      <button class="intake-row" type="button" role="menuitem" data-interface-jump="web">
+        <span class="intake-mark"><svg class="icon icon-sm"><use href="#i-globe"/></svg></span>
+        <span class="intake-text"><b>网页关注</b><small>读取公开页面变化</small></span>
+        <i class="fn-led is-sim" data-interface-led="web"></i>
+        <span class="intake-state" data-interface-state="web">本页模拟</span>
+      </button>
+      <button class="intake-manage" type="button" data-open="plugins">管理侧边栏插件<svg class="icon icon-xs"><use href="#i-chevron-right"/></svg></button>
+    </div>
+
+    <aside class="projects" id="projects" aria-label="项目与计划" aria-hidden="true">
+      <div class="ws">
+        <span class="ws-mark" aria-hidden="true"><svg class="icon"><use href="#i-layers"/></svg></span>
+        <div class="ws-text"><b>2026 秋季</b><small>第 11 周 · 11/9–11/15</small></div>
+        <button class="ws-collapse" type="button" data-toggle-projects title="收起项目栏" aria-label="收起项目栏" aria-expanded="false" aria-controls="projects">
+          <svg class="icon icon-xs"><use href="#i-chevron-left"/></svg>
+        </button>
+      </div>
+
+      <div class="proj-scroll">
+        <div class="rail-group">
+          <div class="rail-head"><span>对象</span><button class="rail-add" type="button" data-toast="新建对象：概念版里先留一个位置。" aria-label="新建对象">＋</button></div>
+          <button class="obj-item" type="button" data-object="mechanics"><span class="obj-dot dot-course"></span><span>材料力学</span><small>课程</small></button>
+          <button class="obj-item" type="button" data-object="contest"><span class="obj-dot dot-project"></span><span>结构设计竞赛</span><small>项目</small></button>
+          <button class="obj-item" type="button" data-object="club"><span class="obj-dot dot-club"></span><span>摄影社</span><small>社团</small></button>
+          <button class="obj-item" type="button" data-object="life"><span class="obj-dot dot-life"></span><span>生活</span><small>账目</small></button>
+        </div>
+
+        <div class="rail-group">
+          <div class="rail-head"><span>计划</span><small class="rail-head-note">文件夹</small></div>
+          <div class="tree" id="plan-tree">
+            <button class="tree-row" type="button" data-tree="semester" aria-expanded="true">
+              <svg class="icon icon-sm tree-icon"><use href="#i-folder-open"/></svg><span>2026 秋季</span>
+              <svg class="icon icon-xs tree-chevron"><use href="#i-chevron-down"/></svg>
+            </button>
+            <div class="tree-kids" data-tree-kids="semester">
+              <button class="tree-row" type="button" data-tree="contest" aria-expanded="true">
+                <svg class="icon icon-sm tree-icon"><use href="#i-folder-open"/></svg><span>结构设计竞赛</span>
+                <svg class="icon icon-xs tree-chevron"><use href="#i-chevron-down"/></svg>
+              </button>
+              <div class="tree-kids" data-tree-kids="contest">
+                <button class="tree-leaf is-done" type="button" data-object="contest" data-stage-jump="0"><span class="step-dot"></span>报名<small>完成</small></button>
+                <button class="tree-leaf is-done" type="button" data-object="contest" data-stage-jump="1"><span class="step-dot"></span>组队<small>完成</small></button>
+                <button class="tree-leaf is-current" type="button" data-object="contest" data-stage-jump="2"><span class="step-dot"></span>设计<small>本周</small></button>
+                <button class="tree-leaf" type="button" data-object="contest" data-stage-jump="3"><span class="step-dot"></span>备赛<small>12 月</small></button>
+                <button class="tree-leaf" type="button" data-object="contest" data-stage-jump="4"><span class="step-dot"></span>比赛<small>12/06</small></button>
+              </div>
+              <button class="tree-row" type="button" data-tree="courses" aria-expanded="false">
+                <svg class="icon icon-sm tree-icon"><use href="#i-folder"/></svg><span>课程</span>
+                <svg class="icon icon-xs tree-chevron"><use href="#i-chevron-right"/></svg>
+              </button>
+              <div class="tree-kids" data-tree-kids="courses" hidden>
+                <button class="tree-leaf" type="button" data-object="mechanics"><span class="step-dot"></span>材料力学<small>11/16 周</small></button>
+                <button class="tree-leaf" type="button" data-object="club"><span class="step-dot"></span>摄影社<small>2 件待办</small></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="proj-veil" data-proj-veil aria-hidden="true"></div>
+
+    <main class="main" id="main" tabindex="-1">
+      <section class="view" data-panel="today" aria-labelledby="today-title">
+        <div class="view-head">
+          <div>
+            <p class="date-line"><span class="live-dot"></span>11 月 12 日 周四 · 第 11 周</p>
+            <h1 id="today-title">今天</h1>
+            <p class="summary" id="today-summary">6 件事 · 2 件已完成 · 1 个提醒</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="列表密度">
+              <button type="button" data-density="comfortable" aria-pressed="true">舒适</button>
+              <button type="button" data-density="compact" aria-pressed="false">紧凑</button>
+            </div>
+            <button class="btn btn-secondary" type="button" data-item-new title="新建事项；按 N 可快速加">
+              <svg class="icon icon-sm"><use href="#i-plus"/></svg>新事项
+            </button>
+          </div>
+        </div>
+
+        <section class="demo-guide" aria-label="演示路径"><div><b>从一条通知开始</b><p>收进来 → 查看模拟草稿 → 确认入箱 → 排进今天</p><small>固定演示日：2026 年 11 月 12 日 · 虚构数据 · 刷新后重置</small></div><button class="btn btn-primary" type="button" data-demo-start>试收一条通知<svg class="icon icon-sm"><use href="#i-arrow"/></svg></button></section>
+        <div class="today-grid">
+          <div class="today-main">
+            <section class="inbox-card" aria-labelledby="inbox-title">
+              <div class="card-head">
+                <div class="card-title"><svg class="icon icon-sm"><use href="#i-inbox"/></svg><h2 id="inbox-title">收件箱</h2><span class="count-badge" id="inbox-count">3</span></div>
+                <span class="card-note">先落在这里，再排进时间</span>
+              </div>
+              <ul class="inbox-list" id="inbox-list"></ul>
+            </section>
+
+            <section class="day-block" aria-labelledby="timeline-title">
+              <div class="card-head">
+                <div class="card-title"><h2 id="timeline-title">时间线</h2><span class="card-note" id="timeline-note">现在 14:32</span></div>
+              </div>
+              <ol class="timeline" id="today-timeline"></ol>
+            </section>
+          </div>
+
+          <aside class="today-side" aria-label="今天的相关信息">
+            <section class="side-card focus-card">
+              <div class="side-head"><span>下一步</span><span class="badge badge-blue">助手建议</span></div>
+              <h2 class="focus-title">打印报名表，周五 12:00 前交给班长</h2>
+              <p class="focus-text">收件箱里有一条相关信息，截止时间已经核对过。</p>
+              <div class="side-actions">
+                <button class="mini-btn" type="button" data-assistant-prompt="今晚提醒我打印报名表">交给助手</button>
+              </div>
+            </section>
+
+            <details class="today-related"><summary>对象进度与回顾</summary>
+            <section class="side-card">
+              <div class="side-head"><span>对象进度</span><button class="text-btn" type="button" data-view="objects">全部</button></div>
+              <ul class="progress-list">
+                <li>
+                  <span class="obj-dot dot-project"></span>
+                  <div class="progress-body"><b>结构设计竞赛</b><small>设计阶段 · 3/5</small></div>
+                  <div class="bar" aria-hidden="true"><i style="width:62%"></i></div>
+                </li>
+                <li>
+                  <span class="obj-dot dot-course"></span>
+                  <div class="progress-body"><b>材料力学</b><small>第 11 周 · 16 周</small></div>
+                  <div class="bar bar-course" aria-hidden="true"><i style="width:69%"></i></div>
+                </li>
+                <li>
+                  <span class="obj-dot dot-club"></span>
+                  <div class="progress-body"><b>摄影社</b><small>2 件待办</small></div>
+                  <div class="bar bar-club" aria-hidden="true"><i style="width:30%"></i></div>
+                </li>
+              </ul>
+            </section>
+
+            <section class="side-card review-card">
+              <div class="side-head"><span>回顾</span><span class="src src-teal">从之前推现在</span></div>
+              <p class="focus-text">上周四你也留了 19:00 建模，今晚要继续这个节奏吗？</p>
+              <div class="side-actions">
+                <button class="mini-primary" type="button" data-review-use>沿用</button>
+                <button class="mini-btn" type="button" data-review-shift>换到 20:00</button>
+              </div>
+            </section>
+            </details>
+          </aside>
+        </div>
+
+        <div class="coach" id="coach">
+          <svg class="icon icon-sm"><use href="#i-spark"/></svg>
+          <p><b>概念演示</b> · 数据全部虚构。试试 <kbd class="kbd">⌘K</kbd> 收一条信息，按 <kbd class="kbd">/</kbd> 打开命令，再让助手改一次安排。</p>
+          <button class="icon-btn coach-close" type="button" data-dismiss-coach aria-label="关闭提示"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+        </div>
+      </section>
+
+      <section class="view" data-panel="items" aria-labelledby="items-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="date-line">同一批事项 · 按日期排开</p>
+            <h1 id="items-title">事项</h1>
+            <p class="summary" id="items-summary">5 件待做 · 4 件已完成 · 共 9 件</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="事项筛选">
+              <button type="button" data-items-filter="all" aria-pressed="true">全部</button>
+              <button type="button" data-items-filter="open" aria-pressed="false">待做</button>
+              <button type="button" data-items-filter="done" aria-pressed="false">已完成</button>
+            </div>
+            <button class="btn btn-primary" type="button" data-item-new><svg class="icon icon-sm"><use href="#i-plus"/></svg>新事项</button>
+          </div>
+        </div>
+        <div class="items-board" id="items-board"></div>
+        <p class="view-foot">事项视图把今天、日历和对象里的同一批事项按日期排开；勾选完成会同步到今天页。</p>
+      </section>
+
+      <section class="view" data-panel="courses" aria-labelledby="courses-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="date-line">第 <span id="course-week-label">11</span> 周 · <span id="course-range">11/9–11/15</span></p>
+            <h1 id="courses-title">课程表</h1>
+            <p class="summary">点课程块编辑整门课；点右上角「调课」只改这一次（手机可在日历里点课程）。</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="周次">
+              <button type="button" data-course-week="-1" aria-label="上一周">‹</button>
+              <button type="button" data-course-week="0">本周</button>
+              <button type="button" data-course-week="1" aria-label="下一周">›</button>
+            </div>
+            <button class="btn btn-secondary" type="button" data-course-io><svg class="icon icon-sm"><use href="#i-file"/></svg>导入 / 导出</button>
+            <button class="btn btn-primary" type="button" data-course-new><svg class="icon icon-sm"><use href="#i-plus"/></svg>新课程</button>
+          </div>
+        </div>
+        <div class="course-board">
+          <div class="course-grid" id="course-grid" role="grid" aria-label="课程周表"></div>
+        </div>
+        <p class="view-foot">课程、今天与日历共用同一份课次投影；调课只改这一次，不动整学期模板。</p>
+      </section>
+
+      <section class="view" data-panel="calendar" aria-labelledby="calendar-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="date-line" id="cal-range-line">2026 年 11 月</p>
+            <h1 id="calendar-title">日历</h1>
+            <p class="summary">课程与事项同历显示；点条目查看详情或回到原记录。</p>
+          </div>
+          <div class="head-actions">
+            <div class="seg" role="group" aria-label="日历粒度">
+              <button type="button" data-cal-mode="month" aria-pressed="true">月</button>
+              <button type="button" data-cal-mode="week" aria-pressed="false">周</button>
+              <button type="button" data-cal-mode="day" aria-pressed="false">日</button>
+            </div>
+            <div class="seg" role="group" aria-label="日期导航">
+              <button type="button" data-cal-nav="-1" aria-label="向前">‹</button>
+              <button type="button" data-cal-nav="0">今天</button>
+              <button type="button" data-cal-nav="1" aria-label="向后">›</button>
+            </div>
+            <button class="btn btn-primary" type="button" data-item-new><svg class="icon icon-sm"><use href="#i-plus"/></svg>新事项</button>
+          </div>
+        </div>
+        <div class="cal-board" id="cal-board"></div>
+        <p class="view-foot">演示日历只投影本周事项与课程；新事项会按日期同时出现在这里。</p>
+      </section>
+
+      <section class="view" data-panel="objects" aria-labelledby="objects-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="date-line">对象 · 4 个</p>
+            <h1 id="objects-title">对象</h1>
+            <p class="summary">课程、项目、社团和生活各自成册，也可以互相关联。</p>
+          </div>
+          <div class="head-actions">
+            <button class="mini-btn" type="button" data-toast="新建对象：概念版里先留一个位置。"><svg class="icon icon-sm"><use href="#i-plus"/></svg>新建对象</button>
+          </div>
+        </div>
+        <div class="object-grid">
+          <button class="object-card" type="button" data-object="mechanics">
+            <span class="object-mark mark-course"><svg class="icon"><use href="#i-course"/></svg></span>
+            <div><span class="object-kicker">课程</span><b>材料力学</b><small>本周 2 件 · 实验报告待交</small></div>
+            <span class="object-count">12<small>件事</small></span>
+          </button>
+          <button class="object-card" type="button" data-object="contest">
+            <span class="object-mark mark-project"><svg class="icon"><use href="#i-diamond"/></svg></span>
+            <div><span class="object-kicker">项目</span><b>结构设计竞赛</b><small>设计阶段 · 关联材料力学</small></div>
+            <span class="object-count">9<small>件事</small></span>
+          </button>
+          <button class="object-card" type="button" data-object="club">
+            <span class="object-mark mark-club"><svg class="icon"><use href="#i-users"/></svg></span>
+            <div><span class="object-kicker">社团</span><b>摄影社</b><small>例会周二 · 器材已归还</small></div>
+            <span class="object-count">4<small>件事</small></span>
+          </button>
+          <button class="object-card" type="button" data-object="life">
+            <span class="object-mark mark-life"><svg class="icon"><use href="#i-receipt"/></svg></span>
+            <div><span class="object-kicker">生活</span><b>生活</b><small>本月 8 笔 · 账目与杂事</small></div>
+            <span class="object-count">6<small>件事</small></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="view" data-panel="object" aria-labelledby="obj-title" hidden>
+        <div class="obj-hero">
+          <div class="obj-top">
+            <span class="object-mark mark-project"><svg class="icon"><use href="#i-diamond"/></svg></span>
+            <div class="obj-heading">
+              <p class="date-line">项目 · 进行中</p>
+              <h1 id="obj-title">结构设计竞赛</h1>
+              <div class="chips">
+                <button class="chip chip-link" type="button" data-object="mechanics"><svg class="icon icon-xs"><use href="#i-link"/></svg>关联：材料力学</button>
+                <span class="chip">4 位成员</span>
+                <span class="chip">截止 12/06</span>
+              </div>
+            </div>
+            <div class="head-actions">
+              <button class="mini-btn" type="button" id="obj-share"><svg class="icon icon-sm"><use href="#i-users"/></svg>共享</button>
+              <button class="mini-btn" type="button" id="obj-archive"><svg class="icon icon-sm"><use href="#i-archive"/></svg><span>归档</span></button>
+            </div>
+          </div>
+          <p class="archive-banner" id="archive-banner" hidden><svg class="icon icon-sm"><use href="#i-archive"/></svg>已归档到「2026 秋季」· 仍可查看、导出或恢复</p>
+
+          <div class="stages" id="stages" role="list" aria-label="项目阶段">
+            <button class="stage is-done" type="button" data-stage="0" role="listitem"><span class="stage-no"><svg class="icon icon-xs"><use href="#i-check"/></svg></span><b>报名</b></button>
+            <button class="stage is-done" type="button" data-stage="1" role="listitem"><span class="stage-no"><svg class="icon icon-xs"><use href="#i-check"/></svg></span><b>组队</b></button>
+            <button class="stage is-current" type="button" data-stage="2" role="listitem" aria-current="step"><span class="stage-no">3</span><b>设计</b></button>
+            <button class="stage" type="button" data-stage="3" role="listitem"><span class="stage-no">4</span><b>备赛</b></button>
+            <button class="stage" type="button" data-stage="4" role="listitem"><span class="stage-no">5</span><b>比赛</b></button>
+          </div>
+          <p class="stage-note" id="stage-note"><b>设计阶段</b> · 还剩 2 天：完成节点板尺寸与加载方案。</p>
+        </div>
+
+        <div class="obj-tabs" role="tablist" aria-label="项目内容" id="obj-tabs">
+          <button class="obj-tab is-on" type="button" role="tab" data-tab="tasks" aria-selected="true">事项<span id="obj-task-count">4</span></button>
+          <button class="obj-tab" type="button" role="tab" data-tab="notes" aria-selected="false" tabindex="-1">笔记<span>2</span></button>
+          <button class="obj-tab" type="button" role="tab" data-tab="costs" aria-selected="false" tabindex="-1">费用<span>3</span></button>
+          <button class="obj-tab" type="button" role="tab" data-tab="members" aria-selected="false" tabindex="-1">成员<span>4</span></button>
+          <button class="obj-tab" type="button" role="tab" data-tab="files" aria-selected="false" tabindex="-1">文件<span>3</span></button>
+        </div>
+
+        <div class="obj-panels">
+          <section class="obj-panel" data-obj-panel="tasks" role="tabpanel">
+            <div class="panel-head">
+              <div><h2>事项 <small id="obj-progress">1/4 完成</small></h2><p>有些事项同时属于课程与项目。</p></div>
+              <button class="mini-btn" type="button" data-toast="新建项目事项：概念版里先留一个位置。"><svg class="icon icon-sm"><use href="#i-plus"/></svg>新事项</button>
+            </div>
+            <ul class="task-list" id="obj-tasks">
+              <li class="task-item is-done"><label class="check"><input type="checkbox" checked /><span></span></label><div class="task-body"><b>收集节点板尺寸</b><small>来自邮件 · 同时关联「材料力学」</small></div><span class="chip chip-xs">课程 + 项目</span><time>11/11</time></li>
+              <li class="task-item"><label class="check"><input type="checkbox" /><span></span></label><div class="task-body"><b>完成节点板 CAD 初稿</b><small>今天 19:00 · 90 分钟</small></div><button class="icon-btn alarm-btn" type="button" data-alarm="thu-build2" aria-label="设置系统闹钟"><svg class="icon icon-sm"><use href="#i-bell"/></svg></button><time>今天</time></li>
+              <li class="task-item"><label class="check"><input type="checkbox" /><span></span></label><div class="task-body"><b>打印 1:5 节点板图</b><small>收件箱中的群消息</small></div><span class="chip chip-xs">群消息</span><time>周五</time></li>
+              <li class="task-item"><label class="check"><input type="checkbox" /><span></span></label><div class="task-body"><b>和王老师确认节点板厚度</b><small>今天 16:00 · 课后询问</small></div><span class="chip chip-xs is-on">闹钟 15:50</span><time>今天</time></li>
+            </ul>
+          </section>
+
+          <section class="obj-panel" data-obj-panel="notes" role="tabpanel" hidden>
+            <div class="panel-head">
+              <div><h2>笔记</h2><p>用途、引用、附件和历史都在同一份记录里。</p></div>
+              <button class="mini-btn" type="button" data-toast="新建笔记：概念版里先留一个位置。"><svg class="icon icon-sm"><use href="#i-plus"/></svg>新笔记</button>
+            </div>
+            <article class="note-card">
+              <div class="note-head"><span class="src src-amber">备赛笔记</span><span>今天 14:32 · 3 处引用</span></div>
+              <h3>节点板受力笔记</h3>
+              <p>顶部加载时节点板先在中部屈曲；厚度每加 1 mm，位移下降约 8%。老师提醒不要只看强度，还要留出加工余量。</p>
+              <div class="chips">
+                <span class="chip chip-on">用途：备赛</span>
+                <span class="chip chip-on">用途：参考</span>
+                <button class="chip chip-link" type="button" data-object="mechanics"><svg class="icon icon-xs"><use href="#i-link"/></svg>材料力学</button>
+                <button class="chip chip-link" type="button" data-toast="已定位到第 11 周课次（演示）。">第 11 周课次</button>
+              </div>
+              <div class="attach-row">
+                <span class="attach"><svg class="icon icon-xs"><use href="#i-file"/></svg>节点板.pdf · 1.2 MB</span>
+                <span class="attach"><svg class="icon icon-xs"><use href="#i-image"/></svg>加载照片 ×3</span>
+                <button class="text-btn" type="button" id="note-history" aria-expanded="false"><svg class="icon icon-xs"><use href="#i-history"/></svg>历史 3 版</button>
+              </div>
+              <ul class="history-list" id="history-list" hidden>
+                <li><b>v3</b><span>今天 14:32 · 补了加载方式</span></li>
+                <li><b>v2</b><span>周二 21:10 · 改了厚度</span></li>
+                <li><b>v1</b><span>11/02 19:40 · 初稿</span></li>
+              </ul>
+            </article>
+
+            <article class="note-card review-note">
+              <div class="note-head"><span class="src src-teal">回顾</span><span>5 条相关笔记</span></div>
+              <h3>这周关于节点板的记录</h3>
+              <p>厚度、加载方式、老师的两条提醒。可以合成一页备赛回顾，下次直接看这一页。</p>
+              <button class="mini-primary" type="button" id="merge-review">合成回顾</button>
+            </article>
+          </section>
+
+          <section class="obj-panel" data-obj-panel="costs" role="tabpanel" hidden>
+            <div class="panel-head">
+              <div><h2>费用</h2><p>记到项目上，也留在生活账里。</p></div>
+              <span class="cost-total">合计 <b id="expense-total">¥148</b></span>
+            </div>
+            <ul class="cost-list" id="expense-list">
+              <li><span class="cost-mark">材</span><div><b>节点板材料</b><small>今天 · 结构实验室</small></div><span class="cost-kind">材料</span><b class="cost-num">¥86</b></li>
+              <li><span class="cost-mark">印</span><div><b>打印 1:5 图纸</b><small>周二 · 打印店</small></div><span class="cost-kind">打印</span><b class="cost-num">¥12</b></li>
+              <li><span class="cost-mark">报</span><div><b>报名费</b><small>11/02 · 4 人分摊</small></div><span class="cost-kind">报名</span><b class="cost-num">¥50</b></li>
+            </ul>
+            <form class="cost-form" id="cost-form">
+              <input class="input" id="cost-name" type="text" maxlength="20" placeholder="记一笔，比如：胶水" aria-label="费用名称" required />
+              <input class="input input-num" id="cost-amount" type="number" min="1" max="9999" step="1" placeholder="金额" aria-label="金额（元）" required />
+              <button class="btn btn-secondary" type="submit">记一笔</button>
+            </form>
+          </section>
+
+          <section class="obj-panel" data-obj-panel="members" role="tabpanel" hidden>
+            <div class="panel-head">
+              <div><h2>成员</h2><p>共享范围只到事项和课表，不带笔记正文。</p></div>
+              <span class="chip chip-on" id="share-state">仅自己可见</span>
+            </div>
+            <ul class="member-list">
+              <li><span class="member-avatar">张</span><div><b>张同学</b><small>我 · 创建者</small></div><span class="perm">可编辑</span></li>
+              <li><span class="member-avatar alt">李</span><div><b>李同学</b><small>负责建模</small></div><span class="perm">可编辑</span></li>
+              <li><span class="member-avatar alt">王</span><div><b>王同学</b><small>负责材料</small></div><span class="perm perm-read">只读</span></li>
+              <li><span class="member-avatar ghost">陈</span><div><b>陈同学</b><small>还没接受邀请</small></div><span class="perm perm-wait">待加入</span></li>
+            </ul>
+            <div class="member-actions">
+              <button class="btn btn-secondary" type="button" id="share-toggle" aria-pressed="false">开启班级共享</button>
+              <button class="btn btn-ghost" type="button" data-toast="邀请链接已生成（演示，未复制）。">邀请成员</button>
+            </div>
+            <p class="panel-foot">共享名额与权限可以随时撤回；演示不会发送任何邀请。</p>
+          </section>
+
+          <section class="obj-panel" data-obj-panel="files" role="tabpanel" hidden>
+            <div class="panel-head">
+              <div><h2>文件</h2><p>文件跟着对象走，来源留在旁边。</p></div>
+              <button class="mini-btn" type="button" data-toast="上传文件：概念版不接收真实文件。"><svg class="icon icon-sm"><use href="#i-plus"/></svg>上传</button>
+            </div>
+            <ul class="file-list">
+              <li><span class="file-icon"><svg class="icon"><use href="#i-file"/></svg></span><div><b>竞赛通知.pdf</b><small>来自邮件 · 11/10</small></div><button class="text-btn" type="button" data-toast="打开文件：概念演示中没有真实附件。">打开</button></li>
+              <li><span class="file-icon"><svg class="icon"><use href="#i-file"/></svg></span><div><b>节点板.dwg</b><small>本机 · 今天 14:20</small></div><button class="text-btn" type="button" data-toast="打开文件：概念演示中没有真实附件。">打开</button></li>
+              <li><span class="file-icon"><svg class="icon"><use href="#i-image"/></svg></span><div><b>加载照片 ×3</b><small>拍照整理 · 昨天</small></div><button class="text-btn" type="button" data-toast="打开文件：概念演示中没有真实附件。">打开</button></li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" data-panel="map" aria-labelledby="map-title" hidden>
+        <div class="view-head">
+          <div>
+            <p class="date-line">31 项想法 · 一条主线</p>
+            <h1 id="map-title">地图</h1>
+            <p class="summary">从信息到行动，再加上积累与平台。带箭头的卡片可以直接试。</p>
+          </div>
+          <div class="map-legend" aria-label="图例">
+            <span><i class="legend-dot dot-try"></i>概念可试</span>
+            <span><i class="legend-dot dot-next"></i>下一步</span>
+            <span><i class="legend-dot dot-held"></i>未演示</span>
+            <span><i class="legend-dot dot-paused"></i>暂停</span>
+          </div>
+        </div>
+
+        <div class="map-filters" id="map-filters" role="group" aria-label="按状态筛选">
+          <button class="chip is-on" type="button" data-status="all" aria-pressed="true">全部 31</button>
+          <button class="chip" type="button" data-status="try" aria-pressed="false">概念可试 24</button>
+          <button class="chip" type="button" data-status="next" aria-pressed="false">下一步 2</button>
+          <button class="chip" type="button" data-status="held" aria-pressed="false">未演示 3</button>
+          <button class="chip" type="button" data-status="paused" aria-pressed="false">暂停 2</button>
+        </div>
+
+        <ol class="route" aria-label="主线">
+          <li><span>01</span><b>信息</b><small>收进来</small></li>
+          <li><span>02</span><b>对象</b><small>攒成册</small></li>
+          <li><span>03</span><b>阶段</b><small>拆开走</small></li>
+          <li><span>04</span><b>时间</b><small>排进去</small></li>
+          <li><span>05</span><b>行动</b><small>交出去</small></li>
+        </ol>
+
+        <div class="map" id="map-grid">
+          <section class="layer" data-layer="info">
+            <header><div><span class="step-no">01</span><h2>信息</h2></div><span class="layer-count">5</span></header>
+            <p class="layer-sub">群消息、邮件、网页、语音、拍照</p>
+            <ul class="idea-list">
+              <li class="idea" data-status="try" data-try="capture" data-source="email"><span class="idea-code">011</span><span class="idea-name">邮箱与持续网页来源</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="capture" data-source="photo"><span class="idea-code">027</span><span class="idea-name">AI 采集与文件信息提取</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="capture" data-source="voice"><span class="idea-code">030</span><span class="idea-name">手机语音输入与电脑整理</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="review"><span class="idea-code">006</span><span class="idea-name">从之前推现在</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea is-paused" data-status="paused"><span class="idea-code">012</span><span class="idea-name">QQ、微信群消息及历史资料</span><span class="status-label">暂停</span></li>
+            </ul>
+          </section>
+
+          <section class="layer" data-layer="object">
+            <header><div><span class="step-no">02</span><h2>对象</h2></div><span class="layer-count">5</span></header>
+            <p class="layer-sub">课程、项目、社团、生活</p>
+            <ul class="idea-list">
+              <li class="idea" data-status="try" data-try="object" data-tab="tasks"><span class="idea-code">020</span><span class="idea-name">更多事情类型与长期工作台</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="object" data-tab="tasks"><span class="idea-code">002</span><span class="idea-name">多对象关联与学期归档</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="today"><span class="idea-code">023</span><span class="idea-name">紧凑阅览与按对象浏览</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="object" data-tab="members"><span class="idea-code">019</span><span class="idea-name">班级社团协作与可选服务</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea is-next" data-status="next"><span class="idea-code">028</span><span class="idea-name">对象视图使用通俗名称</span><span class="status-label">下一步</span></li>
+            </ul>
+          </section>
+
+          <section class="layer" data-layer="stage">
+            <header><div><span class="step-no">03</span><h2>阶段</h2></div><span class="layer-count">1</span></header>
+            <p class="layer-sub">报名、设计、备赛、比赛</p>
+            <ul class="idea-list">
+              <li class="idea" data-status="try" data-try="object" data-tab="tasks"><span class="idea-code">001</span><span class="idea-name">文件夹式层级计划</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+            </ul>
+          </section>
+
+          <section class="layer" data-layer="time">
+            <header><div><span class="step-no">04</span><h2>时间</h2></div><span class="layer-count">4</span></header>
+            <p class="layer-sub">时间线、日历、闹钟</p>
+            <ul class="idea-list">
+              <li class="idea is-held" data-status="held"><span class="idea-code">022</span><span class="idea-name">经纬时间视图的完整性</span><span class="status-label">未演示</span></li>
+              <li class="idea is-held" data-status="held"><span class="idea-code">024</span><span class="idea-name">未显示事项的可见性</span><span class="status-label">未演示</span></li>
+              <li class="idea is-held" data-status="held"><span class="idea-code">016</span><span class="idea-name">日历文件交换与托管订阅</span><span class="status-label">未演示</span></li>
+              <li class="idea" data-status="try" data-try="object" data-tab="tasks"><span class="idea-code">014</span><span class="idea-name">系统闹钟、后台捕获与全局入口</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+            </ul>
+          </section>
+
+          <section class="layer" data-layer="action">
+            <header><div><span class="step-no">05</span><h2>行动</h2></div><span class="layer-count">5</span></header>
+            <p class="layer-sub">助手、命令、连续修订</p>
+            <ul class="idea-list">
+              <li class="idea" data-status="try" data-try="assistant" data-prompt="把周四的建模挪到晚上八点"><span class="idea-code">025</span><span class="idea-name">自然语言理解与安排</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="assistant" data-prompt="今晚留两段空着"><span class="idea-code">026</span><span class="idea-name">面向用户和助手的命令</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="assistant"><span class="idea-code">029</span><span class="idea-name">全局助手入口更显眼</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="assistant" data-prompt="把周四的建模挪到晚上八点"><span class="idea-code">007</span><span class="idea-name">连续修订、跨来源核对与恢复</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="assistant" data-prompt="下课后提醒我问王老师"><span class="idea-code">008</span><span class="idea-name">课后询问、补问与频率</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+            </ul>
+          </section>
+
+          <section class="layer is-support" data-layer="accumulate">
+            <header><div><span class="step-no"><svg class="icon icon-sm"><use href="#i-book"/></svg></span><h2>积累</h2></div><span class="layer-count">4</span></header>
+            <p class="layer-sub">笔记、附件、历史、账目</p>
+            <ul class="idea-list">
+              <li class="idea" data-status="try" data-try="object" data-tab="notes"><span class="idea-code">003</span><span class="idea-name">笔记附件与正文历史</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="object" data-tab="notes"><span class="idea-code">004</span><span class="idea-name">笔记回顾、知识库与理解</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="object" data-tab="notes"><span class="idea-code">005</span><span class="idea-name">多用途、自定义用途与引用</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="object" data-tab="costs"><span class="idea-code">010</span><span class="idea-name">记账与对象费用</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+            </ul>
+          </section>
+
+          <section class="layer is-support" data-layer="platform">
+            <header><div><span class="step-no"><svg class="icon icon-sm"><use href="#i-plug"/></svg></span><h2>平台</h2></div><span class="layer-count">7</span></header>
+            <p class="layer-sub">同步、账号、插件、更多平台</p>
+            <ul class="idea-list">
+              <li class="idea" data-status="try" data-try="today"><span class="idea-code">009</span><span class="idea-name">侧栏层级与长期布局</span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="account"><span class="idea-code">013</span><span class="idea-name">跨设备同步与冲突 <small>模拟预览</small></span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="account"><span class="idea-code">031</span><span class="idea-name">账号与云端数据 <small>模拟预览</small></span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="plugins"><span class="idea-code">017</span><span class="idea-name">第三方插件、权限与市场 <small>模拟预览</small></span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea" data-status="try" data-try="plugins"><span class="idea-code">018</span><span class="idea-name">插件模板、诊断与生命周期 <small>模拟预览</small></span><svg class="icon icon-xs idea-go"><use href="#i-arrow-up-right"/></svg></li>
+              <li class="idea is-next" data-status="next"><span class="idea-code">015</span><span class="idea-name">更多平台与原生教务会话</span><span class="status-label">下一步</span></li>
+              <li class="idea is-paused" data-status="paused"><span class="idea-code">021</span><span class="idea-name">两个参赛版本的恢复</span><span class="status-label">暂停</span></li>
+            </ul>
+          </section>
+        </div>
+
+        <p class="map-foot"><svg class="icon icon-xs"><use href="#i-lock"/></svg>「未演示」是这轮先收起的经纬相关想法，记录仍保留；灰色条目按原记录保留暂停状态。本页不自动排期。</p>
+      </section>
+    </main>
+
+    <aside class="assist" id="assistant" aria-label="助手">
+      <header class="assist-head">
+        <div class="assist-id"><span class="assist-mark"><svg class="icon"><use href="#i-spark"/></svg></span><div><b>助手</b><small>概念 · 本地演示</small></div></div>
+        <div class="assist-head-actions">
+          <div class="assist-modes" role="group" aria-label="助手形式">
+            <button type="button" data-assist-mode="dock" aria-pressed="true" title="停靠在右侧栏">侧栏</button>
+            <button type="button" data-assist-mode="float" aria-pressed="false" title="悬浮在页面右下角">悬浮</button>
+          </div>
+          <button class="icon-btn assist-close" type="button" data-close-assistant aria-label="收起助手"><svg class="icon icon-sm"><use href="#i-close"/></svg></button>
+        </div>
+      </header>
+      <p class="assist-note"><svg class="icon icon-xs"><use href="#i-lock"/></svg>不发送任何内容，改动只发生在这一页。</p>
+      <div class="chat" id="chat" aria-live="polite">
+        <div class="msg bot"><p>直接说你想怎么改。我会先给出改动，再由你决定应用还是撤销。</p></div>
+        <div class="chips" id="ask-chips">
+          <button class="chip chip-suggest" type="button" data-assistant-prompt="把周四的建模挪到晚上八点">把周四的建模挪到 20:00</button>
+          <button class="chip chip-suggest" type="button" data-assistant-prompt="今晚留两段空着">今晚留两段空着</button>
+          <button class="chip chip-suggest" type="button" data-assistant-prompt="下课后提醒我问王老师">下课后提醒我问王老师</button>
+          <button class="chip chip-suggest" type="button" data-assistant-prompt="今晚提醒我打印报名表">今晚提醒我打印报名表</button>
+        </div>
+      </div>
+      <form class="ask" id="ask-form" autocomplete="off">
+        <label class="sr-only" for="ask-input">给助手一句话</label>
+        <input id="ask-input" type="text" maxlength="80" placeholder="比如：把建模挪到晚上八点" />
+        <button class="send" type="submit" aria-label="发送"><svg class="icon"><use href="#i-arrow-up"/></svg></button>
+      </form>
+      <p class="assist-foot">概念演示 · 不连接模型</p>
+    </aside>
+  </div>
+
+  <button class="assist-fab" type="button" data-assistant-float title="悬浮助手" aria-label="打开悬浮助手">
+    <svg class="icon"><use href="#i-spark"/></svg><span>助手</span>
+  </button>
+
+  <nav class="mobile-nav" aria-label="移动端导航">
+    <button class="mnav-item is-on" type="button" data-view="today" aria-current="page"><svg class="icon"><use href="#i-calendar"/></svg><span>今天</span></button>
+    <button class="mnav-item" type="button" data-view="items"><svg class="icon"><use href="#i-check"/></svg><span>事项</span></button>
+    <button class="mnav-item" type="button" data-view="courses"><svg class="icon"><use href="#i-course"/></svg><span>课程</span></button>
+    <button class="mnav-item" type="button" data-view="calendar"><svg class="icon"><use href="#i-grid"/></svg><span>日历</span></button>
+    <button class="mnav-item" type="button" data-view="objects"><svg class="icon"><use href="#i-layers"/></svg><span>对象</span></button>
+    <button class="mnav-item" type="button" data-open="more" aria-haspopup="dialog"><svg class="icon"><use href="#i-menu"/></svg><span>更多</span></button>
+  </nav>
+
+  <div class="scrim" id="scrim" hidden></div>
+
+  <aside class="drawer" id="drawer-more" role="dialog" aria-modal="true" aria-labelledby="more-title" hidden>
+    <header class="drawer-head"><h2 id="more-title">更多功能</h2><button class="icon-btn" type="button" data-close aria-label="关闭更多功能"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <div class="more-body"><nav class="more-menu" aria-label="更多功能">
+      <button type="button" data-view="map">地图</button>
+      <button type="button" data-assistant-open>助手 · 本页模拟</button>
+      <button type="button" data-open="notes">随记</button>
+      <button type="button" data-open="plugins">侧边栏插件 · 示例开关</button>
+      <button type="button" data-open="settings">设置与外观</button>
+    </nav><h3>接口 <small>本页不连接外部账号</small></h3><div class="more-menu">
+      <button type="button" data-interface-jump="school">教务系统 · 模拟接入</button>
+      <button type="button" data-interface-jump="mail">邮箱 · 本页模拟</button>
+      <button type="button" data-interface-jump="web">网页关注 · 本页模拟</button>
+    </div><h3>项目与计划</h3><nav class="more-menu" aria-label="项目与计划">
+      <button type="button" data-object="contest">结构设计竞赛</button>
+      <button type="button" data-object="mechanics">材料力学</button>
+      <button type="button" data-object="club">摄影社</button>
+      <button type="button" data-object="life">生活</button>
+    </nav><nav class="more-links" aria-label="演示说明"><a href="../../demo/index.html">设计说明</a><a href="../../concept/index.html">旧版索引</a></nav></div>
+  </aside>
+
+
+  <aside class="drawer" id="drawer-capture" role="dialog" aria-modal="true" aria-labelledby="capture-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">收进来</p><h2 id="capture-title">让信息先变成可以安排的东西</h2></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div class="source-tabs" id="source-tabs" role="tablist" aria-label="信息来源">
+      <button class="source-tab is-on" type="button" role="tab" data-source="chat" aria-selected="true">群消息</button>
+      <button class="source-tab" type="button" role="tab" data-source="email" aria-selected="false" tabindex="-1">邮件</button>
+      <button class="source-tab" type="button" role="tab" data-source="web" aria-selected="false" tabindex="-1">网页</button>
+      <button class="source-tab" type="button" role="tab" data-source="voice" aria-selected="false" tabindex="-1">语音</button>
+      <button class="source-tab" type="button" role="tab" data-source="photo" aria-selected="false" tabindex="-1">拍照</button>
+    </div>
+    <div class="sample" id="sample">
+      <div class="sample-head"><span class="src" id="sample-src">群消息</span><span id="sample-time">8 分钟前</span></div>
+      <p id="sample-text">周六上午 9 点在结构实验室集合，带电脑、计算器和节点板草稿。</p>
+      <p class="sample-meta" id="sample-meta">识别到 1 个时间点 · 1 个地点 · 来源已记录</p>
+    </div>
+    <div class="sample-tools">
+      <button class="text-btn" type="button" id="original-toggle" aria-expanded="false"><svg class="icon icon-xs"><use href="#i-quote"/></svg>查看原文与来源</button>
+      <label class="follow-check" id="follow-line" hidden><input type="checkbox" id="follow-page" checked />持续关注这个页面</label>
+    </div>
+    <div class="original" id="original" hidden>
+      <p class="original-head"><b>原文</b><span id="original-source">来源 · 今天</span></p>
+      <p id="original-text"></p>
+      <p class="original-meta"><svg class="icon icon-xs"><use href="#i-lock"/></svg>原文、来源时间和原文件会随记录保留；演示不连接真实网页。</p>
+    </div>
+    <label class="field capture-local"><span>粘贴自己的通知（可选）</span><textarea class="input" id="capture-text" maxlength="4000" rows="4" placeholder="例如：周五12:00前提交报名表，带队员名单；材料费50元。"></textarea><small>本地规则整理，不调用模型、不上传。留空使用上方示例；日期与归属请人工核对。</small></label>
+    <p id="capture-local-status" class="form-hint" role="status"></p>
+    <div class="type-row">
+      <span>类型</span>
+      <div class="chips" id="capture-types" role="group" aria-label="按记录类型筛选">
+        <button class="chip is-on" type="button" data-type="all" aria-pressed="true">全部</button>
+        <button class="chip" type="button" data-type="task" aria-pressed="false">事项</button>
+        <button class="chip" type="button" data-type="note" aria-pressed="false">笔记</button>
+        <button class="chip" type="button" data-type="cost" aria-pressed="false">费用</button>
+        <button class="chip" type="button" data-type="milestone" aria-pressed="false">里程碑</button>
+      </div>
+    </div>
+    <button class="btn btn-primary capture-run" type="button" id="capture-run"><svg class="icon icon-sm"><use href="#i-spark"/></svg>本地整理</button>
+    <div class="extract" id="extract" hidden>
+      <div class="extract-head"><b>提取到 <span id="extract-count">2</span> 条</b><span>取消勾选就不要它</span></div>
+      <ul class="extract-list" id="extract-list"></ul>
+      <div class="extract-foot">
+        <button class="btn btn-secondary" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="button" id="capture-accept">收进收件箱</button>
+      </div>
+    </div>
+    <p class="drawer-note"><svg class="icon icon-xs"><use href="#i-shield"/></svg>概念演示：不连接真实邮箱、网页或麦克风。</p>
+  </aside>
+
+  <aside class="drawer drawer-wide" id="drawer-course" role="dialog" aria-modal="true" aria-labelledby="course-edit-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">课程</p><h2 id="course-edit-title">编辑课程</h2><p class="drawer-sub">这里改的是整门课程模板，只影响今后的课次。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <form class="form-stack" id="course-form" autocomplete="off">
+      <input type="hidden" name="id" />
+      <label class="field"><span>课程名称</span><input class="input" name="name" type="text" maxlength="30" placeholder="比如：材料力学" required /></label>
+      <div class="field-row">
+        <label class="field"><span>教师</span><input class="input" name="teacher" type="text" maxlength="20" placeholder="王老师" /></label>
+        <label class="field"><span>地点</span><input class="input" name="room" type="text" maxlength="24" placeholder="实验楼 A302" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>星期</span><select class="input" name="day"><option value="0">周一</option><option value="1">周二</option><option value="2">周三</option><option value="3">周四</option><option value="4">周五</option><option value="5">周六</option><option value="6">周日</option></select></label>
+        <label class="field"><span>颜色</span><select class="input" name="color"><option value="course">课程蓝</option><option value="physics">物理青</option><option value="english">英语紫</option><option value="math">数学橙</option><option value="lab">实验绿</option></select></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>开始节次</span><select class="input" name="start" id="course-start"></select></label>
+        <label class="field"><span>结束节次</span><select class="input" name="end" id="course-end"></select></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>起始周</span><input class="input" name="weekFrom" type="number" min="1" max="20" value="1" /></label>
+        <label class="field"><span>结束周</span><input class="input" name="weekTo" type="number" min="1" max="20" value="16" /></label>
+      </div>
+      <p class="form-error" id="course-error" hidden></p>
+      <div class="drawer-actions">
+        <button class="btn btn-ghost" type="button" data-course-delete hidden>删除课程</button>
+        <button class="btn btn-secondary" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="submit">保存课程</button>
+      </div>
+    </form>
+  </aside>
+
+  <aside class="drawer" id="drawer-occurrence" role="dialog" aria-modal="true" aria-labelledby="occ-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">具体课次</p><h2 id="occ-title">这一次课</h2><p class="drawer-sub">只调整这一次，整门课程的模板不变。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="occ-body"></div>
+  </aside>
+
+  <aside class="drawer drawer-wide" id="drawer-item" role="dialog" aria-modal="true" aria-labelledby="item-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">事项</p><h2 id="item-title">新建事项</h2><p class="drawer-sub">日期、时段、截止和重复都可以在这里一次设定。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <form class="form-stack" id="item-form" autocomplete="off">
+      <input type="hidden" name="id" />
+      <label class="field"><span>标题</span><input class="input" name="title" type="text" maxlength="40" placeholder="比如：完成节点板 CAD 初稿" required /></label>
+      <div class="field-row">
+        <label class="field"><span>类型</span><select class="input" name="kind"><option value="task">事项</option><option value="deadline">截止</option><option value="reminder">提醒</option><option value="blank">留白</option></select></label>
+        <label class="field"><span>关联对象</span><select class="input" name="object"><option value="">不关联</option><option value="contest">结构设计竞赛</option><option value="mechanics">材料力学</option><option value="club">摄影社</option><option value="life">生活</option></select></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>日期</span><input class="input" name="date" type="date" required /></label>
+        <label class="field"><span>阶段</span><select class="input" name="stage" id="item-stage"><option value="">不指定阶段</option></select></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>开始</span><input class="input" name="start" type="time" value="19:00" /></label>
+        <label class="field"><span>结束</span><input class="input" name="end" type="time" value="20:00" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>截止日期（可选）</span><input class="input" name="dueDate" type="date" /></label>
+        <label class="field"><span>截止时刻（可选）</span><input class="input" name="dueTime" type="time" /></label>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>重复</span><select class="input" name="repeat"><option value="none">不重复</option><option value="daily">每天</option><option value="weekly">每周</option></select></label>
+        <label class="field"><span>提前提醒</span><select class="input" name="lead"><option value="0">不提醒</option><option value="10">提前 10 分钟</option><option value="30">提前 30 分钟</option><option value="60">提前 1 小时</option></select></label>
+      </div>
+      <p class="form-hint">提醒随本页演示时钟触发；在设置中推进时间、试响或稍后提醒。系统通知与关窗提醒为模拟。</p>
+      <label class="field"><span>备注</span><textarea class="input" name="note" maxlength="200" placeholder="来源、核对方式或下一步…"></textarea></label>
+      <details id="item-evidence" class="capture-evidence" hidden><summary>查看事项原文</summary><blockquote id="item-original"></blockquote></details>
+      <p class="form-error" id="item-error" hidden></p>
+      <div class="drawer-actions">
+        <button class="btn btn-ghost" type="button" data-item-delete hidden>删除</button>
+        <button class="btn btn-secondary" type="button" data-close>取消</button>
+        <button class="btn btn-primary" type="submit">保存事项</button>
+      </div>
+    </form>
+  </aside>
+
+  <aside class="drawer" id="drawer-event" role="dialog" aria-modal="true" aria-labelledby="event-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">条目</p><h2 id="event-title">详情</h2><p class="drawer-sub">课程与事项都在这里查看。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="event-body"></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-course-io" role="dialog" aria-modal="true" aria-labelledby="course-io-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">课程文件</p><h2 id="course-io-title">导入 / 导出</h2><p class="drawer-sub">CSV 用来批量编辑；ICS 用来交给系统日历。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <section class="drawer-block">
+      <h3>导出</h3>
+      <div class="drawer-actions">
+        <button class="btn btn-secondary" type="button" id="export-csv"><svg class="icon icon-sm"><use href="#i-download"/></svg>导出 CSV</button>
+        <button class="btn btn-secondary" type="button" id="export-ics"><svg class="icon icon-sm"><use href="#i-calendar"/></svg>导出 ICS</button>
+      </div>
+      <p class="panel-foot">CSV 含名称、教师、地点、星期、节次与周次；ICS 按有效课次生成。</p>
+    </section>
+    <section class="drawer-block">
+      <h3>导入 CSV</h3>
+      <button class="btn btn-primary" type="button" id="import-csv"><svg class="icon icon-sm"><use href="#i-file"/></svg>选择 CSV 文件</button>
+      <p class="panel-foot">先预览、逐行检查，确认后才写入当前课表；不读取其他文件。</p>
+    </section>
+    <p class="drawer-note"><svg class="icon icon-xs"><use href="#i-shield"/></svg>概念演示：文件只在本页处理，不会上传。</p>
+  </aside>
+
+  <aside class="drawer drawer-wide" id="drawer-csv-preview" role="dialog" aria-modal="true" aria-labelledby="csv-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">导入预览</p><h2 id="csv-title">检查后再导入</h2><p class="drawer-sub">错误行需要修正，或取消整次导入。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="csv-body"></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-import" role="dialog" aria-modal="true" aria-labelledby="import-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">恢复备份</p><h2 id="import-title">确认覆盖当前数据</h2><p class="drawer-sub">导入前会保留一份内存快照，可以撤销。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="import-body"></div>
+  </aside>
+
+  <input type="file" id="csv-file" accept=".csv,text/csv" hidden />
+  <input type="file" id="backup-file" accept=".json,application/json" hidden />
+
+  <aside class="drawer drawer-wide" id="drawer-notes" role="dialog" aria-modal="true" aria-labelledby="notes-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">随记</p><h2 id="notes-title">所有笔记</h2><p class="drawer-sub">搜索、归档、回收站与 Markdown 导出都在这里。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+    <div id="notes-body"></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-plugins" role="dialog" aria-modal="true" aria-labelledby="plugins-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">插件 · 概念</p><h2 id="plugins-title">侧边栏插件</h2><p class="drawer-sub">插件是放进侧边栏的能力；教务、邮箱与网页关注这类外部应用在「接口」里单独授权。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+
+    <ul class="plugin-list" id="plugin-list">
+      <li class="plugin" data-plugin="calendar">
+        <span class="plugin-mark mark-club"><svg class="icon"><use href="#i-calendar"/></svg></span>
+        <div class="plugin-body"><b>日历订阅</b><small>概念 · 生成 .ics · v0.7</small><div class="perms"><span>读取日历</span><span>只写文件</span></div></div>
+        <button class="switch" type="button" role="switch" aria-checked="true" data-plugin-toggle="calendar" aria-label="日历订阅"><span></span></button>
+      </li>
+      <li class="plugin" data-plugin="ledger">
+        <span class="plugin-mark mark-life"><svg class="icon"><use href="#i-receipt"/></svg></span>
+        <div class="plugin-body"><b>记账</b><small>概念 · 项目费用 · 本地存储</small><div class="perms"><span>写入费用</span></div></div>
+        <button class="switch" type="button" role="switch" aria-checked="false" data-plugin-toggle="ledger" aria-label="记账"><span></span></button>
+      </li>
+      <li class="plugin" data-plugin="focus">
+        <span class="plugin-mark mark-club"><svg class="icon"><use href="#i-clock"/></svg></span>
+        <div class="plugin-body"><b>番茄钟</b><small>概念 · 25 分钟专注 · v0.5</small><div class="perms"><span>读取事项</span><span>计时</span></div></div>
+        <button class="switch" type="button" role="switch" aria-checked="true" data-plugin-toggle="focus" aria-label="番茄钟"><span></span></button>
+      </li>
+      <li class="plugin" data-plugin="refman">
+        <span class="plugin-mark mark-course"><svg class="icon"><use href="#i-book"/></svg></span>
+        <div class="plugin-body"><b>文献管理</b><small>概念 · 只读文献列表 · v0.4</small><div class="perms"><span>读取文献</span><span>需账号</span></div></div>
+        <button class="switch" type="button" role="switch" aria-checked="false" data-plugin-toggle="refman" aria-label="文献管理"><span></span></button>
+      </li>
+    </ul>
+
+    <div class="plugin-install" id="plugin-install-card" hidden>
+      <div class="plugin-install-head"><span class="plugin-mark mark-club"><svg class="icon"><use href="#i-file"/></svg></span><div><b>课表导出 · 本地文件</b><small>待安装 · v0.3 · 来自本机文件</small></div></div>
+      <div class="perms"><span>读取课表</span><span>只写文件</span><span>可随时关闭</span></div>
+      <p>安装后只读取本地课表，导出时由你选择位置；演示不会真的读取文件。</p>
+      <div class="plugin-install-actions">
+        <button class="mini-primary" type="button" id="plugin-install-ok">允许并启用</button>
+        <button class="mini-btn" type="button" id="plugin-install-cancel">取消</button>
+      </div>
+    </div>
+
+    <div class="diagnostics">
+      <button class="diag-toggle" type="button" id="diag-toggle" aria-expanded="false">开发者诊断<svg class="icon icon-sm"><use href="#i-chevron-down"/></svg></button>
+      <div class="diag-body" id="diag-body" hidden>
+        <dl>
+          <div><dt>运行中</dt><dd id="diag-running">3</dd></div>
+          <div><dt>缺失依赖</dt><dd>0</dd></div>
+          <div><dt>最近错误</dt><dd>无</dd></div>
+          <div><dt>监听 / 定时器</dt><dd>2 / 1</dd></div>
+        </dl>
+        <p>关闭插件时先取消在途请求，再释放监听与定时器。</p>
+        <div class="dev-tools">
+          <p class="dev-title">演示数据</p>
+          <div class="drawer-actions">
+            <button class="mini-btn" type="button" id="dev-export">导出 JSON</button>
+            <button class="mini-btn" type="button" id="dev-import">恢复备份</button>
+            <button class="mini-btn" type="button" id="dev-reset">重置示例</button>
+          </div>
+          <p class="panel-foot">只影响本页内存；刷新后自动回到示例数据。</p>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-secondary" type="button" id="plugin-install"><svg class="icon icon-sm"><use href="#i-plus"/></svg>从文件安装</button>
+
+
+    <p class="drawer-note">概念演示：开关不加载真实插件，也不会读写本机文件。教务、邮箱与网页关注在「接口」中使用示例流程。</p>
+  </aside>
+
+  <aside class="drawer" id="drawer-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+    <header class="drawer-head">
+      <div><p class="eyebrow">设置</p><h2 id="settings-title">外观与工作台</h2><p class="drawer-sub">设置与系统流程只在本页演示，刷新后回到默认；不改变电脑系统设置。</p></div>
+      <button class="icon-btn" type="button" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+    </header>
+
+    <div class="set-block">
+      <p class="set-label">外观</p>
+      <p class="more-links"><a href="../../demo/index.html">设计说明</a><a href="../../concept/index.html">旧版索引</a></p>
+      <div class="theme-cards" role="radiogroup" aria-label="外观主题">
+        <button class="theme-card" type="button" role="radio" aria-checked="true" data-theme-choice="classic">
+          <span class="theme-swatch theme-swatch-classic" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="theme-card-body"><b>经典</b><small>旧版配色与圆角，信息更中性。</small></span>
+        </button>
+        <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="paper">
+          <span class="theme-swatch theme-swatch-paper" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="theme-card-body"><b>纸面</b><small>暖纸底、陶土主色与衬线标题。</small></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="set-block">
+      <p class="set-label">布局</p>
+      <p class="set-note">对象与计划收在功能栏的「项目」里，点开从左侧滑出；外部应用收在「接口」，侧边栏功能收在「插件」。随记在上方主导航，提醒、运行、附件目录与更新在本页设置中。</p>
+    </div>
+
+    <div id="system-settings"></div>
+    <p class="drawer-note">演示站点不写入本地存储；外观选择只保留在当前页面。</p>
+  </aside>
+
+  <aside class="drawer" id="drawer-school" role="dialog" aria-modal="true" aria-labelledby="school-title" hidden>
+    <header class="drawer-head"><div><h2 id="school-title">教务接入</h2><p class="drawer-sub">模拟登录 → 读取 → 核对 → 导入。同一份课程数据供课表和日历使用。</p></div><button class="icon-btn" type="button" data-close aria-label="关闭教务接入"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <p class="system-disclosure">模拟 · 仅使用虚构课程，不连接学校、不读取账号和 Cookie。</p>
+    <div id="school-demo" aria-live="polite"></div>
+  </aside>
+
+  <aside class="drawer" id="drawer-attachments" role="dialog" aria-modal="true" aria-labelledby="attachments-title" hidden>
+    <header class="drawer-head"><div><h2 id="attachments-title">附件</h2><p class="drawer-sub">选择本机文件后只记录名称、大小和归属，不读取内容或上传。示例附件可直接加入。</p></div><button class="icon-btn" type="button" data-close aria-label="关闭附件"><svg class="icon"><use href="#i-close"/></svg></button></header>
+    <label class="field"><span>归属对象</span><select class="input" id="attachment-object"><option value="contest">结构设计竞赛</option><option value="mechanics">材料力学</option><option value="club">摄影社</option><option value="life">生活</option></select></label>
+    <div class="system-actions"><button class="btn btn-primary" type="button" data-system-action="pick-file">选择文件</button><button class="btn btn-secondary" type="button" data-system-action="sample-file">加入示例附件</button></div>
+    <input id="attachment-files" type="file" multiple hidden />
+    <p class="form-hint" id="attachment-status" role="status">目录路径为模拟；文件记录随备份导出，刷新后重置。</p>
+    <ul class="system-files" id="attachment-list"></ul>
+  </aside>
+
+  <div class="system-alert" id="system-reminder" role="status" aria-live="polite" hidden></div>
+  <div class="system-tray" id="system-tray" role="region" aria-label="模拟托盘" hidden></div>
+
+  <div class="account-center" id="account-center" role="dialog" aria-modal="true" aria-labelledby="account-center-title" hidden>
+    <div class="acct-shell">
+      <aside class="acct-brand">
+        <span class="acct-brand-mark"><svg class="icon"><use href="#i-spark"/></svg></span>
+        <h2>把课程、事项和笔记<br />织成有序的一天。</h2>
+        <p>账号页只在本页模拟：没有服务器，也没有上传。</p>
+        <ul>
+          <li><svg class="icon icon-xs"><use href="#i-sync"/></svg>跨设备同步（演示）</li>
+          <li><svg class="icon icon-xs"><use href="#i-cloud"/></svg>云端 AI 额度（演示）</li>
+          <li><svg class="icon icon-xs"><use href="#i-users"/></svg>班级共享（演示）</li>
+        </ul>
+        <button class="text-btn acct-guest" type="button" data-account-close>先不登录，继续浏览</button>
+      </aside>
+      <div class="acct-panel">
+        <header class="acct-panel-head">
+          <div><p class="eyebrow">账号中心</p><h1 id="account-center-title">登录几微</h1></div>
+          <button class="icon-btn" type="button" data-account-close aria-label="关闭账号中心"><svg class="icon"><use href="#i-close"/></svg></button>
+        </header>
+        <div class="acct-body" id="acct-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-labelledby="palette-title" hidden>
+    <div class="palette-box">
+      <div class="palette-head">
+        <svg class="icon icon-sm"><use href="#i-command"/></svg>
+        <h2 class="sr-only" id="palette-title">命令</h2>
+        <input id="palette-input" type="text" placeholder="搜索命令、对象、事项、笔记、课程…" autocomplete="off" spellcheck="false" aria-label="搜索或运行命令" />
+        <kbd class="kbd">Esc</kbd>
+      </div>
+      <ul class="palette-list" id="palette-list" role="listbox" aria-label="可用命令"></ul>
+      <p class="palette-foot"><span>↑↓ 选择</span><span>Enter 打开</span><span>N 快速加事项</span></p>
+    </div>
+  </div>
+
+  <div class="quick-add" id="quick-add" role="dialog" aria-modal="true" aria-labelledby="quick-add-title" hidden>
+    <div class="quick-add-box">
+      <header class="quick-add-head">
+        <span class="quick-add-mark" aria-hidden="true"><svg class="icon"><use href="#i-plus"/></svg></span>
+        <div><h2 id="quick-add-title">快速加事项</h2><p>一句话放进今天，也可以写「明天 16:00」。</p></div>
+        <kbd class="kbd">N</kbd>
+      </header>
+      <form id="quick-add-form">
+        <label class="sr-only" for="quick-add-input">事项内容</label>
+        <input id="quick-add-input" type="text" autocomplete="off" spellcheck="false" placeholder="明晚 8 点交报名表" />
+        <p class="quick-add-preview" id="quick-add-preview" aria-live="polite">按 Enter 加进今天</p>
+        <div class="quick-add-actions">
+          <button class="mini-btn" type="button" data-quick-add-close>取消</button>
+          <button class="mini-primary" type="submit">加进时间线</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="idea-modal" id="idea-modal" role="dialog" aria-modal="true" aria-labelledby="idea-modal-title" hidden>
+    <div class="idea-modal-box">
+      <header>
+        <span class="idea-code" id="idea-modal-code">000</span>
+        <span class="status-label" id="idea-modal-status">下一步</span>
+        <button class="icon-btn" type="button" data-idea-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button>
+      </header>
+      <h2 id="idea-modal-title">想法</h2>
+      <p id="idea-modal-summary"></p>
+      <p class="idea-modal-where" id="idea-modal-where"></p>
+      <div class="idea-modal-actions">
+        <button class="btn btn-secondary" type="button" data-idea-close>知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+  <script src="next.js" defer></script>
+</body>
+</html>

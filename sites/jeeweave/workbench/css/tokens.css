@@ -15,6 +15,7 @@
   --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   --r-xs: 5px; --r-sm: 8px; --r-md: 11px; --r-lg: 14px; --r-xl: 18px;
+  --gap-card: 12px;
   --ease: cubic-bezier(.32, .72, 0, 1);
   --dur: 170ms;
   --topbar-h: 56px;
