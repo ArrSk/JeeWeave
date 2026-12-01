@@ -1,5 +1,11 @@
 # 当前架构与插件化演进
 
+2026-11-17（当前concept网页）：对象type字段可为内置类型键或用户自定义分类字符串，分类建议由现有对象推导；未知分类保留、使用默认外观，无单独分类数据库或业务副本。静态外壳升级20261117-2缓存新增排版CSS，业务备份version1兼容不变。接口边界见[概念页契约](development/参赛概念页独立功能契约.md)。
+
+2026-11-17（仅当前concept网页）：同一业务快照同步写入localStorage `jeeweave.concept.workspace.v1`，加载时复用备份校验再调用原restoreBusiness；featureState仅作为本机可选设置保存，业务JSON备份仍兼容version1。写入由提交事件后的microtask、异步toast及pagehide覆盖，快照签名去重；损坏存档阻止覆盖，写失败显式提示，跨页storage事件阻止旧页面自动覆盖。相对scope的manifest/service worker只缓存当前静态外壳，业务数据不进Cache Storage、不上传。UI独立收件箱仍读原state.inbox，项目标签仍用chips，无业务副本。
+
+2026-11-16（仅静态概念Demo）：多课表成为各自持有课程/学期/作息/调整的记录，活动表访问器兼容旧页面读写；项目栏目按配置引用原记录或保存项目内清单/文字，日历侧栏读取同一份事项。备份兼容旧单表并优先恢复多表字段。详细提供者、提交点与失败守卫见[概念页契约](development/参赛概念页独立功能契约.md)。不改变桌面主线架构或原生客户端。
+
 2026-11-02 修复：新增loom-render只读today服务并建立今天专用DOM，不改业务模型。原今天section仍是功能宿主，旧列表隐藏，原提醒和编辑/其它事项弹层保留；专用呈现离开时移除。完成仍由原today处理器提交，design-experience仅增加经纬可见撤销落点。renderer按已提交事件重读，离开停止定时器/观察器/帧；CSS骨架作用域隔离。Ctrl+K保留原查找，Ctrl+P为经纬页面导航。
 
 2026-11-02 骨架第1期：skeleton-runtime通过普通页/动态提醒enter挂钩搬移当前原节点，注释锚点恢复精确DOM顺序；不替换host.navigate、页面实例或存储。loom-nav消费modules开关与host.inventory注册状态形成目录，再经原navigate/assistant.open执行。Ctrl+K由经纬页面面板接管，资料搜索搬移原面板并复用原服务；search.open可接收可见触发节点用于焦点返回。所有新增监听仍归workspace生命周期，无新增异步业务资源。
@@ -118,3 +124,7 @@ workspace-transfer继续组织业务及附件；reminder-transfer只负责可迁
 对象通过notes.capture命令传发起对象，journal在新建草稿保留pendingObjectId；正式发布经现有跨键事务同时保存笔记与对象引用，草稿与正式记录分开，编辑不重新分配归属。今天仍是查询投影，只用公共items.toggle写原事项；日期计算复用planning纯函数，改期重复按原定日期完成。今天投影增加date用于点击前的跨日校验，未新建完成集合或改变插件装载机制。
 
 快速安排仍归items：item-schedule-ui负责小表单与同范围生命周期，items.schedule以打开时快照检查冲突，追加原executionSlots并沿用原子保存。时段ID在打开时确定以支持幂等重试；今天、日历、对象继续查询原记录，不另存今天任务或创建系统提醒。
+
+## 网页Demo工具数据与编辑入口 · 2026-11-16
+
+当前concept静态Demo的时间线/项目/日历共用原事项及记录编辑器；收件安排在显式保存规范事项时才移出原收件，撤销还原同一快照。独立工具增加可选tools备份数据（专注时长、文献清单），运行中的计时会话只留内存，关闭/移除暂停、离页清理；原桌面架构不变。具体提交点、兼容和本地验证见[网页契约](development/参赛概念页独立功能契约.md)及[当前交接](HANDOVER.md)。
