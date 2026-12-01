@@ -38,6 +38,23 @@ jobs:
       - run: pnpm build
       - run: pnpm smoke
 
+  site-workbench:
+    name: Site workbench
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm site:check:css
+      - run: pnpm site:test
+      - run: pnpm site:build
+
   desktop-windows:
     name: Desktop Windows
     runs-on: windows-latest
