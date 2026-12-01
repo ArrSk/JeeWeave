@@ -52,6 +52,20 @@ const timer = setTimeout(() => {
 
 async function main() {
   const ses = session.fromPartition('selftest-' + Date.now());
+  // 导出备份会真的触发一次浏览器下载。不接管的话 Electron 会弹系统保存对话框，
+  // 自测被挂住直到超时（这是站点自测里那个 blob: 下载弹窗的来源）。
+  // 这里统一落到本次运行的临时目录，跑完随输出目录一起清理。
+  const downloadDir = path.join(OUT, 'downloads');
+  fs.mkdirSync(downloadDir, { recursive: true });
+  const downloads = [];
+  ses.on('will-download', (event, item) => {
+    const target = path.join(downloadDir, item.getFilename());
+    item.setSavePath(target);
+    item.once('done', (_event, state) => {
+      downloads.push({ filename: item.getFilename(), state, path: target });
+      fs.appendFileSync(LOG, 'DOWNLOAD ' + state + ' ' + item.getFilename() + '\n');
+    });
+  });
   const win = new BrowserWindow({
     width: 1440, height: 900, show: false,
     webPreferences: { offscreen: true, backgroundThrottling: false, contextIsolation: true, session: ses }
@@ -1328,6 +1342,28 @@ async function main() {
   ok('导出含真实数据（' + bk1.blocks + ' 块 / ' + bk1.notes + ' 篇 / ' + bk1.costs + ' 条）',
      bk1.blocks > 0 && bk1.notes > 0 && bk1.costs > 0);
 
+  // 导出按钮会真的发起下载：确认它静默落盘且内容是合法备份，而不是弹框等人点。
+  const download = await new Promise(resolve => {
+    const started = Date.now();
+    const tick = () => {
+      const done = downloads.find(item => item.state === 'completed');
+      if (done) return resolve(done);
+      if (Date.now() - started > 5000) return resolve(downloads[0] || null);
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+  const downloadOk = await (async () => {
+    if (!download || download.state !== 'completed') return { ok: false, why: '没有完成的下载' };
+    try {
+      const payload = JSON.parse(fs.readFileSync(download.path, 'utf8'));
+      return { ok: payload.app === 'jeeweave' && !!payload.data, why: download.filename };
+    } catch (error) {
+      return { ok: false, why: String(error.message).split('\n')[0] };
+    }
+  })();
+  ok('导出备份静默落盘且内容可解析（' + downloadOk.why + '）', downloadOk.ok);
+
   // 恢复：只保留 3 块
   const chooseBackup = `(() => {
     const data = jeeWeave.getState();
@@ -1745,10 +1781,12 @@ async function main() {
   await waitFor(`!!document.getElementById('objs-capsule')`, 1500, 25);
   const xssInjected = await run(`(() => {
     const payload = 'XSS<img src=x onerror="window.__xss=1">';
-    const exported = window.jeeWeave.exportJSON();
-    exported.data.objects['obj-xss'] = { name: payload, kind: '项目', color: '#2e796a', stages: [] };
-    exported.data.stages['obj-xss'] = 0;
-    const result = window.jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data: exported.data }));
+    // 这里只需要一份工作区快照做 XSS 注入，用 getState() 即可；
+    // exportJSON() 会真的发起一次浏览器下载，属于无谓副作用。
+    const data = window.jeeWeave.getState();
+    data.objects['obj-xss'] = { name: payload, kind: '项目', color: '#2e796a', stages: [] };
+    data.stages['obj-xss'] = 0;
+    const result = window.jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data }));
     return { ok: !!result.ok };
   })()`);
   ok('带标签的对象名可导入', xssInjected.ok === true);
