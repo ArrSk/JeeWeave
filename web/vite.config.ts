@@ -15,7 +15,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // PWA 从 M0 就开启：手机"加到主屏幕"是这个应用的手机端主要形态（docs/ROADMAP.md M2）
+    // PWA 从 M0 就开启：手机"加到主屏幕"是这个应用的手机端主要形态（阶段安排见已归档的 docs/history/ROADMAP-2026-11-11.md）
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],

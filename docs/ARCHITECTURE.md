@@ -1,5 +1,20 @@
 # 当前架构与插件化演进
 
+## 技术栈
+
+下表记录当前仓库中各版本的实现。参赛 Demo 是整体体验参考，Windows 桌面是现行开发主线。正式 Web/PWA 和参赛 Demo 是两套独立实现。
+
+| 版本 | 界面与运行时 | 业务数据 | 源码与说明 |
+| --- | --- | --- | --- |
+| Windows 桌面 | Electron，主进程使用 Node.js，渲染层使用原生 HTML、CSS 和 JavaScript ES Modules。通过 preload 和 IPC 调用文件、教务导入与系统提醒等能力。 | 主进程维护版本化 workspace.json，使用原子替换。渲染层 localStorage 用于兼容。 | [桌面技术框架](../desktop/README.md#技术框架) |
+| 正式 Web/PWA | React 19、TypeScript、Vite、Tailwind CSS，Zustand 管界面状态，PWA 由 service worker 支持。 | IndexedDB，通过 Dexie 和共享 data 仓储访问。 | [Web 说明](../web/README.md) · [Web 依赖](../web/package.json) |
+| 参赛工作台 Demo | 静态 HTML、CSS 和 JavaScript，由 Node.js 脚本构建。本机模型路径按需用 Web Worker 和 Transformers.js 运行固定版本的 Qwen3-0.6B ONNX 模型，依赖设备的 WebGPU 支持。 | 浏览器 localStorage 保存演示工作区，JSON 用于备份。 | [参赛站点说明](../sites/README.md) |
+| Android Beta | Java Activity 加系统 WebView。构建复用桌面白名单内的渲染资源和业务模块，用原生桥提供存储等系统能力。 | 应用私有目录中的 workspace.json 由 Android AtomicFile 保存。 | [Android 说明](../mobile/README.md) |
+
+共享工作区通过 pnpm 管理，由 TypeScript 编写的 core、data、ui、platform 包提供模型、仓储和公共能力。端之间按已有边界复用代码，实际共享范围见下方「已有模型的职责」。Node、pnpm 和依赖版本以仓库[根配置](../package.json)、[Web 配置](../web/package.json)和[锁文件](../pnpm-lock.yaml)为准。
+
+账户系统、自选网盘或 iCloud 同步、官方云端和社区服务属于后续方案，服务端框架、数据库与部署方式待定。参赛 Demo 的现有本机模型与规划中的会员官方语义模型是两项独立能力。iOS 风交互描述的是体验方向。
+
 2026-11-17（当前concept网页）：对象type字段可为内置类型键或用户自定义分类字符串，分类建议由现有对象推导；未知分类保留、使用默认外观，无单独分类数据库或业务副本。静态外壳升级20261117-2缓存新增排版CSS，业务备份version1兼容不变。接口边界见[概念页契约](development/参赛概念页独立功能契约.md)。
 
 2026-11-17（仅当前concept网页）：同一业务快照同步写入localStorage `jeeweave.concept.workspace.v1`，加载时复用备份校验再调用原restoreBusiness；featureState仅作为本机可选设置保存，业务JSON备份仍兼容version1。写入由提交事件后的microtask、异步toast及pagehide覆盖，快照签名去重；损坏存档阻止覆盖，写失败显式提示，跨页storage事件阻止旧页面自动覆盖。相对scope的manifest/service worker只缓存当前静态外壳，业务数据不进Cache Storage、不上传。UI独立收件箱仍读原state.inbox，项目标签仍用chips，无业务副本。
@@ -20,7 +35,7 @@
 
 ## 底层职责与产品方向
 
-业务能力的归属、底座职责和跨插件验收依据[项目总纲](product/项目介绍与规划.md)；本节记录相应的运行机制与实现边界。
+业务能力的归属、底座职责和跨插件验收依据[项目总纲](product/整体设计/项目总纲.md)；本节记录相应的运行机制与实现边界。
 
 产品以对象与事情保留背景和目标，课程与学习是首先落地的场景。宿主负责连接能力，业务规则由各插件提供；课程表不承担其他功能的总入口或所有数据的父容器。
 
@@ -76,7 +91,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 
 对象 Beta 提供手动主归属、聚合详情与原功能跳转；课次来源按原日期识别，事项可设多段独立投入，今天按原事项汇集。阶段时段可挂 phaseId；重复时段挂 occurrenceDate，完成原定那次而非执行移动后的日期。多对象、自动整组排期与完整领域工作台仍未实现。
 
-产品语言、示例和页面分工见[对象与事情设计](product/对象与事情设计.md)；字段、身份、查询、删除和迁移见[对象关联与迁移](design/对象关联与迁移.md)。
+产品语言、示例和页面分工见[对象与事情设计](product/整体设计/对象与事情设计.md)；字段、身份、查询、删除和迁移见[对象关联与迁移](design/对象关联与迁移.md)。
 
 ## 分层约束
 

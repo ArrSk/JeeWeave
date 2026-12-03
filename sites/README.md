@@ -7,9 +7,14 @@
 | `jeeweave/workbench/` | 当前参赛工作台，构建到 `/`。`index.html` 管页面结构，`css/` 管样式，`js/app.js` 接线，`js/core.js`、`js/command-core.js`、`js/exam-plan.js` 承担各自的独立逻辑，`js/seed.js` 提供示例数据。 |
 | `jeeweave/concept/` | 旧版概念页，构建到 `/classic/`，供对照和回退。 |
 | `jeeweave/demo/` | 设计说明页面，发布在 `/about/`。 |
+| `jeeweave/teacher/` | 教师体验页，构建到 `/teacher/`。包含虚构调课、命令与表单双向编辑、组件开关和经验清单的操作示例。 |
 | `jeeweave/tests/` | 当前工作台、旧概念页和历史原型的测试。按下文选择入口。 |
 | `jeeweave/archive/` | [未纳入发布的原型和试验](jeeweave/archive/README.md)。 |
 | `jeeweave/dist/` | 本地静态构建产物。构建会重建此目录，由 Git 忽略。 |
+
+## 教师体验展示
+
+[教师体验页](https://jeeweave-teaching-review.tangyjellyfish8.chatgpt.site)供老师直接体验。仓库内的[单文件 HTML](jeeweave/teacher/几微-教师体验.html)也可直接发送，双击离线打开。体验覆盖虚构调课、组件开关、命令与表单双向编辑以及 Skill 计划应用。助手输出采用预设示意，Skill 和插件安装均为可操作原型。页面另提供电脑与手机浏览器可打开的[完整公开 Demo](https://jeeweave-jvcwncypndb.qoder.zone/?experience=1)，简述营收设想和多端互通方向。
 
 ## 本地开发与检查
 

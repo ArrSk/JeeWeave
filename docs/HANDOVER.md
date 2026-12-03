@@ -2,9 +2,21 @@
 
 当前工作与下一步见 [PROGRESS](PROGRESS.md)。这里保留详细交接和历次验证记录。
 
+参赛 Demo 用于体验收件、对象、事项、日历和功能开关的整体组合。桌面端的课表编辑与导入、事项连续修改、备份与迁移可分别作为具体流程的参考。体验入口和验证范围见[参赛站点说明](../sites/README.md)与下方交接记录。
+
 StudyHack 最终提交前须实现并验收[评委体验流程](competition/2026-11-20_StudyHack参赛文档/评委体验流程.md)。2026-11-26 已记录主线、可选备考演示和提交验收条件。当前继续修复 Bug、完善现有功能。
 
 2026-11-25 及更早的交接记录已原样归档到 [history/HANDOVER-2026-11.md](history/HANDOVER-2026-11.md)。
+
+## 文档结构重整 · 2026-12-02
+
+- `docs/` 改为现行层与历史层两层。判断标准是“现在还成立吗”：现行层不带日期前缀、有人负责更新；历史层带日期前缀、只读、只调整链接深度而不改写原检查事实。
+- 移动 51 个文件：实施记录与验收 → `history/records/`（11 份，统一加 `YYYY-MM-DD-` 前缀）；早期交接 → `history/handover/`；被取代的参赛帖子版本、默认命名截图、已结束赛事材料 → `archive/`。`design/` 从 21 份降到 6 份规格与契约；任务台账迁入 `待完成任务库/`；`development/` 只留现行流程与工程接口。
+- 共用图片统一到 `docs/assets/`、`docs/design/assets/`、各赛事的 `assets/`；删除空的 `docs/images/`、`figures/` 和已空的赛事目录。
+- 《文件用途索引》由 124 KB 逐文件清单改为目录级说明；`scripts/audit-repository.mjs` 改为“目录覆盖 + 链接有效 + 日期只出现在历史层”校验。分层规则写入 `AGENTS.md`。
+- 校验结果：`node scripts/audit-repository.mjs` 通过，751 个文件、880 条本地链接、0 断链；`docs/` 全部 Markdown 为合法 UTF-8；Git 正确识别 60 组重命名。
+- 同步修改的代码注释：`web/src/shell/SettingsPage.tsx`、`shared/packages/platform/src/web.ts`、`web/vite.config.ts`、`sites/jeeweave/workbench/js/command-core.js`。均为注释与文本，未重新运行各端构建、单测与交互测试。
+- 遗留：`history/DESIGN-VERSIONS.md`、`history/ENVIRONMENT.md`、`history/handover/2026-11-25-参赛版交接.md`、`research/产品与商业化研究.md`、`research/移动端存储与调试研究.md` 存在多个一级标题，属历史写作原貌，按“不改写历史事实”保留。
 
 ## 参赛工作台交付前自检 · 2026-11-30
 
@@ -182,7 +194,7 @@ StudyHack 最终提交前须实现并验收[评委体验流程](competition/2026
 
 ## 参赛工作台工程闸门、自测提速与结构拆分 · 2026-11-28
 
-- 按[开发提速方案](design/参赛工作台开发提速方案-2026-11-28.md)完成 WP-A/E/B/C/F，并修复 D1、D3、D5、D12。新增零依赖 `site:check:css`：跨表覆盖与媒体外置已清零、同文件重复 11 保留、小字号已清零、静态内联布局已清零，运行时网格/宽度由检查器识别跳过，新增即报错。构建对 32 个本地资源按内容哈希打 `?v=`，设置页版本与 build-tag 一致。自测支持 `--only`/`--with` 和依赖校验，新增对象名转义与附件筛选/详情回归，完整 189 项通过、0 失败、10 提示，耗时约 54 秒；命令与备考逻辑测试 24 项通过。
+- 按[开发提速方案](history/records/2026-11-28-参赛工作台开发提速方案.md)完成 WP-A/E/B/C/F，并修复 D1、D3、D5、D12。新增零依赖 `site:check:css`：跨表覆盖与媒体外置已清零、同文件重复 11 保留、小字号已清零、静态内联布局已清零，运行时网格/宽度由检查器识别跳过，新增即报错。构建对 32 个本地资源按内容哈希打 `?v=`，设置页版本与 build-tag 一致。自测支持 `--only`/`--with` 和依赖校验，新增对象名转义与附件筛选/详情回归，完整 189 项通过、0 失败、10 提示，耗时约 54 秒；命令与备考逻辑测试 24 项通过。
 - WP-D 完成页面视图拆分：三组纯函数与 15 个视图（附件、随记、账目、课表、对象、事项/复盘、日历、联系人、物品、模板、账户、课表设置、今天、备考、收件箱）共 18 个模块，app.js 从 9363 行降到 5860 行。视图通过 `window.JWAppViews.<name>(api)` 获取公开能力，命令层复用同名导出；命令接线测试同时扫描拆分模块；CSS 闸门扩展扫描 `js/app/**`，内联样式 69 处（index 35、app.js 3、模块 31）继续可见，没有因拆分而逃出检查。
 - D1 将对象抽屉卡片改为 `.obj-tile`，跨表撞车清零；对象页仍用 `views.css` 卡片样式，抽屉外观经前后截图核对不变。
 - 后续无需授权的修复：D5 的 8 处空 `catch` 全部改为带上下文的 `console.error`；D7 的 82 处小于 11px 字号升到 11px（完整自测含窄屏段通过）；D8 两段 `@media` 迁入 `responsive-end.css` 顶部并保持原顺序；D9 删除对象页 4 张重复静态卡；D13 补 `shared/packages/workbench-base/package.json`（`node --test` 6 项通过）；D21 对象待办数按写入周期缓存。CSS 基线 W1/E2 清零。

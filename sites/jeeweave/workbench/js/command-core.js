@@ -2,7 +2,7 @@
    只放不碰 DOM、不碰 store 的协议部分，可被 node --test 直接测。
    浏览器通过 window.JWCommands 读取。
 
-   设计要点（见 docs/design/参赛工作台命令层整改分析-2026-11-26.md）：
+   设计要点（见 docs/history/records/2026-11-26-参赛工作台命令层整改分析.md）：
    - 查询直接返回；写入先 prepare 出一次性票据，confirm 才落盘。
    - 票据绑定命令身份与 owner 代际；功能开关变化后旧票据必须失效。
    - 参数缺项或非法时 prepare 抛具体错误，不返回半成品。

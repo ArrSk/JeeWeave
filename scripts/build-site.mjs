@@ -5,8 +5,9 @@
  *   /            → 新版工作台（sites/jeeweave/workbench/）
  *   /classic/    → 旧版参赛页（sites/jeeweave/concept/），保留用于对照与回退
  *   /about/      → 设计说明（sites/jeeweave/demo/）
+ *   /teacher/    → 教师体验页（sites/jeeweave/teacher/）
  *
- * Source of truth 分别在 workbench/、concept/ 和 demo/。
+ * Source of truth 分别在 workbench/、concept/、demo/ 和 teacher/。
  * 生成目录 dist/ 不保留手改，改源码后重新构建。
  */
 import { createHash } from 'node:crypto'
@@ -98,9 +99,11 @@ await copyDirectory(CLASSIC, CLASSIC_OUT)
 // 根路径 /shots/ 保留参赛帖引用的截图
 await copyDirectory(path.join(CLASSIC, 'shots'), SHOTS_OUT)
 
-// The explainer keeps its own relative assets and links back to the concept
-// demo with ../; the competition edition ships no other pages.
+// Both explainer pages keep their own relative assets.
 await copyDirectory(DEMO, ABOUT)
+const teacherOut = path.join(DIST, 'teacher')
+await mkdir(teacherOut, { recursive: true })
+await copyFile(path.join(SITE, 'teacher', '几微-教师体验.html'), path.join(teacherOut, 'index.html'))
 
 const shortHash = (buffer) => createHash('sha256').update(buffer).digest('hex').slice(0, 8)
 
