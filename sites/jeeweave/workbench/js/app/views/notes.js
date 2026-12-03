@@ -117,13 +117,17 @@
       if (id && !Object.prototype.hasOwnProperty.call(api.OBJECTS, id)) throw Error('没有这个对象：' + id);
     }
 
-    function createNote(fields) {
+    function buildNote(fields) {
       validateNoteObject(fields.objectId);
       var now = new Date();
       var id = 'n-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-      var record = Object.assign({ id: id, title: '', body: '', objectId: '', date: api.DEMO_ISO,
+      return Object.assign({ id: id, title: '', body: '', objectId: '', date: api.DEMO_ISO,
         time: String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') }, fields);
-      return api.mutateRecord('notes', id, { create: record }, '已新建随记：' + record.title, 8000);
+    }
+
+    function createNote(fields) {
+      var record = buildNote(fields);
+      return api.mutateRecord('notes', record.id, { create: record }, '已新建随记：' + record.title, 8000);
     }
 
     function updateNote(id, fields, expected) {
@@ -191,6 +195,7 @@
       openNoteEditor: openNoteEditor,
       findNote: findNote,
       prepareNoteFields: prepareNoteFields,
+      buildNote: buildNote,
       createNote: createNote,
       updateNote: updateNote,
       saveNote: saveNote,

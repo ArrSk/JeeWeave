@@ -32,7 +32,9 @@
     var modelHint = $('[data-assistant-model-hint]');
     var modelEdit = $('[data-assistant-model-edit]');
     var send = assistantForm.querySelector('[type="submit"]');
-    var modelHost = $('#assistant-model-host');
+    var configuration = $('#assistant-configuration');
+    var configurationStatus = $('#assistant-configuration-status');
+    var selectedModel = '';
     var consent = $('#assistant-model-consent');
     var confirmDownload = $('[data-assistant-download]');
     var pendingDownload = null;
@@ -48,6 +50,7 @@
     function toggleDock(force) {
       var open = typeof force === 'boolean' ? force : !dock.classList.contains('is-open');
       if (open && !assistantAvailable()) return;
+      if (open) refreshConfiguration();
       if (open && !dock.classList.contains('is-open')) {
         var active = document.querySelector('[data-view][data-active]');
         originView = active ? active.dataset.view : '';
@@ -71,6 +74,36 @@
 
     function assistantAvailable() {
       return api.featureOn('assistant') && api.installStage('assistant') === 'opened';
+    }
+
+    function canInteract() {
+      return api.model().ready || api.practice;
+    }
+
+    function refreshConfiguration() {
+      var model = api.model();
+      var signature = model.provider + ':' + model.host;
+      if (selectedModel && selectedModel !== signature) stopModel();
+      selectedModel = signature;
+      configuration.hidden = model.ready;
+      configuration.querySelector('b').textContent = api.practice ? '模型助手暂不可用' : '助手暂不可用';
+      configurationStatus.textContent = model.provider === 'member'
+        ? '会员默认的官方 AI 尚未接通。请在设置切换为浏览器本机模型。'
+        : '尚未配置模型。请先到设置保存模型配置。';
+      if (api.practice && !model.ready) configurationStatus.textContent += '此处仍可试用示例命令。';
+      $('#assistant-entry').hidden = !canInteract();
+      assistantForm.hidden = !canInteract();
+      textModeButton.hidden = !model.ready;
+      textSection.hidden = !textMode || !model.ready;
+      modelEdit.hidden = !model.ready || modelMode || !textItems.length;
+      if (!model.ready && textMode) {
+        textMode = false;
+        modelMode = false;
+        textModeButton.setAttribute('aria-pressed', 'false');
+        textModeButton.textContent = '用本机模型整理文字';
+        assistantInput.placeholder = '例如：12.8截止提交英语作文作业';
+      }
+      modelBusy(Boolean(job));
     }
 
     function clearAssistantDraft() {
@@ -224,7 +257,6 @@
       send.disabled = busy;
       assistantInput.disabled = busy;
       textReview.inert = busy;
-      modelHost.disabled = busy;
       reset.textContent = busy ? '停止生成' : '开始新的整理';
       reset.hidden = !busy && !textSource;
     }
@@ -493,7 +525,7 @@
       var current = index < 0 ? null : Object.assign({}, textItems[index], {
         object: api.OBJECTS[textItems[index].objectId]?.name || '',
       });
-      worker.postMessage({ text: text, current: current, host: modelHost.value });
+      worker.postMessage({ text: text, current: current, host: api.model().host });
     }
 
     function editTarget(text) {
@@ -524,6 +556,7 @@
     }
 
     function submitModelText() {
+      if (!api.model().ready) return;
       var text = assistantInput.value.trim();
       if (!text || job) return;
       resetConfirm.hidden = true;
@@ -562,13 +595,13 @@
       }
       if (index === -1) textOrigin = 'model';
       if (worker) { runApprovedModel(text, index); return; }
-      pendingDownload = { text: text, index: index, host: modelHost.value };
+      pendingDownload = { text: text, index: index, host: api.model().host };
       showDownloadRequest();
       confirmDownload.focus();
     }
 
     function showDownloadRequest() {
-      $('#assistant-model-consent-detail').textContent = '将从「' + modelHost.selectedOptions[0].textContent +
+      $('#assistant-model-consent-detail').textContent = '将从「' + api.model().hostName +
         '」加载约 570 MB 的模型。已有缓存时会尝试复用，输入内容留在浏览器里。';
       consent.hidden = false;
       textStatus.textContent = '请确认是否下载模型。';
@@ -581,7 +614,7 @@
 
     confirmDownload.addEventListener('click', function () {
       var request = pendingDownload;
-      if (!request || request.host !== modelHost.value || !textMode || !assistantAvailable() ||
+      if (!request || !api.model().ready || request.host !== api.model().host || !textMode || !assistantAvailable() ||
           !dock.classList.contains('is-open')) return;
       clearDownloadRequest();
       runApprovedModel(request.text, request.index);
@@ -602,6 +635,7 @@
     });
 
     textModeButton.addEventListener('click', function () {
+      if (!api.model().ready) return;
       if (!textMode) modelMode = true;
       setTextMode(!textMode);
       if (textMode) renderTextDraft();
@@ -610,20 +644,13 @@
       }
     });
     modelEdit.addEventListener('click', function () {
+      if (!api.model().ready) return;
       modelMode = true;
       setTextMode(true);
       renderTextDraft();
       textStatus.textContent = '输入改写要求后点「发送」。草稿会保留到生成成功。';
     });
-    modelHost.addEventListener('change', function () {
-      var request = pendingDownload;
-      stopModel();
-      if (request) {
-        pendingDownload = Object.assign({}, request, { host: modelHost.value });
-        showDownloadRequest();
-        modelHost.focus();
-      }
-    });
+    configuration.querySelector('[data-nav]').addEventListener('click', function () { toggleDock(false); });
     reset.addEventListener('click', function () {
       if (job) stopModel('已停止生成，原文仍可继续整理。');
       else if (textSource) {
@@ -672,6 +699,7 @@
 
     assistantForm.addEventListener('submit', function (event) {
       event.preventDefault();
+      if (!canInteract()) return;
       if (!assistantAvailable() || !dock.classList.contains('is-open')) return;
       if (textMode) { submitModelText(); return; }
       var text = assistantInput.value.trim();
@@ -756,6 +784,7 @@
       assistantCanCreateHomework: assistantCanCreateHomework,
       clearAssistantDraft: clearAssistantDraft,
       resetTextDraft: resetTextDraft,
+      refreshConfiguration: refreshConfiguration,
       restoreOrigin: restoreOrigin,
     };
   }

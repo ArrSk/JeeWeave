@@ -618,7 +618,7 @@
     document.addEventListener('click', function (e) {
       var fold = e.target.closest('[data-toggle-done]');
       if (fold) {
-        api.$('.tl-card.is-done').forEach(function (c) {
+        api.$$('.tl-card.is-done').forEach(function (c) {
           var li = c.closest('.tl-item');
           if (li) li.hidden = !li.hidden;
         });

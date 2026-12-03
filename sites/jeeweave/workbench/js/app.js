@@ -280,9 +280,7 @@
   }
 
 
-  // 新增一条块，返回 id
-  function addBlock(data) {
-    var id = 'blk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  function buildBlock(data, id) {
     var date = data.date && parseISO(data.date)
       ? data.date
       : (typeof data.day === 'number' ? addDaysISO(ANCHOR_ISO, data.day) : DEMO_ISO);
@@ -311,7 +309,16 @@
     if (data.scopeId) block.scopeId = data.scopeId;
     if (data.planStage) block.planStage = data.planStage;
     if (data.planSource) block.planSource = data.planSource;
+    if (data.execution) block.execution = data.execution;
+    if (data.skillSource) block.skillSource = data.skillSource;
     // objectId 为空字符串时表示"明确无归属"，不写字段即可
+    return block;
+  }
+
+  // 新增一条块，返回 id
+  function addBlock(data) {
+    var id = 'blk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    var block = buildBlock(data, id);
     return mutateRecord('blocks', id, { create: block }, '新建：' + block.title.slice(0, 12));
   }
 
@@ -326,7 +333,7 @@
   function scheduleProjection(block) {
     if (!block.execution) return null;
     return Object.assign({}, block, block.execution, {
-      kind: 'life', place: '作业执行时段' +
+      kind: 'life', place: (block.skillSource ? '方案执行时段' : '作业执行时段') +
         (block.execution.date === blockDate(block) ? ' · ' + blockTimeLabel(block) : '')
     });
   }
@@ -368,6 +375,20 @@
     return calendarBlocks().filter(function (b) { return blockDate(b) === iso; });
   }
 
+  function skillBusySlots(iso) {
+    var blocks = calendarBlocksOnDate(iso).filter(function (item) {
+      return item.kind !== 'deadline' && !item.done;
+    });
+    var weekday = weekdayOfISO(iso);
+    var week = 11 + Math.floor(daysBetweenISO(ANCHOR_ISO, iso) / 7);
+    var courses = coursesForAggregation().filter(function (item) {
+      return item.day === weekday && courseInWeek(item, week);
+    }).map(function (item) {
+      return { title: item.name, start: PERIODS[item.start - 1]?.start, end: PERIODS[item.end - 1]?.end };
+    });
+    return blocks.concat(courses);
+  }
+
   // 数据变更后通知渲染层
   var listeners = [];
   function onChange(fn) { listeners.push(fn); }
@@ -389,7 +410,10 @@
     courses: '课表', calendar: '日历', exam: '备考', objects: '对象', notes: '随记', costs: '费用',
     'expense-analysis': '消费分析', members: '联系人', files: '附件', belongings: '物品与期限',
     focus: '番茄钟', refman: '文献清单', map: '功能全貌', plugins: '功能管理',
-    settings: '设置'
+    community: '社区', settings: '设置', plans: '订阅套餐',
+    'settings-account': '账号', 'settings-membership': '套餐与铢',
+    'settings-preferences': '偏好', 'settings-model': '模型配置',
+    'settings-data': '数据管理', 'settings-help': '帮助与版本'
   };
 
   // 旧入口保留跳转：账号并入设置，切换方式并入功能全貌
@@ -420,14 +444,20 @@
   function go(name, opts) {
     name = canonicalView(name);
     if (!VIEW_TITLES[name]) return;
+    var settingsPage = name.startsWith('settings-') ? name.slice('settings-'.length) : 'home';
+    var routeName = name;
+    if (settingsPage !== 'home') name = 'settings';
     // 目标功能关闭时退回功能管理，并说明原因：命令走这里，不能静默跳转。
     if (FEATURE_MAP && FEATURE_MAP[name] && !featureOn(name)) {
       if (!opts || !opts.silent) showToast('「' + FEATURE_MAP[name].name + '」已关闭，已切换到功能管理');
       name = 'plugins';
+      routeName = name;
     }
-    if (drawer?.classList.contains('is-open') && !views.some(function (view) {
+    var settingsSectionChanged = name === 'settings' &&
+      !$('[data-settings-page="' + settingsPage + '"]:not([hidden])');
+    if (drawer?.classList.contains('is-open') && (settingsSectionChanged || !views.some(function (view) {
       return view.dataset.view === name && view.hasAttribute('data-active');
-    })) {
+    }))) {
       if (drawer.contains(document.activeElement)) document.activeElement.blur();
       closeEditor();
     }
@@ -442,7 +472,14 @@
       else b.removeAttribute('aria-current');
     });
 
-    crumbNow.textContent = VIEW_TITLES[name];
+    crumbNow.textContent = VIEW_TITLES[routeName];
+    if (name === 'settings') {
+      $$('[data-settings-page]').forEach(function (page) {
+        page.hidden = page.dataset.settingsPage !== settingsPage;
+      });
+      $('#settings-return').hidden = settingsPage === 'home';
+      $('#settings-title').textContent = VIEW_TITLES[routeName];
+    }
 
     // 滚动回顶
     var scroller = $('#main-scroll');
@@ -451,7 +488,11 @@
     // 窄屏切页后收起功能栏
     if (window.matchMedia('(max-width: 860px)').matches) rail.classList.remove('is-open');
 
-    if (!opts || !opts.silent) history.replaceState(null, '', '#' + name);
+    if (!opts || !opts.silent) {
+      history.replaceState(null, '', '#' + routeName);
+      if (name === 'plans') $('#plans-title').focus({ preventScroll: true });
+      if (name === 'settings') $('#settings-title').focus({ preventScroll: true });
+    }
   }
 
   // 导航与纯视觉控件外移到 js/app/navigation.js；安装早于初始视图和视图监听。
@@ -755,6 +796,8 @@
     $$: $$,
     esc: esc,
     get store() { return store; },
+    // 新建事项默认挂到当前对象筛选；拆分模块后这里漏传，导致预填静默失效。
+    get activeObj() { return activeObj; },
     DEMO_ISO: DEMO_ISO,
     WEEKDAYS: WEEKDAYS,
     dateLabel: dateLabel,
@@ -1216,6 +1259,9 @@
     var next = emptyState();
     var defaultCourseConfig = next.courseConfig;
     Object.assign(next, v.data);
+    if (next.localProfile?.registered !== true) next.localProfile = store.localProfile;
+    if (store.deviceLabel) next.deviceLabel = store.deviceLabel;
+    else delete next.deviceLabel;
     next.schema = SCHEMA;
     next.belongingExamplesSeeded = true;
     next.objects = storedObjects(v.data);
@@ -1236,7 +1282,11 @@
   }
 
   function resetWorkspace() {
-    if (!replaceWorkspace(emptyState())) return false;
+    var next = emptyState();
+    next.localProfile = store.localProfile;
+    if (store.deviceLabel) next.deviceLabel = store.deviceLabel;
+    if (store.serviceConfig) next.serviceConfig = store.serviceConfig;
+    if (!replaceWorkspace(next)) return false;
     showToast('已恢复为示例数据');
     return true;
   }
@@ -1305,7 +1355,7 @@
     if (!Object.hasOwn(store.objects, id)) return false;
     var object = store.objects[id];
     var stage = store.stages[id];
-    var recordKeys = ['blocks', 'inbox', 'courses', 'exams', 'unplacedCourses', 'taskTemplates', 'archived', 'extraItems', 'alarms'];
+    var recordKeys = ['blocks', 'inbox', 'courses', 'exams', 'unplacedCourses', 'taskTemplates', 'skillApplications', 'archived', 'extraItems', 'alarms'];
     var lists = recordKeys.map(function (key) { return function () { return store[key]; }; });
     Object.keys(store.standalone).forEach(function (key) {
       lists.push(function () { return store.standalone[key]; });
@@ -1647,6 +1697,78 @@
   var renderTemplates = templatesView.renderTemplates;
   var openTemplateEditor = templatesView.openTemplateEditor;
   var templateRecords = templatesView.templateRecords;
+  var skillApplication = window.JWAppSkillApplication.create({
+    $: $, $$: $$, esc: esc, DEMO_ISO: DEMO_ISO,
+    get store() { return store; },
+    get activeObj() { return activeObj; },
+    get lastSaveError() { return lastSaveError; },
+    templateRecords: templateRecords,
+    objectPicker: objectPicker,
+    isValidISODate: isValidISODate,
+    addDaysISO: addDaysISO,
+    readTime: readTime,
+    fmtTime: fmtTime,
+    featureAvailable: function (id) { return featureOn(id) && installStage(id) === 'opened'; },
+    skillBusySlots: skillBusySlots,
+    buildBlock: buildBlock,
+    prepareNoteFields: prepareNoteFields,
+    buildNote: notesView.buildNote,
+    openFormDrawer: openFormDrawer,
+    commit: commit,
+    refresh: function () { renderWorkspace(); emitChange('skillApplication'); },
+    openResult: function (view, result) {
+      closeEditor();
+      setObject(result.objectId || null);
+      go(view);
+      if (view === 'calendar') {
+        calendarView.openDayPanel(result.firstDate || result.anchor);
+        renderCalendar();
+      } else if (view === 'exam') {
+        examView.openExam(result.id + '-exam');
+      } else if (view === 'notes') {
+        var note = store.standalone.notes.find(function (item) {
+          return item.skillSource?.applicationId === result.id;
+        });
+        if (note) openNoteEditor(note.id);
+      } else if (view === 'inbox') {
+        $('[data-inbox-item="' + CSS.escape(result.id + '-inbox') + '"]')?.click();
+      } else if (view === 'tasks') {
+        var task = store.blocks.find(function (item) {
+          return item.kind === 'deadline' && item.skillSource?.applicationId === result.id;
+        });
+        if (task) openEditor(task.id);
+      }
+    },
+  });
+  var demoMembership = window.JWAppDemoMembership.create({
+    $: $,
+    $$: $$,
+    get store() { return store; },
+    commit: commit,
+    esc: esc,
+    openFormDrawer: openFormDrawer,
+    closeEditor: closeEditor,
+    go: go,
+    templateRecords: templateRecords,
+    renderTemplates: renderTemplates,
+    showToast: showToast,
+    onBalanceChanged: function () { communityView.render(); renderServiceSettings(); },
+  });
+  var communityView = window.JWAppCommunity.create({
+    $: $, esc: esc,
+    get store() { return store; },
+    membership: demoMembership,
+    templateRecords: templateRecords,
+    installStage: installStage,
+    setInstallStage: setInstallStage,
+    commit: commit,
+    openFormDrawer: openFormDrawer,
+    closeEditor: closeEditor,
+    go: go,
+    showToast: showToast,
+    openSkillApplication: skillApplication.open,
+    skillDestinations: skillApplication.describe,
+  });
 
   /* ========== 轻复盘 ========== */
   var reviewMode = 'day';
@@ -1697,6 +1819,7 @@
     commit: commit,
     get lastSaveError() { return lastSaveError; },
     showToast: showToast,
+    onRegistered: startGuide,
   });
   var localProfile = profileView.localProfile;
   var renderLocalProfile = profileView.renderLocalProfile;
@@ -1999,13 +2122,14 @@
   }
 
   function setInstallStage(id, stage) {
-    if (!store.installs) store.installs = {};
-    store.installs[id] = stage;
-    persist(true);
+    if (!commit('installs', function () {
+      store.installs = { ...store.installs, [id]: stage };
+    })) return false;
     applyFeatures();
     applyInstalls();
     renderFeatureManager();
     emitChange('installs');
+    return true;
   }
 
   function applyInstalls() {
@@ -2421,6 +2545,9 @@
     renderTasks();
     renderReview();
     renderTemplates();
+    demoMembership.render();
+    renderServiceSettings();
+    communityView.render();
     renderLocalProfile();
     renderMembers();
     renderFiles();
@@ -2502,7 +2629,10 @@
     showToast: showToast,
     get store() { return store; },
   });
-  function renderFeatureManager() { return featureManagerApi.renderFeatureManager(); }
+  function renderFeatureManager() {
+    featureManagerApi.renderFeatureManager();
+    communityView.render();
+  }
   function discardMarketDownloads() { return featureManagerApi.discardMarketDownloads(); }
   var renderMarket = featureManagerApi.renderMarket;
 
@@ -2552,10 +2682,26 @@
     return records;
   }
 
+  var serviceSettings = window.JWAppServiceSettings.create({
+    $: $,
+    get store() { return store; },
+    isMember: demoMembership.isActive,
+    commit: commit,
+    showToast: showToast,
+    onChanged: function () { assistantApi.refreshConfiguration(); },
+  });
+
+  function renderServiceSettings() {
+    serviceSettings?.render();
+    assistantApi?.refreshConfiguration();
+  }
+
   // 助手停靠的解析、选择与入口绑定外移到 js/app/assistant.js。
   var assistantApi = window.JWAppAssistant.install({
     $: $,
     esc: esc,
+    practice: practice,
+    model: serviceSettings.model,
     featureOn: featureOn,
     installStage: installStage,
     closePanelsExcept: closePanelsExcept,
@@ -2646,8 +2792,6 @@
     openTemplateEditor: openTemplateEditor,
     templateRecords: templateRecords,
     openLocalAccount: openLocalAccount,
-    localProfile: localProfile,
-    renderLocalProfile: renderLocalProfile,
     commit: commit,
     go: go,
     reviewNoteDraft: reviewNoteDraft,
@@ -2732,7 +2876,10 @@
   };
 
   // 首次引导：只在没看过时出现，且不阻塞页面渲染
-  guideApi.autoStart();
+  function startGuide() {
+    if (!location.hash || location.hash === '#today') guideApi.autoStart();
+  }
+  if (localProfile().signedIn) startGuide();
 
 
 })();

@@ -114,6 +114,13 @@ async function main() {
   await run(`localStorage.clear()`);
   await win.reload();
   await waitFor(`document.readyState === 'complete' && !!document.getElementById('capture-input')`, 5000, 100);
+  const register = async () => {
+    if (!await waitFor(`document.querySelector('#registration').matches(':modal')`, 5000)) return false;
+    return run(`document.querySelector('#registration-name').value = '同学';
+      document.querySelector('#registration-form').requestSubmit();
+      !document.querySelector('#registration').open && jeeWeave.getState().localProfile.registered === true`);
+  };
+  if (!await register()) throw new Error('无法完成本机注册');
   // 引导层在首屏之后异步显示；先等它的初始状态确定，再决定是断言还是跳过。
   await waitFor(`!!document.getElementById('guide')`, 3000, 50);
 
@@ -220,6 +227,7 @@ async function main() {
   const feedback = message => waitFor(`document.querySelector('[data-experience-hint]').textContent.includes(${JSON.stringify(message)})`);
   // 真实体验使用同一份课业，写入与撤销均由已有业务入口处理。
   await run(`document.querySelector('[data-guide-next]').click()`);
+  ok('独立体验须先注册', await register());
   ok('开始体验直接打开原通知', !!await waitFor(`!document.querySelector('#experience').hidden &&
     !!document.querySelector('[data-to-item="homework-demo-original"]')`));
   ok('引导在工作台顶部且暂不可跳到下一步', await run(`
@@ -388,15 +396,29 @@ async function main() {
   ok('文献实际写入体验状态', !!await feedback('文献已添加'));
   await next();
   await click('#account-button');
-  ok('访客抽屉呈现示例身份、工作区及可用操作', await run(`
-    document.querySelector('#account-name').textContent === '访客' &&
+  ok('顶栏头像打开与设置共用的账号页', await run(`location.hash === '#settings-account' &&
+    !document.querySelector('[data-settings-page="account"]').hidden &&
+    document.querySelector('[data-demo-membership-plan]').textContent === '免费套餐' &&
+    document.querySelector('.account-plan-link use').getAttribute('href') === '#i-zhu'`));
+  await click('[data-bind-contact="phone"]');
+  await run(`document.querySelector('#demo-contact-value').value = '123'; document.querySelector('#demo-contact-form').requestSubmit()`);
+  ok('错误的示例号码不会创建绑定', await run(`!document.querySelector('#demo-contact-error').hidden && !jeeWeave.getState().localProfile.demoContacts`));
+  await run(`document.querySelector('#demo-contact-value').value = '19900000000'; document.querySelector('#demo-contact-form').requestSubmit()`);
+  await click('[data-bind-contact="email"]');
+  await run(`document.querySelector('#demo-contact-form').requestSubmit()`);
+  ok('手机和邮箱模拟绑定后仅保留脱敏值', await run(`document.querySelector('#account-phone-status').textContent.includes('199••••0000') &&
+    document.querySelector('#account-email-status').textContent.includes('d•••@e•••') &&
+    !JSON.stringify(jeeWeave.getState().localProfile).includes('demo@example.com')`));
+  await click('#local-profile-action');
+  ok('已注册账号可编辑资料、查看工作区及备份', await run(`
+    document.querySelector('#account-name').textContent === '同学' &&
+    !!document.querySelector('#local-account-form') &&
     document.querySelector('#account-workspace-title').textContent === '示例工作区' &&
     !!document.querySelector('[data-account-backup]') &&
     document.querySelector('[data-experience-next]').disabled`));
   win.setContentSize(390, 844);
   await waitFor('innerWidth === 390');
-  await click('[data-account-login]');
-  ok('390px 账户分区无横向溢出，启用身份后仍需保存资料', await run(`
+  ok('390px 账户分区无横向溢出，仍需保存资料才能完成引导', await run(`
     (() => {
       const manager = document.querySelector('.account-manager');
       return manager.scrollWidth <= manager.clientWidth &&
@@ -420,10 +442,13 @@ async function main() {
   await run(`document.querySelector('#local-account-form').requestSubmit()`);
   ok('资料保存后更新头像并完成账户引导', !!await feedback('示例资料已保存') &&
     await run(`document.querySelector('#account-button .avatar-initial').textContent === '林' &&
-      document.querySelector('#local-profile-name').textContent === '林同学'`));
+      document.querySelector('#local-profile-name').textContent === '林同学' &&
+      jeeWeave.getState().localProfile.demoContacts.phone === '199••••0000' &&
+      jeeWeave.getState().localProfile.demoContacts.email === 'd•••@e•••'`));
   win.setContentSize(1440, 900);
   await waitFor('innerWidth === 1440');
   await click('#account-button');
+  await click('#local-profile-action');
   await shot('account-manager-wide.png');
   ok('账户备份导出包含已保存的示例资料', await run(`(async () => {
     const create = URL.createObjectURL;
@@ -439,9 +464,9 @@ async function main() {
     }
     return JSON.parse(await blob.text()).data.localProfile.name === '林同学';
   })()`));
-  await click('[data-account-logout]');
-  ok('退出示例身份保留已保存资料和工作区', await run(`
-    document.querySelector('#account-name').textContent === '访客' &&
+  ok('账户抽屉保留已注册资料和工作区', await run(`
+    document.querySelector('#account-name').textContent === '林同学' &&
+    jeeWeave.getState().localProfile.registered &&
     jeeWeave.getState().localProfile.name === '林同学' &&
     jeeWeave.getState().blocks.some(block => block.id === 'homework-homework-demo-original')`));
   await click('[data-account-settings]');
@@ -487,6 +512,7 @@ async function main() {
     document.querySelector('#experience').getBoundingClientRect().right <= innerWidth`));
   win.setContentSize(1440, 900);
   await click('[data-experience-restart]');
+  ok('重开独立体验须重新注册', await register());
   ok('重新开始清空示例进度', !!await waitFor(`location.hash === '#inbox' &&
     !!document.querySelector('[data-to-item="homework-demo-original"]') &&
     !window.jeeWeave.getState().blocks.some(b => b.id === 'homework-homework-demo-original')`));
@@ -502,7 +528,7 @@ async function main() {
   // 设置页可重看
   await run(`document.querySelector('[data-nav="settings"]').click()`);
   await waitFor(`!!document.querySelector('[data-view="settings"][data-active]')`, 2000, 25);
-  await run(`document.querySelector('[data-show-guide]').click()`);
+  await run(`document.querySelector('[data-nav="settings-help"]').click(); document.querySelector('[data-show-guide]').click()`);
   await waitFor(`!document.getElementById('guide').hidden`, 1500, 25);
   ok('设置页可重看引导', (await run(`!document.getElementById('guide').hidden`)) === true);
   await run(`document.querySelector('[data-guide-skip]').click()`);
@@ -1376,6 +1402,7 @@ async function main() {
     input.dispatchEvent(new Event('change', { bubbles: true }));
   })()`;
   await run(`document.querySelector('.rail [data-nav="settings"]').click()`);
+  await run(`document.querySelector('[data-nav="settings-data"]').click()`);
   const previewBackup = async () => {
     await run(chooseBackup);
     return waitFor(`document.querySelector('#drawer.is-open [data-backup-confirm]') &&
@@ -1443,8 +1470,11 @@ async function main() {
       title: '双对象日历检查', objectId: 'contest', objectIds: ['contest', 'auditObject'],
       start: 30, end: 60, done: false });
     next.standalone = { costs: [] };
-    next.localProfile = { signedIn: true, name: '恢复账户', color: 'blue' };
+    next.localProfile = { signedIn: true, name: '旧备份账户', color: 'blue' };
     next.taskTemplates = [{ id: 'audit-template', name: '恢复模板', objectId: 'auditObject', steps: ['检查'] }];
+    const legacyProfile = app.importBackup(JSON.stringify(next)).ok &&
+      app.getState().localProfile.name === before.localProfile.name;
+    next.localProfile = { signedIn: true, registered: true, name: '恢复账户', color: 'blue' };
     const imported = app.importBackup(JSON.stringify(next));
     let staleResult = false;
     try { app.commands.confirm(staleTicket); } catch { staleResult = true; }
@@ -1457,7 +1487,7 @@ async function main() {
     } finally { Storage.prototype.setItem = persisted; }
     return {
       invalid: !invalid.ok,
-      rendered: imported.ok && !!document.querySelector('.obj-item[data-obj="auditObject"]') &&
+      rendered: legacyProfile && imported.ok && !!document.querySelector('.obj-item[data-obj="auditObject"]') &&
         document.querySelector('#local-profile-name').textContent === '恢复账户' &&
         document.querySelector('[data-template-card="audit-template"] .theme-object-name').textContent === '恢复对象' &&
         document.querySelector('#members-sub').textContent.includes('0 位'),
@@ -1742,8 +1772,9 @@ async function main() {
     chips: document.querySelectorAll('#task-filters [data-task-filter]').length,
     flowCards: document.querySelectorAll('[data-view="map"] .flow-card').length,
     mergeNote: (document.querySelector('[data-view="map"] .merge-note')?.textContent || '').includes('切换方式'),
-    settingsAccount: !!document.querySelector('[data-view="settings"] #local-account-settings h2') &&
-      [...document.querySelectorAll('[data-view="settings"] #local-account-settings h2')].some(h => h.textContent.includes('本地账户'))
+    settingsAccount: !!document.querySelector('[data-settings-page="account"] #local-account-settings') &&
+      document.querySelector('[data-settings-page="home"] [data-nav="settings-account"]')?.dataset.nav ===
+        document.querySelector('#account-button')?.dataset.nav
   })`);
   ok('账号与切换方式不再单独占导航', mg.account === false && mg.flows === false);
   ok('切换方式并入功能全貌并带说明', mg.flowCards === 6 && mg.mergeNote);
@@ -2083,6 +2114,8 @@ async function main() {
       data.blocks.push({ id: 'model-test-homework', title: '英语写作提纲', objectId: 'english',
         kind: 'deadline', date: '2026-11-13', day: 4, start: 1439, end: 1439, allDayDeadline: true });
       jeeWeave.importBackup(JSON.stringify({ app: 'jeeweave', version: 1, data }));
+      document.querySelector('#model-provider').value = 'local';
+      document.querySelector('#model-settings-form').requestSubmit();
       document.querySelector('.rail [data-nav="inbox"]').click();
       window.realModelWorker = window.Worker;
       window.createdModelWorkers = 0;
@@ -2162,13 +2195,16 @@ async function main() {
     await submitText(source);
     ok('发送模型文字仅打开同意面板，不启动 Worker', await run(`
       !document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0`));
-    ok('切换下载源更新确认提示，仍等用户同意', await run(`(() => {
+    ok('保存新模型源会撤回旧的下载确认', await run(`(() => {
       const host = document.querySelector('#assistant-model-host');
       host.value = host.value === 'mirror' ? 'official' : 'mirror';
-      host.dispatchEvent(new Event('change'));
-      return document.querySelector('#assistant-model-consent-detail').textContent.includes(host.selectedOptions[0].textContent) &&
-        !document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0;
+      document.querySelector('#model-settings-form').requestSubmit();
+      return document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0;
     })()`));
+    await submitText(source);
+    ok('重新发送时使用新的已保存模型源', await run(`
+      document.querySelector('#assistant-model-consent-detail').textContent.includes(document.querySelector('#assistant-model-host').selectedOptions[0].textContent)
+      && !document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0`));
     await run(`document.querySelector('[data-assistant-decline]').click(); true`);
     ok('暂不下载保留原文且不启动 Worker', await run(`
       document.querySelector('#assistant-model-consent').hidden && window.createdModelWorkers === 0 &&
@@ -2244,10 +2280,12 @@ async function main() {
     })()`);
     ok('浏览器可用 WebGPU 半精度', gpu?.shaderF16);
     if (gpu?.shaderF16) {
-      await run(`document.querySelector('#btn-assistant').click();
-        document.querySelector('[data-assistant-mode]').click();
+      await run(`document.querySelector('#model-provider').value = 'local';
         const downloads = document.querySelector('#assistant-model-host');
         if (downloads.querySelector('[value="site"]').disabled) downloads.value = 'mirror';
+        document.querySelector('#model-settings-form').requestSubmit();
+        document.querySelector('#btn-assistant').click();
+        document.querySelector('[data-assistant-mode]').click();
         document.querySelector('#assistant-input').value = '周五交英语提纲，下周三晚上复习材料力学。';
         document.querySelector('#assistant-form').requestSubmit(); true`);
       ok('真模型前先显示独立下载确认', await run(`!document.querySelector('#assistant-model-consent').hidden`));

@@ -74,7 +74,7 @@ test('saves roll back through a single commit wrapper', () => {
   assert.match(app, /store\[key\] = before\[key\]/, 'commit restores the memory state on failure')
   // 曾经“写失败仍提示已保存”的几个入口必须都走 commit。
   const entries = [
-    ["mutateRecord('notes', id, { create: record }", '随记新增'],
+    ["mutateRecord('notes', record.id, { create: record }", '随记新增'],
     ["mutateRecord('notes', id, { patch: fields, expected: expected }", '随记修改'],
     ["mutateRecord('costs', id, { create: record }", '账目新增'],
     ["mutateRecord('costs', cost.id, { patch: fields, expected: expected }", '账目修改'],
@@ -100,4 +100,85 @@ test('record entries carry unique ids so they cannot be confused with commands',
 
 test('the disabled-feature jump explains itself instead of failing silently', () => {
   assert.match(app, /已关闭，已切换到功能管理/, 'go() reports why it redirected')
+})
+
+// 拆分 js/app/ 时踩过的两次回归（见 docs/design/开发问题与经验记录.md §3.1、§3.2）。
+// 这里只读源码就能拦住，不需要启动 Electron。
+
+test('single-element $ is never used with collection methods', () => {
+  // $ 是 querySelector（返回单个元素），$$ 才是 querySelectorAll 的数组版。
+  // 混用会在点击时抛 "forEach is not a function"，静态检查抓不到。
+  const offenders = []
+  const lines = source.split(/\r?\n/)
+  const patterns = [
+    { re: /(^|[^$\w])\$\(\s*(?:'[^']*'|"[^"]*"|[^()]*)\)\s*\.\s*(?:forEach|map|filter|slice|some|every|find|reduce|join|length)\b/, label: '$ 后接集合方法' },
+    { re: /\bapi\.\$\(\s*(?:'[^']*'|"[^"]*"|[^()]*)\)\s*\.\s*(?:forEach|map|filter|slice|some|every|find|reduce|join|length)\b/, label: 'api.$ 后接集合方法' },
+    { re: /\$\$\(\s*(?:'[^']*'|"[^"]*"|[^()]*)\)\s*\.\s*(?:textContent|setAttribute|classList|style|innerHTML|value|dataset)\b/, label: '$$ 后接单元素属性' },
+  ]
+  lines.forEach((line, index) => {
+    patterns.forEach(({ re, label }) => {
+      if (re.test(line)) offenders.push(`${label} → ${index + 1}: ${line.trim()}`)
+    })
+  })
+  assert.deepEqual(offenders, [], '单元素与数组查询助手用混了：\n' + offenders.join('\n'))
+})
+
+test('the entries module reads activeObj through its install contract', () => {
+  // entries.js 用 api.activeObj 决定新事项默认挂哪个对象。
+  // 拆分时 app.js 的 install({...}) 漏传，预填会静默失效（旧版是闭包直接读 activeObj）。
+  const entries = fs.readFileSync(path.join(ROOT, 'js', 'app', 'entries.js'), 'utf8')
+  if (!/api\.activeObj/.test(entries)) return
+  const installStart = app.indexOf('window.JWAppEntries.install({')
+  assert.ok(installStart > 0, 'entries 的 install 调用存在')
+  const installEnd = app.indexOf('\n  });', installStart)
+  assert.ok(installEnd > installStart, 'install 调用有明确的结束位置')
+  const contract = app.slice(installStart, installEnd)
+  assert.match(contract, /get activeObj\(\)\s*\{\s*return activeObj;?\s*\}/, 'install 契约必须提供 activeObj getter')
+})
+
+test('every module api member is provided by its install contract', () => {
+  // 逐个模块比对：模块里用到的 api.xxx 必须出现在 app.js 的 install/create 参数里。
+  // 这条拦的是“拆分后漏传成员”这一类问题，而不是某一个具体成员。
+  const files = []
+  const collect = (dir) => {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) collect(full)
+      else if (entry.name.endsWith('.js')) files.push({ name: entry.name.replace(/\.js$/, ''), text: fs.readFileSync(full, 'utf8') })
+    })
+  }
+  collect(viewsRoot)
+
+  const camel = (name) => name.replace(/(^|[-])(\w)/g, (_, _sep, ch) => ch.toUpperCase())
+
+  // 从 app.js 抽出每个 install/create 调用的参数块（按花括号配平）。
+  const contracts = new Map()
+  const record = (key, open) => {
+    let depth = 0, index = open
+    do {
+      if (app[index] === '{') depth += 1
+      else if (app[index] === '}') depth -= 1
+      index += 1
+    } while (index < app.length && depth > 0)
+    contracts.set(key, app.slice(open + 1, index - 1))
+  }
+  let match
+  const installRe = /window\.(JWApp[\w]+)\.(?:install|create)\s*\(\s*\{/g
+  while ((match = installRe.exec(app))) record(match[1], app.indexOf('{', match.index))
+  const viewRe = /window\.JWAppViews\.(\w+)\s*\(\s*\{/g
+  while ((match = viewRe.exec(app))) record('JWAppViews.' + match[1], app.indexOf('{', match.index))
+
+  const problems = []
+  files.forEach(({ name, text }) => {
+    const used = new Set()
+    for (const hit of text.matchAll(/\bapi\.([\w$]+)/g)) used.add(hit[1])
+    if (!used.size) return
+    const contract = contracts.get('JWApp' + camel(name)) || contracts.get('JWAppViews.' + name)
+    if (!contract) return
+    const provided = new Set()
+    for (const hit of contract.matchAll(/(?:^|[,{\s])(?:get\s+|set\s+)?([\w$]+)\s*[:(]/g)) provided.add(hit[1])
+    const missing = [...used].filter((member) => !provided.has(member))
+    if (missing.length) problems.push(`${name}.js 用到但契约未提供：${missing.join(', ')}`)
+  })
+  assert.deepEqual(problems, [], '模块读取了 install 契约里不存在的成员：\n' + problems.join('\n'))
 })

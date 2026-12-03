@@ -49,6 +49,9 @@ app.whenReady().then(async () => {
     fs.writeFileSync(path.join(out, name + '.png'), (await w.webContents.capturePage()).toPNG())
   }
 
+  await check(`document.querySelector('#registration').matches(':modal')`, 'first visit requires registration')
+  await run(`document.querySelector('#registration-name').value = '本机测试';
+    document.querySelector('#registration-form').requestSubmit()`)
   const skipGuide = await run(`new Promise(r => setTimeout(() => r(!!document.querySelector('[data-guide-skip]')), 700))`)
   if (skipGuide) await click('[data-guide-skip]')
 
@@ -412,9 +415,11 @@ app.whenReady().then(async () => {
   w.setContentSize(1440, 950)
   await pause()
   await click('.rail [data-nav="settings"]')
-  await check(`document.querySelector('[data-view="settings"]').textContent.includes('账号与设备') &&
-    !!document.querySelector('[data-view="settings"] [data-open-account]')`,
-    'settings keeps the merged account section')
+  await check(`!document.querySelector('[data-settings-page="home"]').hidden &&
+    document.querySelector('[data-settings-page="account"]').hidden`, 'settings opens its category list')
+  await click('[data-nav="settings-account"]')
+  await check(`!document.querySelector('[data-settings-page="account"]').hidden &&
+    !!document.querySelector('[data-settings-page="account"] [data-open-account]')`, 'account details open on demand')
 
   // 浮层互斥：电脑上搜索与右侧面板只留一个
   await click('#open-palette')
@@ -949,10 +954,9 @@ app.whenReady().then(async () => {
 
   // 本地资料、模板和复盘沿用工作区记录，刷新后仍可读取。
   await click('#account-button')
-  await check(`!!document.querySelector('[data-account-login]') && !document.querySelector('#local-account-form')`, 'guest sees the simulation entry')
-  await click('[data-account-login]')
+  await click('#local-profile-action')
   await check(`document.querySelector('#account-button').classList.contains('is-signed-in') &&
-    !!document.querySelector('[data-account-logout]')`, 'simulation switches to the signed-in account')
+    !!document.querySelector('#local-account-form')`, 'registered account can edit profile details')
   await run(`document.querySelector('#profile-name').value = '本地复盘测试';
     document.querySelector('#profile-color').value = 'amber';
     document.querySelector('#profile-color').dispatchEvent(new Event('change')); true`)
@@ -962,6 +966,7 @@ app.whenReady().then(async () => {
   await check(`document.querySelector('#account-button').dataset.profileColor === 'amber' &&
     document.querySelector('#local-profile-name').textContent === '本地复盘测试'`, 'local profile saves for both entry points')
   await click('#account-button')
+  await click('#local-profile-action')
   await run(`(() => {
     const makeUrl = URL.createObjectURL;
     const click = HTMLAnchorElement.prototype.click;
@@ -1023,11 +1028,8 @@ app.whenReady().then(async () => {
     document.querySelector('[data-template-card="tpl-errand"] h2').textContent === '编辑后的办事' &&
     window.jeeWeave.getState().standalone.notes.some(note => note.title.includes('本周复盘'))`,
     'profile, template edits and review note survive reload')
-  await click('#account-button')
-  await click('[data-account-logout]')
-  await check(`!!document.querySelector('[data-account-login]') &&
-    !document.querySelector('#account-button').classList.contains('is-signed-in') &&
-    window.jeeWeave.getState().localProfile.name === '本地复盘测试'`, 'simulated logout preserves the profile and working data')
+  await check(`!document.querySelector('#registration').open &&
+    window.jeeWeave.getState().localProfile.registered`, 'registered workspace does not reopen the registration form')
 
   assert.deepEqual(errors, [])
   n++

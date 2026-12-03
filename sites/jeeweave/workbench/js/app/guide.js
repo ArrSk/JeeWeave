@@ -298,14 +298,14 @@
           hint: '进入文献清单，点「添加文献」，填写示例标题并确认。',
           ...changeCount(function () { return api.readState().tools.references.length; }),
           success: '文献已添加。' },
-        { title: '工作台设置 · 编辑示例账户', view: 'settings',
-          hint: '打开顶栏头像，启用示例身份，改一个显示名称或头像配色，再点「保存资料」。',
+        { title: '工作台设置 · 编辑本机资料', view: 'settings-account',
+          hint: '在账号页点「编辑资料」，改一个显示名称或头像配色，再点「保存资料」。',
           measure: function () { return api.readState().localProfile || {}; },
           check: function (before) {
             var profile = api.readState().localProfile;
             return profile?.signedIn && (profile.name !== (before.name || '同学') || profile.color !== (before.color || 'teal'));
           },
-          success: '示例资料已保存。再次打开账户，可查看或导出工作区备份。' },
+          success: '示例资料已保存。可在「数据管理」导出工作区备份。' },
         { title: '收件整理 · 查看网页或照片原文', view: 'inbox',
           hint: '打开赛前说明会或备用存储卡的示例收件，核对原文和来源。可以继续试着整理为日程或提醒。',
           event: '[data-inbox-item="practice-inbox-web"], [data-inbox-item="practice-inbox-photo"]',
@@ -505,7 +505,7 @@
 
       next.addEventListener('click', function () { if (complete) advance(true); });
       panel.addEventListener('click', function (event) {
-        if (event.target.closest('[data-experience-restart]')) location.reload();
+        if (event.target.closest('[data-experience-restart]')) location.replace('?experience=1');
         else if (event.target.closest('[data-experience-open]')) {
           steps[index]?.open?.();
           checkResult();

@@ -37,6 +37,7 @@
           '<div class="panel-head"><span class="object-tone-icon"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-note"/></svg></span>' +
           '<div class="template-heading"><h2>' + api.esc(template.name) + '</h2>' +
           (object ? '<span class="theme-object-name">' + api.esc(object.name) + '</span>' : '') + '</div><span class="spacer"></span>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-apply-template="' + api.esc(template.id) + '">应用</button>' +
           '<button class="btn btn-quiet btn-sm" type="button" data-edit-template="' + api.esc(template.id) + '">编辑</button></div>' +
           '<ol class="template-steps panel-body">' + (template.steps || []).map(function (step) {
             return '<li>' + api.esc(step) + '</li>';

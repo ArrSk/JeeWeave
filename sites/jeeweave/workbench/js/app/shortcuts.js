@@ -13,7 +13,7 @@
        12. 键盘：Esc / / / N
        ============================================================ */
     document.addEventListener('keydown', function (e) {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || $('#registration').open) return;
       if (e.key === 'Escape') {
         if (palette.classList.contains('is-open')) { api.closePalette(); return; }
         if (drawer.classList.contains('is-open')) { api.closeDrawer(); return; }
@@ -25,7 +25,7 @@
 
       // Enter：打开搜索面板
       var localAction = document.activeElement.closest('.feat-actions, #dock, #drawer button, #capture-form, [data-task-toggle], #map-help-button, ' +
-        '[data-view="belongings"], [data-belonging-open], [data-belonging-finish], [data-belonging-save]');
+        '[data-view="belongings"], [data-view="community"], [data-view="settings"], [data-view="plans"], [data-belonging-open], [data-belonging-finish], [data-belonging-save]');
       if (e.key === 'Enter' && !typing && !localAction &&
           !e.metaKey && !e.ctrlKey && !e.shiftKey) {
         var palOpen = palette && palette.classList.contains('is-open');

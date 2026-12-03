@@ -45,7 +45,7 @@
       var readId = ++backupReadId;
       var before = workspaceSnapshot();
       var isCurrentRead = function () {
-        return readId === backupReadId && $('[data-view="settings"]').hasAttribute('data-active');
+        return readId === backupReadId && !!$('[data-view="settings"][data-active] [data-settings-page="data"]:not([hidden])');
       };
       var reader = new FileReader();
       reader.onload = function () {
@@ -239,19 +239,10 @@
         return;
       }
       if (target.closest('[data-open-account]')) { api.openLocalAccount(); return; }
-      var login = target.closest('[data-account-login]');
-      if (login || target.closest('[data-account-logout]')) {
-        if (!api.commit('localProfile', function () {
-          api.store.localProfile = Object.assign(api.localProfile(), { signedIn: Boolean(login) });
-        })) return;
-        api.renderLocalProfile();
-        api.openLocalAccount();
-        return;
-      }
       if (target.closest('[data-account-backup]')) { api.exportJSON(); return; }
       if (target.closest('[data-account-settings]')) {
         api.closeEditor();
-        api.go('settings');
+        api.go('settings-data');
         var section = api.$('#workspace-data-settings');
         section.scrollIntoView({ block: 'start' });
         api.$('[data-export-json]', section).focus({ preventScroll: true });
