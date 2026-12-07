@@ -23,8 +23,8 @@
           }
           return;
         }
-        api.toggleBlockDone(id);
-        api.refreshAfterBlockChange();
+        try { api.toggleBlockDone(id); }
+        catch (error) { api.showToast(error.message); }
         return;
       }
 

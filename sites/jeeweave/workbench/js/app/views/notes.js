@@ -61,7 +61,7 @@
       if (drawerSub) drawerSub.textContent = isNew ? '写下来，之后可以挂到某个对象' : '';
 
       drawerBody.innerHTML =
-        '<form class="edit-form" id="note-form">' +
+        '<form class="edit-form" id="note-form" data-command-record="' + api.esc(n.id) + '">' +
           '<div class="edit-field"><label for="note-title">标题</label>' +
             '<input id="note-title" type="text" maxlength="60" value="' + api.esc(n.title) + '" placeholder="一句话概括"></div>' +
           '<div class="edit-field"><label for="note-body">内容</label>' +

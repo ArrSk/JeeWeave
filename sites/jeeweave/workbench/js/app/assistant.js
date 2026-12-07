@@ -35,6 +35,7 @@
     var configuration = $('#assistant-configuration');
     var configurationStatus = $('#assistant-configuration-status');
     var selectedModel = '';
+    var remoteController = null;
     var consent = $('#assistant-model-consent');
     var confirmDownload = $('[data-assistant-download]');
     var pendingDownload = null;
@@ -60,6 +61,7 @@
       }
       dock.classList.toggle('is-open', open);
       dock.inert = !open;
+      if (open) api.ensureAssistantModel();
       if (!open) {
         resetConfirm.hidden = true;
         assistantNoticeId = '';
@@ -77,23 +79,25 @@
     }
 
     function canInteract() {
-      return api.model().ready || api.practice;
+      return assistantAvailable();
     }
 
     function refreshConfiguration() {
       var model = api.model();
-      var signature = model.provider + ':' + model.host;
+      var signature = [model.provider, model.host, model.name, model.relay, model.revision].join(':');
       if (selectedModel && selectedModel !== signature) stopModel();
       selectedModel = signature;
       configuration.hidden = model.ready;
-      configuration.querySelector('b').textContent = api.practice ? '模型助手暂不可用' : '助手暂不可用';
+      configuration.querySelector('b').textContent = '模型尚未配置';
       configurationStatus.textContent = model.provider === 'member'
         ? '会员默认的官方 AI 尚未接通。请在设置切换为浏览器本机模型。'
         : '尚未配置模型。请先到设置保存模型配置。';
-      if (api.practice && !model.ready) configurationStatus.textContent += '此处仍可试用示例命令。';
+      if (!model.ready) configurationStatus.textContent += '你仍可整理简单事项。';
       $('#assistant-entry').hidden = !canInteract();
       assistantForm.hidden = !canInteract();
       textModeButton.hidden = !model.ready;
+      if (!textMode) textModeButton.textContent = model.remote ? '用 ' + model.hostName + ' 整理文字' : '用本机模型整理文字';
+      modelEdit.textContent = model.remote ? '用 ' + model.hostName + ' 改写' : '用本机模型改写';
       textSection.hidden = !textMode || !model.ready;
       modelEdit.hidden = !model.ready || modelMode || !textItems.length;
       if (!model.ready && textMode) {
@@ -194,7 +198,7 @@
 
     function assistantCanCreateHomework() {
       return assistantAvailable() && api.hostCommands.describe('inbox.find').available &&
-        api.hostCommands.describe('items.reschedule').available;
+        api.hostCommands.describe('items.update').available;
     }
 
     function previewAssistantNotice(row, request) {
@@ -240,7 +244,7 @@
 
     function findAssistantNotice(request) {
       if (!assistantCanCreateHomework()) throw Error('请先在功能管理里打开「收件箱」和「事项」。');
-      var rows = api.hostCommands.query('inbox.find', { id: request.id, text: request.text });
+      var rows = api.hostCommands.query('inbox.find', { id: request.id, text: request.text, source: 'chat' });
       if (!rows.length) throw Error('没有找到这条群通知。试试通知原文里的几个字。');
       function choose(row) { previewAssistantNotice(row, request); }
       if (rows.length === 1 && (request.id || request.text)) choose(rows[0]);
@@ -270,6 +274,8 @@
       clearDownloadRequest();
       clearTimeout(workerTimeout);
       if (worker) worker.terminate();
+      if (remoteController) remoteController.abort();
+      remoteController = null;
       worker = null;
       job = null;
       modelBusy(false);
@@ -299,7 +305,8 @@
       textMode = active;
       textSection.hidden = !active;
       textModeButton.setAttribute('aria-pressed', String(active));
-      textModeButton.textContent = active ? '返回助手命令' : '用本机模型整理文字';
+      var config = api.model();
+      textModeButton.textContent = active ? '返回助手命令' : config.remote ? '用 ' + config.hostName + ' 整理文字' : '用本机模型整理文字';
       assistantInput.rows = active ? 3 : 1;
       assistantInput.maxLength = active ? 400 : 160;
       assistantInput.setAttribute('aria-label', active ? '待整理原文或修改要求' : '作业请求');
@@ -315,12 +322,6 @@
       var line = input.line;
       if (original) return Object.assign({}, original, { title: line.slice(0, 80) });
       var sourceLine = typeof input.sourceLine === 'string' ? input.sourceLine : line;
-      var dateParts = (sourceLine.match(new RegExp(DATE_TOKEN, 'g')) || []).filter(function (date) {
-        return !/[.．]/.test(date) || /截止|到期|交作业|提交/.test(sourceLine);
-      });
-      var dates = [...new Set(dateParts.map(resolveAssistantDate).filter(Boolean))];
-      var times = sourceLine.match(/\d{1,2}[:：]\d{2}/g) || [];
-      var schedule = times.length > 1 || /开会|会议|复习|上课|面试|安排|讨论|练习/.test(sourceLine);
       var candidates = Object.keys(api.OBJECTS).filter(function (id) {
         var name = api.OBJECTS[id].name;
         return sourceLine.includes(name) || (name.startsWith('大学') && sourceLine.includes(name.slice(2)));
@@ -329,10 +330,30 @@
         var minutes = value ? api.readTime(value.replace('：', ':'), -1) : -1;
         return minutes >= 0 ? api.fmtTime(minutes) : '';
       }
-      return {
-        title: line.slice(0, 80), kind: schedule ? 'schedule' : 'deadline', date: dates.length === 1 ? dates[0] : '',
-        start: clock(times[0]), end: clock(times[1]), objectId: candidates.length === 1 ? candidates[0] : '',
-      };
+      var draft = { title: line.slice(0, 80), objectId: candidates.length === 1 ? candidates[0] : '' };
+      var notes = [];
+      sourceLine.split(/[，,；;。\n]/).map(function (part) { return part.trim(); }).filter(Boolean).forEach(function (part) {
+        var cutoff = /截止|到期|交作业|提交|(?:日|号|天|[一二三四五六])\s*(?:前|交(?:报告|材料|申请|文件))|\d{1,2}[:：]\d{2}前/.test(part);
+        var dates = [...new Set((part.match(new RegExp(DATE_TOKEN, 'g')) || [])
+          .filter(function (date) { return cutoff || !/[.．]/.test(date); }).map(resolveAssistantDate).filter(Boolean))];
+        var times = part.match(/\d{1,2}[:：]\d{2}/g) || [];
+        if (dates.length > 1 || times.length > (cutoff ? 1 : 2)) { notes.push(part); return; }
+        if (cutoff) {
+          if (dates[0]) draft.deadlineDate = dates[0];
+          if (times[0]) draft.deadlineTime = clock(times[0]);
+        } else {
+          if (dates[0]) draft.date = dates[0];
+          if (times[0]) draft.start = clock(times[0]);
+          if (times[1]) draft.end = clock(times[1]);
+          var period = part.match(/凌晨|早上|上午|中午|下午|傍晚|晚上|夜间/);
+          if (period && !times.length) draft.timeNote = period[0];
+        }
+        var place = part.match(/(?:地点[：:]|在)([^，,；;。]{1,60}?)(?:开会|讨论|集合|上课|见面|$)/);
+        if (place) draft.place = place[1].trim();
+        if (/备注|要求|附件|PDF|https?:\/\/|群里|材料/i.test(part) || !dates.length && !times.length && part !== line) notes.push(part);
+      });
+      if (notes.length) draft.remark = notes.join('；').slice(0, 400);
+      return draft;
     }
 
     function quickDeadline(text) {
@@ -348,9 +369,8 @@
       var date = start ? start[1] : end[2];
       var time = start ? start[2] : end[3];
       var draft = modelItem({ line: title, sourceLine: input });
-      draft.kind = 'deadline';
-      draft.date = resolveAssistantDate(date);
-      draft.start = time && api.readTime(time.replace('：', ':'), -1) >= 0
+      draft.deadlineDate = resolveAssistantDate(date);
+      draft.deadlineTime = time && api.readTime(time.replace('：', ':'), -1) >= 0
         ? api.fmtTime(api.readTime(time.replace('：', ':'), -1)) : '';
       draft.end = '';
       return draft;
@@ -377,12 +397,7 @@
     function missingTextFields(row) {
       var fields = [];
       if (!row.title) fields.push('名称');
-      if (!row.date) fields.push('日期');
-      if (row.kind === 'schedule') {
-        if (!row.start) fields.push('开始时间');
-        if (!row.end) fields.push('结束时间');
-        if (row.start && row.end && row.end <= row.start) fields.push('晚于开始的结束时间');
-      }
+      if (row.start && row.end && row.end <= row.start) fields.push('晚于开始的结束时间');
       return fields;
     }
 
@@ -392,7 +407,7 @@
         return fields.length ? '第 ' + (index + 1) + ' 条缺少' + fields.join('、') : '';
       }).filter(Boolean);
       textStatus.textContent = missing.length ? missing.join('；') + '。可直接填写，也可在下方补充。' :
-        (textOrigin === 'quick' ? '已识别一条截止事项。' : '已整理 ' + textItems.length + ' 条。') + '核对内容后确认保存。';
+        (textOrigin === 'quick' ? '已识别一条事项。' : '已整理 ' + textItems.length + ' 条。') + '核对后保存。';
     }
 
     function renderTextDraft() {
@@ -410,14 +425,12 @@
               '" data-text-field="' + name + '" type="' + type + '" value="' + api.esc(row[name]) + '"' +
               (name === 'title' ? ' maxlength="80"' : '') + '></div>';
           }
-          var scheduled = row.kind === 'schedule';
           return '<fieldset class="assistant-text-row" data-text-row="' + index + '"><legend>第 ' + (index + 1) + ' 条</legend>' +
             input('title', '名称', 'text') +
-            '<div class="edit-field"><label for="assistant-kind-' + index + '">类型</label><select id="assistant-kind-' + index +
-              '" data-text-field="kind"><option value="deadline"' + (!scheduled ? ' selected' : '') + '>截止事项</option>' +
-              '<option value="schedule"' + (scheduled ? ' selected' : '') + '>日程</option></select></div>' +
-            input('date', '日期', 'date') + input('start', scheduled ? '开始时间' : '截止时间（选填）', 'time') +
-            (scheduled ? input('end', '结束时间', 'time') : '') +
+            '<div class="edit-row2">' + input('deadlineDate', '截止日期', 'date') + input('deadlineTime', '截止时间', 'time') + '</div>' +
+            '<div class="edit-row2">' + input('date', '安排日期', 'date') + input('timeNote', '时间说明', 'text') + '</div>' +
+            '<div class="edit-row2">' + input('start', '开始时间', 'time') + input('end', '结束时间', 'time') + '</div>' +
+            input('place', '地点', 'text') + input('remark', '备注', 'text') +
             '<div class="edit-field"><label for="assistant-object-' + index + '">归属对象（选填）</label><select id="assistant-object-' + index +
               '" data-text-field="objectId">' + api.objSelectOptions(row.objectId) + '</select></div>' +
             '<button class="btn btn-quiet btn-sm" type="button" data-text-remove>移除此条</button></fieldset>';
@@ -432,13 +445,6 @@
       resetConfirm.hidden = true;
       textItems[Number(row.dataset.textRow)][control.dataset.textField] = control.value;
       describeTextDraft();
-    });
-
-    textReview.addEventListener('change', function (event) {
-      if (event.target.dataset.textField !== 'kind') return;
-      var id = event.target.id;
-      renderTextDraft();
-      document.getElementById(id).focus();
     });
 
     textReview.addEventListener('click', function (event) {
@@ -460,6 +466,15 @@
     textReview.addEventListener('submit', function (event) {
       event.preventDefault();
       if (!assistantAvailable() || job || !textItems.length) return;
+      var draft = { source: textSource, items: textItems, origin: textOrigin };
+      if (!api.requireWorkspaceAccount(function () {
+        textSource = draft.source;
+        textItems = draft.items.map(function (row) { return { ...row, objectId: '' }; });
+        textOrigin = draft.origin;
+        setTextMode(true);
+        renderTextDraft();
+        describeTextDraft();
+      })) return;
       resetConfirm.hidden = true;
       clearDownloadRequest();
       if (textItems.some(function (row) { return missingTextFields(row).length; })) {
@@ -479,7 +494,54 @@
       } catch (error) { textStatus.textContent = error.message; }
     });
 
+    function acceptModelRows(rows, current) {
+      if (!Array.isArray(rows) || !rows.length || rows.length > 6 || (current.index !== -1 && rows.length !== 1) ||
+          rows.some(function (row) { return typeof row?.line !== 'string' || !row.line.trim(); })) {
+        textStatus.textContent = '模型返回的草稿格式有误，可重新生成或手动整理。';
+        return;
+      }
+      if (current.index === -1) textItems = rows.map(function (row) { return modelItem(row); });
+      else textItems[current.index] = modelItem(rows[0], textItems[current.index]);
+      assistantInput.value = '';
+      renderTextDraft();
+      describeTextDraft();
+    }
+
+    async function beginRemoteModel(text, index) {
+      var controller = new AbortController();
+      remoteController = controller;
+      var current = { index: index };
+      job = current;
+      modelBusy(true);
+      textStatus.textContent = '正在请求 ' + api.model().hostName + '…';
+      var messages = index < 0 ? [
+        { role: 'system', content: '从用户原文提取待办事项。输出纯 JSON 字符串数组，最多 6 项。每项保留原文中的日期和时间，不添加未知信息；不要输出 Markdown。' },
+        { role: 'user', content: text },
+      ] : [
+        { role: 'system', content: '根据要求改写一条事项标题，输出只含一个标题字符串的 JSON 数组。保留原意，不解释，不输出 Markdown。' },
+        { role: 'user', content: '当前标题：' + textItems[index].title + '\n改写要求：' + text },
+      ];
+      workerTimeout = setTimeout(function () { stopModel('模型响应超时。原文已保留，可重试。'); }, 55_000);
+      try {
+        var content = await api.requestModel(messages, controller.signal, index < 0 ? 'draft' : 'rewrite');
+        if (job !== current) return;
+        var lines = JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
+        if (!Array.isArray(lines) || lines.some(line => typeof line !== 'string' || line.length > 320)) throw Error('模型草稿格式无效，请重试或手动整理。');
+        acceptModelRows(lines.map(line => ({ line: line })), current);
+      } catch (error) {
+        if (job === current) textStatus.textContent = error instanceof SyntaxError ? '模型草稿格式无效，请重试或手动整理。' : error.message;
+      } finally {
+        if (job === current) {
+          clearTimeout(workerTimeout);
+          remoteController = null;
+          job = null;
+          modelBusy(false);
+        }
+      }
+    }
+
     function beginModel(text, index) {
+      if (api.model().remote) { beginRemoteModel(text, index); return; }
       if (!worker) {
         var version = document.querySelector('[data-build-version]')?.textContent.trim();
         var url = new URL('js/app/assistant-model.js', document.baseURI);
@@ -502,17 +564,7 @@
             } else textStatus.textContent = message.message;
             return;
           }
-          if (!Array.isArray(message.rows) || !message.rows.length || message.rows.length > 6 ||
-              (current.index !== -1 && message.rows.length !== 1) ||
-              message.rows.some(function (row) { return typeof row?.line !== 'string' || !row.line.trim(); })) {
-            textStatus.textContent = '模型返回的草稿格式有误，可重新生成或手动整理。';
-            return;
-          }
-          if (current.index === -1) textItems = message.rows.map(function (row) { return modelItem(row); });
-          else textItems[current.index] = modelItem(message.rows[0], textItems[current.index]);
-          assistantInput.value = '';
-          renderTextDraft();
-          describeTextDraft();
+          acceptModelRows(message.rows, current);
         });
         worker.addEventListener('error', function () {
           if (worker === activeWorker) stopModel('本机模型无法启动。可重试或保留原文后手动整理。');
@@ -543,20 +595,21 @@
       if (rename && rename[1].trim()) return { title: rename[1].trim().slice(0, 80) };
       var instruction = input.replace(/^(?:改到|改成|改为|调到|安排到|安排在|调整到)\s*/, '').replace(/[。！!]$/, '').trim();
       var range = readTimeRange(instruction);
-      if (range && row.kind === 'schedule') {
+      if (range) {
         return { start: api.fmtTime(api.readTime(range[1].replace('：', ':'), -1)), end: api.fmtTime(api.readTime(range[2].replace('：', ':'), -1)) };
       }
+      var field = row.deadlineDate && !row.date ? 'deadlineDate' : 'date';
       var weekday = instruction.match(/^(?:周|星期)([一二三四五六日天])$/);
-      if (weekday && row.date) {
+      if (weekday && row[field]) {
         var number = '一二三四五六日'.indexOf(weekday[1].replace('天', '日'));
-        return { date: api.addDaysISO(row.date, number - api.weekdayOfISO(row.date)) };
+        return { [field]: api.addDaysISO(row[field], number - api.weekdayOfISO(row[field])) };
       }
       var date = resolveAssistantDate(instruction);
-      return date ? { date: date } : null;
+      return date ? { [field]: date } : null;
     }
 
     function submitModelText() {
-      if (!api.model().ready) return;
+      if (modelMode && !api.model().ready) return;
       var text = assistantInput.value.trim();
       if (!text || job) return;
       resetConfirm.hidden = true;
@@ -593,14 +646,25 @@
         textStatus.textContent = '可以直接编辑草稿字段，也可以点「用本机模型改写」再发送。';
         return;
       }
-      if (index === -1) textOrigin = 'model';
+      if (index === -1) textOrigin = api.model().remote ? 'remote' : 'model';
       if (worker) { runApprovedModel(text, index); return; }
-      pendingDownload = { text: text, index: index, host: api.model().host };
+      pendingDownload = { text: text, index: index, signature: selectedModel };
       showDownloadRequest();
       confirmDownload.focus();
     }
 
     function showDownloadRequest() {
+      var config = api.model();
+      confirmDownload.textContent = config.remote ? '确认发送' : '同意并下载';
+      $('[data-assistant-decline]').textContent = config.remote ? '暂不发送' : '暂不下载';
+      if (config.remote) {
+        var target = config.relay.startsWith('https:') ? new URL(config.relay).hostname + '（自有网关）' : config.hostName;
+        $('#assistant-model-consent-detail').textContent = '将向 ' + target + ' 发送当前输入。改写时也会发送当前草稿标题。'
+          + (config.provider === 'watcha' ? '成功生成有效草稿后扣 1 次测试额度。' : 'API 可能产生费用。');
+        consent.hidden = false;
+        textStatus.textContent = '请确认是否发送到模型服务。';
+        return;
+      }
       $('#assistant-model-consent-detail').textContent = '将从「' + api.model().hostName +
         '」加载约 570 MB 的模型。已有缓存时会尝试复用，输入内容留在浏览器里。';
       consent.hidden = false;
@@ -614,7 +678,7 @@
 
     confirmDownload.addEventListener('click', function () {
       var request = pendingDownload;
-      if (!request || !api.model().ready || request.host !== api.model().host || !textMode || !assistantAvailable() ||
+      if (!request || !api.model().ready || request.signature !== selectedModel || !textMode || !assistantAvailable() ||
           !dock.classList.contains('is-open')) return;
       clearDownloadRequest();
       runApprovedModel(request.text, request.index);
@@ -623,7 +687,7 @@
     });
     $('[data-assistant-decline]').addEventListener('click', function () {
       clearDownloadRequest();
-      textStatus.textContent = '已暂缓下载，原文仍在。可以手动整理，或修改文字再发送。';
+      textStatus.textContent = api.model().remote ? '已取消发送。原文仍在，可以继续编辑。' : '已暂缓下载，原文仍在。可以手动整理，或修改文字再发送。';
       assistantInput.focus();
     });
     assistantInput.addEventListener('input', function () {
@@ -689,9 +753,9 @@
     });
 
     function previewExistingItem(request, row) {
-      var entry = api.hostCommands.describe(request.command || 'items.reschedule');
+      var entry = api.hostCommands.describe('items.update');
       var args = request.command
-        ? { id: row.id, date: request.date, start: request.start, end: request.end }
+        ? { id: row.id, on: request.date, from: request.start, until: request.end }
         : { id: row.id, due: request.due };
       api.openCommandPreview(entry, api.hostCommands.prepare(entry.id, args), 'assistant');
       focusAssistantPreview();
@@ -724,6 +788,10 @@
         }
         var intake = parseAssistantIntake(assistantInput.value);
         if (intake) { findAssistantNotice(intake); return; }
+        if (text && !/改到|调到|改为|延期|延至|把.+安排|把.+排到/.test(text)) {
+          openQuickDraft(text, modelItem({ line: text, sourceLine: text }));
+          return;
+        }
         var request = parseHomeworkSchedule(assistantInput.value) || parseHomeworkReschedule(assistantInput.value);
         if (!api.hostCommands.describe('items.find').available) throw Error('请先在功能管理里打开「事项」。');
         var rows = api.hostCommands.query('items.find', { title: request.title, homework: request.command === 'items.schedule' });
@@ -767,12 +835,6 @@
       assistantForm.requestSubmit();
     });
 
-    var assistantBtn = $('#btn-assistant');
-    if (assistantBtn) assistantBtn.addEventListener('click', function () { toggleDock(); });
-    var navAssistant = $('#nav-assistant');
-    if (navAssistant) navAssistant.addEventListener('click', function () { toggleDock(true); });
-    var flowDock = $('#flow-open-dock');
-    if (flowDock) flowDock.addEventListener('click', function () { toggleDock(true); });
     var dockClose = $('#dock-close');
     if (dockClose) dockClose.addEventListener('click', function () { toggleDock(false); });
 

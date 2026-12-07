@@ -6,6 +6,11 @@
     'tpl-community-reading': { anchorLabel: '开始阅读日期', calendar: true },
     'tpl-community-project': { anchorLabel: '首次讨论日期', calendar: true, inbox: true },
     'tpl-community-weekly': { anchorLabel: '开始复盘日期', inbox: true },
+    'tpl-community-literature-matrix': { anchorLabel: '开始检索日期', calendar: true },
+    'tpl-community-lab-week': { anchorLabel: '实验周开始日期', calendar: true },
+    'tpl-community-presentation': { anchorLabel: '汇报日期', before: true, calendar: true },
+    'tpl-community-application-deadline': { anchorLabel: '提交截止日期', before: true, calendar: true },
+    'tpl-community-competition-demo': { anchorLabel: '提交截止日期', before: true, calendar: true },
   };
   const destinations = [
     { id: 'tasks', name: '事项', detail: '每个步骤变成可勾选的事项。' },

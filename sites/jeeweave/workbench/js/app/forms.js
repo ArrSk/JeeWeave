@@ -95,13 +95,13 @@
       }
 
       var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
-      var added = 0, bad = 0;
+      var importedCosts = [], bad = 0;
       lines.forEach(function (line, i) {
         var cols = line.split(',').map(function (c) { return c.trim(); });
-        if (cols.length < 3) { bad++; return; }
-        var amt = parseFloat(cols[1]);
-        if (!isFinite(amt) || amt === 0) { bad++; return; }
-        api.store.standalone.costs.push({
+        if (cols.length < 3 || !cols[0] || !/^[+-]?(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(cols[1])) { bad++; return; }
+        var amt = Number(cols[1]);
+        if (!Number.isSafeInteger(Math.round(amt * 100)) || amt === 0) { bad++; return; }
+        importedCosts.push({
           id: 'cost-' + Date.now().toString(36) + '-' + i,
           title: cols[0].slice(0, 40),
           amount: amt,
@@ -110,17 +110,25 @@
           date: api.costToday(),
           time: '12:00'
         });
-        added++;
       });
 
-      if (added) { api.persist(true); api.renderCosts(); api.renderObjects(); }
+      var added = importedCosts.length;
+      if (added && !api.commit('standalone', function () {
+        api.store.standalone.costs = api.store.standalone.costs.concat(importedCosts);
+      })) {
+        errEl.textContent = api.lastSaveError || '账单保存失败。原内容仍在，可以重试。';
+        errEl.hidden = false;
+        return;
+      }
+      if (added) { api.renderCosts(); api.renderExpenseAnalysis(); api.renderObjects(); }
       api.closeEditor();
       api.showToast(added ? ('已导入 ' + added + ' 条账目' + (bad ? '，' + bad + ' 行跳过' : '')) : '没有可导入的行');
     });
 
     /* ========== 预算设置 ========== */
     function openBudgetForm() {
-      var cur = api.store.budget || 2500;
+      var savedBudget = parseFloat(api.store.budget);
+      var cur = Number.isFinite(savedBudget) ? savedBudget : 2500;
       api.openFormDrawer('设置月预算', '用于计算预算使用比例',
         '<form class="edit-form">' +
           '<div class="edit-field"><label for="budget-input">每月预算（元）</label>' +
@@ -136,10 +144,9 @@
     document.addEventListener('click', function (e) {
       if (e.target.closest('[data-set-budget]')) { e.preventDefault(); openBudgetForm(); return; }
       if (!e.target.closest('[data-budget-save]')) return;
-      var v = parseFloat(api.$('#budget-input').value);
-      if (!isFinite(v) || v < 0) { api.showToast('请输入有效金额'); return; }
-      api.store.budget = v;
-      api.persist(true);
+      var v = api.$('#budget-input').valueAsNumber;
+      if (!Number.isFinite(v) || v < 0) { api.showToast('请输入有效金额'); return; }
+      if (!api.commit('budget', function () { api.store.budget = v; })) return;
       api.renderCosts();
       api.renderExpenseAnalysis();
       api.closeEditor();
@@ -147,6 +154,54 @@
     });
 
     /* ========== 附件：加入文件 ========== */
+    function saveFileIndexes(records) {
+      if (!api.commit('standalone', function () {
+        api.store.standalone.files = (api.store.standalone.files || []).concat(records);
+      })) throw Error(api.lastSaveError || '保存失败，本次未加入文件。');
+      api.filesView.setFilter('all');
+      api.renderFiles();
+      return records;
+    }
+
+    function prepareFileIndex(args) {
+      var name = args.name.trim();
+      var size = args.size ?? 0;
+      var type = (args.type || '').trim() || '未知';
+      var objectId = args.object || '';
+      if (!name || name.length > 180 || type.length > 100 || !Number.isSafeInteger(size) || size < 0) throw Error('请核对附件名称、格式和字节大小。');
+      if (objectId && !api.hasObject(objectId)) throw Error('关联对象不存在。');
+      return { name, size, type, objectId, addedAt: api.DEMO_ISO };
+    }
+
+    function saveFileIndex(fields) {
+      if (fields.objectId && !api.hasObject(fields.objectId)) throw Error('关联对象不存在。');
+      return saveFileIndexes([{ ...fields, id: 'f-' + crypto.randomUUID() }])[0];
+    }
+
+    function openFileIndex() {
+      api.openFormDrawer('加入附件索引', '',
+        '<form class="edit-form" id="file-index-form">' +
+        '<div class="edit-field"><label for="index-name">文件名</label><input id="index-name" maxlength="180" required></div>' +
+        '<div class="edit-field"><label for="index-type">格式</label><input id="index-type" maxlength="100"></div>' +
+        '<div class="edit-field"><label for="index-size">大小（字节）</label><input id="index-size" type="number" min="0" step="1"></div>' +
+        api.objectPicker('index-object', '关联对象', api.activeObj) + '<p class="edit-error" role="alert" hidden></p></form>',
+        '<span class="spacer"></span><button class="btn btn-ghost btn-sm" type="button" data-close-edit>取消</button>' +
+        '<button class="btn btn-primary btn-sm" type="submit" form="file-index-form">加入索引</button>');
+      api.$('#file-index-form').addEventListener('submit', function (event) {
+        event.preventDefault();
+        try {
+          saveFileIndex(prepareFileIndex({ name: api.$('#index-name').value, type: api.$('#index-type').value,
+            size: Number(api.$('#index-size').value), object: api.$('#index-object').value }));
+          api.closeEditor();
+          api.showToast('已加入附件索引');
+        } catch (error) {
+          var message = event.target.querySelector('.edit-error');
+          message.textContent = error.message;
+          message.hidden = false;
+        }
+      });
+    }
+
     document.addEventListener('click', function (e) {
       if (e.target.closest('[data-new-file]')) {
         e.preventDefault();
@@ -193,17 +248,13 @@
         var records = entered.map(function (record) {
           return Object.assign({}, record, { objectId: ids[0] || '', objectIds: ids });
         });
-        if (!api.commit('standalone', function () {
-          api.store.standalone.files = (api.store.standalone.files || []).concat(records);
-        })) {
+        try { saveFileIndexes(records); } catch (failure) {
           var error = event.target.querySelector('.edit-error');
-          error.textContent = api.lastSaveError || '保存失败，本次未加入文件。';
+          error.textContent = failure.message;
           error.hidden = false;
           return;
         }
-        api.filesView.setFilter('all');
         api.closeEditor();
-        api.renderFiles();
         api.showToast('已加入 ' + records.length + ' 个文件');
       });
     });
@@ -246,15 +297,16 @@
       var del = e.target.closest('[data-file-delete]');
       if (!del) return;
       e.preventDefault();
-      api.store.standalone.files = (api.store.standalone.files || []).filter(function (f) { return f.id !== del.dataset.fileDelete; });
-      api.persist(true);
+      if (!api.commit('standalone', function () {
+        api.store.standalone.files = (api.store.standalone.files || []).filter(function (f) { return f.id !== del.dataset.fileDelete; });
+      })) return;
       api.closeEditor();
       api.renderFiles();
       api.showToast('已移除文件');
     });
 
 
-    return {};
+    return { openFileIndex, prepareFileIndex, saveFileIndex };
   }
 
   window.JWAppForms = { install: install };

@@ -16,6 +16,7 @@
      ============================================================ */
 
   var STORE_KEY = 'jeeweave.concept.workspace.v1';
+  var workspaceOwner = '';
   var practice = new URLSearchParams(location.search).get('experience') === '1';
 
   // 共享工具、示例数据、插件接口分别来自 js/core.js、js/seed.js 与各插件
@@ -102,10 +103,10 @@
   }
 
   function load() {
-    if (practice) return false;
+    if (!workspaceOwner || practice) return false;
     var raw = null;
     try {
-      raw = localStorage.getItem(STORE_KEY);
+      raw = localStorage.getItem(STORE_KEY + ':' + workspaceOwner);
     } catch (e) {
       lastSaveError = '无法读取本机存储';
       return false;
@@ -140,6 +141,7 @@
     store.objects = storedObjects(valid);
     // 旧存档只有 day，没有具体日期：按演示周补齐
     store.blocks.forEach(function (b) {
+      if (b.itemTiming) return;
       if (!b.date || !parseISO(b.date)) b.date = blockDate(b);
       if (typeof b.day !== 'number') b.day = weekdayOfISO(b.date);
     });
@@ -180,6 +182,7 @@
   }
 
   function persist(immediate) {
+    if (!workspaceOwner) return false;
     objectTodoCache = null;
     clearTimeout(saveTimer);
     var doSave = function () {
@@ -189,7 +192,8 @@
         return true;
       }
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(store));
+        localStorage.setItem(STORE_KEY + ':' + workspaceOwner, JSON.stringify(store));
+        serviceSettings?.scheduleBackup();
         lastSaveError = null;
         return true;
       } catch (e) {
@@ -206,6 +210,7 @@
   // 一次业务提交：先改内存，写盘失败就整体回滚，调用方据返回值决定要不要提示成功。
   // keys 是要改的顶层字段（blocks / inbox / standalone / features / installs / objects / courses）。
   function commit(keys, mutate) {
+    if (!requireWorkspaceAccount()) return false;
     var list = [].concat(keys);
     var before = {};
     var updatedAt = store.updatedAt;
@@ -233,6 +238,7 @@
   }
 
   function resetToDemo() {
+    if (!requireWorkspaceAccount()) return store;
     store = emptyState();
     persist(true);
     return store;
@@ -296,6 +302,7 @@
       done: false
     };
     if (data.allDayDeadline) block.allDayDeadline = true;
+    if (data.remark) block.remark = data.remark;
     if (typeof data.remindBefore === 'number' && data.remindBefore > 0) {
       block.remindBefore = data.remindBefore;
       block.alarm = true;
@@ -311,8 +318,38 @@
     if (data.planSource) block.planSource = data.planSource;
     if (data.execution) block.execution = data.execution;
     if (data.skillSource) block.skillSource = data.skillSource;
+    if (data.itemTiming) Object.assign(block, itemTimingPatch(data.itemTiming, data.category ?? data.kind));
+    if (data.sourceText) block.sourceText = data.sourceText;
     // objectId 为空字符串时表示"明确无归属"，不写字段即可
     return block;
+  }
+
+  function itemTimingPatch(input, category) {
+    var timing = {};
+    ['date', 'deadlineDate', 'start', 'end', 'deadlineTime', 'timeNote'].forEach(function (key) {
+      var value = String(input[key] || '').trim();
+      if (!value) return;
+      if (key === 'timeNote') timing[key] = value.slice(0, 80);
+      else if ((key === 'date' || key === 'deadlineDate') ? isValidISODate(value) : readTime(value, -1) >= 0) timing[key] = value;
+      else throw Error('请核对日期或时间格式。');
+    });
+    var start = timing.start ? readTime(timing.start, -1) : null;
+    var end = timing.end ? readTime(timing.end, -1) : null;
+    if (start != null && end != null && end <= start) throw Error('结束时间要晚于开始时间。');
+    var deadline = timing.deadlineDate || timing.deadlineTime;
+    var deadlineTime = timing.deadlineTime ? readTime(timing.deadlineTime, -1) : null;
+    var date = timing.deadlineDate || timing.date || null;
+    return {
+      itemTiming: timing,
+      category: category && category !== 'deadline' ? category : undefined,
+      kind: deadline ? 'deadline' : 'life',
+      date: date,
+      day: date ? weekdayOfISO(date) : undefined,
+      start: deadline ? deadlineTime : start,
+      end: deadline ? deadlineTime : end,
+      allDayDeadline: Boolean(timing.deadlineDate && deadlineTime == null),
+      execution: deadline && timing.date ? { date: timing.date, start: start, end: end } : undefined,
+    };
   }
 
   // 新增一条块，返回 id
@@ -323,16 +360,17 @@
   }
 
   function toggleBlockDone(id) {
-    var b = store.blocks.filter(function (x) { return x.id === id; })[0];
-    if (!b) return false;
-    b.done = !b.done;
-    persist();
-    return b.done;
+    var block = findBlock(id);
+    if (!block) throw Error('找不到这条事项。');
+    var done = !block.done;
+    return mutateRecord('blocks', id, { patch: { done: done }, expected: JSON.stringify(block) },
+      (done ? '已完成：' : '已恢复：') + block.title.slice(0, 12)).done;
   }
 
   function scheduleProjection(block) {
     if (!block.execution) return null;
     return Object.assign({}, block, block.execution, {
+      projectedExecution: true,
       kind: 'life', place: (block.skillSource ? '方案执行时段' : '作业执行时段') +
         (block.execution.date === blockDate(block) ? ' · ' + blockTimeLabel(block) : '')
     });
@@ -358,7 +396,9 @@
   }
 
   function calendarBlocks() {
-    var blocks = store.blocks.map(function (block) {
+    var blocks = store.blocks.filter(function (block) {
+      return !block.itemTiming || (block.kind === 'deadline' ? block.itemTiming.deadlineDate : block.itemTiming.date);
+    }).map(function (block) {
       if (block.kind !== 'course') return block;
       var iso = blockDate(block);
       var course = scheduledCourseMatch(block, iso);
@@ -377,7 +417,7 @@
 
   function skillBusySlots(iso) {
     var blocks = calendarBlocksOnDate(iso).filter(function (item) {
-      return item.kind !== 'deadline' && !item.done;
+      return item.kind !== 'deadline' && !item.done && Number.isFinite(item.start) && Number.isFinite(item.end);
     });
     var weekday = weekdayOfISO(iso);
     var week = 11 + Math.floor(daysBetweenISO(ANCHOR_ISO, iso) / 7);
@@ -810,7 +850,7 @@
     calendarBlocksOnDate: calendarBlocksOnDate,
     addBlock: addBlock,
     mutateRecord: mutateRecord,
-    persist: persist,
+    commit: commit,
     showToast: showToast,
     closePanelsExcept: closePanelsExcept,
     discardCommandPreview: function () { return discardCommandPreview.apply(null, arguments); },
@@ -822,9 +862,10 @@
     isExamSession: function () { return isExamSession.apply(null, arguments); },
     objCheckboxes: objCheckboxes,
     readObjChecks: readObjChecks,
-    applyObjChecks: applyObjChecks,
     refreshAfterBlockChange: refreshAfterBlockChange,
     openCourseEditorV2: openCourseEditorV2,
+    requireWorkspaceAccount: requireWorkspaceAccount,
+    itemTimingPatch: itemTimingPatch,
     get undoStack() { return undoStack; },
     paintUndoHint: paintUndoHint,
     deleteBlock: function () { return deleteBlock.apply(null, arguments); },
@@ -914,6 +955,7 @@
     if (name === 'members') renderMembers();
     if (name === 'files') renderFiles();
     if (name === 'belongings') renderBelongings();
+    if (name === 'refman') mountedPlugins?.refman?.render();
     applyScope();
     renderScope();
     syncNavBadges();
@@ -1175,14 +1217,18 @@
      24. 备份 / 恢复 / 导出
      ============================================================ */
 
-  function exportJSON() {
-    var payload = {
+  function backupPayload() {
+    return {
       app: 'jeeweave',
       kind: 'workspace',
       version: 1,
       exportedAt: new Date().toISOString(),
       data: store
     };
+  }
+
+  function exportJSON() {
+    var payload = backupPayload();
     var text = JSON.stringify(payload, null, 2);
     // 下载是「尽力而为」：离屏或被拦截时不影响返回值
     try {
@@ -1249,6 +1295,7 @@
   }
 
   function importBackup(text) {
+    if (!requireWorkspaceAccount()) return { ok: false, reason: '请先注册或登录。' };
     var parsed;
     try { parsed = JSON.parse(text); }
     catch (e) { return { ok: false, reason: 'JSON 解析失败' }; }
@@ -1282,6 +1329,7 @@
   }
 
   function resetWorkspace() {
+    if (!requireWorkspaceAccount()) return false;
     var next = emptyState();
     next.localProfile = store.localProfile;
     if (store.deviceLabel) next.deviceLabel = store.deviceLabel;
@@ -1292,6 +1340,7 @@
   }
 
   function replaceWorkspace(next) {
+    if (!requireWorkspaceAccount()) return false;
     var previous = store;
     store = next;
     linkExistingCourses();
@@ -1308,7 +1357,6 @@
     undoStack.length = 0;
     paintUndoHint();
     Object.keys(FEATURE_MAP).forEach(invalidateOwner);
-    discardMarketDownloads();
     rebuildObjects();
     if (activeObj && !Object.prototype.hasOwnProperty.call(OBJECTS, activeObj)) activeObj = null;
     reflectObjectScope();
@@ -1317,7 +1365,7 @@
   }
 
   // 新建对象与阶段编辑外移到 js/app/object-form.js。
-  window.JWAppObjectForm.install({
+  var objectFormApi = window.JWAppObjectForm.install({
     $: $,
     esc: esc,
     get store() { return store; },
@@ -1740,10 +1788,14 @@
       }
     },
   });
+  var internal = { enabled: false, unlimited: false };
   var demoMembership = window.JWAppDemoMembership.create({
     $: $,
     $$: $$,
     get store() { return store; },
+    internal: internal,
+    activePlan: function () { return watchaView?.activePlan(); },
+    planSelection: function (tier, simulated) { return watchaView?.selection(tier, simulated) || {}; },
     commit: commit,
     esc: esc,
     openFormDrawer: openFormDrawer,
@@ -1757,6 +1809,7 @@
   var communityView = window.JWAppCommunity.create({
     $: $, esc: esc,
     get store() { return store; },
+    internal: internal,
     membership: demoMembership,
     templateRecords: templateRecords,
     installStage: installStage,
@@ -1810,6 +1863,7 @@
 
   /* ========== 本地账户 ========== */
   var profileView = window.JWAppViews.profile({
+    internal: internal,
     $: $,
     esc: esc,
     get store() { return store; },
@@ -1819,8 +1873,55 @@
     commit: commit,
     get lastSaveError() { return lastSaveError; },
     showToast: showToast,
-    onRegistered: startGuide,
+    onAccountChanged: function (account) {
+      clearTimeout(saveTimer);
+      workspaceOwner = account?.userId || '';
+      store = emptyState();
+      if (workspaceOwner && !practice) {
+        store.blocks = [];
+        store.inbox = [];
+        store.courses = [];
+        store.exams = [];
+        store.unplacedCourses = [];
+        store.objects = {};
+        store.stages = {};
+        Object.keys(store.standalone).forEach(function (key) { store.standalone[key] = []; });
+        store.localProfile = { registered: true };
+        load();
+        persist(true);
+      }
+      undoStack.length = 0;
+      paintUndoHint();
+      objectTodoCache = null;
+      assistantApi.resetTextDraft();
+      $('#assistant-input').value = '';
+      $('#capture-input').value = '';
+      $('#capture-input').dispatchEvent(new Event('input'));
+      $('#capture-result').hidden = true;
+      watchaView.accountChanged();
+      serviceSettings.selectWatcha(false);
+      setDeveloperAccess(Boolean(account?.developer));
+      syncCoursePeriods();
+      setObject(null);
+      renderWorkspace();
+    },
   });
+  function requireWorkspaceAccount(resume) {
+    if (workspaceOwner) return true;
+    lastSaveError = '注册或登录后可以编辑。';
+    profileView?.requestAccount(resume);
+    return false;
+  }
+  document.addEventListener('click', function (event) {
+    if (workspaceOwner) return;
+    var action = event.target.closest('[data-new-inbox], [data-new-course], [data-new-object], [data-new-note], ' +
+      '[data-new-cost], [data-new-member], [data-new-file], [data-new-belonging], [data-new-template], ' +
+      '[data-new-ref], [data-exam-new], [data-import-costs], [data-import-json]');
+    if (!action || action.disabled) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    requireWorkspaceAccount(function () { if (action.isConnected) action.click(); });
+  }, true);
   var localProfile = profileView.localProfile;
   var renderLocalProfile = profileView.renderLocalProfile;
   var openLocalAccount = profileView.openLocalAccount;
@@ -1920,30 +2021,13 @@
   // 删除
   var _deleteBlock = deleteBlock;
   deleteBlock = function () {
-    var id = entriesApi.getEditingId();
-    var removed = store.blocks.filter(function (b) { return b.id === id; })[0];
-    _deleteBlock();
+    var removed = _deleteBlock();
     if (removed) {
       pushUndo('删除：' + removed.title.slice(0, 12), function () {
-        store.blocks.push(removed);
-        persist(true);
-      });
+        if (findBlock(removed.id)) throw Error('原事项已存在。');
+        if (!commit('blocks', function () { store.blocks = store.blocks.concat(removed); })) throw Error(lastSaveError || '无法恢复事项。');
+      }, 8000, 'blocks');
     }
-  };
-
-  // 完成状态切换
-  var _toggleBlockDone = toggleBlockDone;
-  toggleBlockDone = function (id) {
-    var was = store.blocks.filter(function (b) { return b.id === id; })[0];
-    var before = was ? was.done : null;
-    var now = _toggleBlockDone(id);
-    if (before !== null) {
-      pushUndo((now ? '已完成：' : '已恢复：') + (was && was.title ? was.title.slice(0, 12) : ''), function () {
-        var b = store.blocks.filter(function (x) { return x.id === id; })[0];
-        if (b) { b.done = before; persist(true); }
-      });
-    }
-    return now;
   };
 
   /* ============================================================
@@ -2024,9 +2108,11 @@
     focus:     { name: '番茄钟',     nav: 'focus' },
     refman:    { name: '文献清单',   nav: 'refman' },
     search:    { name: '全局搜索', entries: [paletteOpener, navSearch, featSearch, flowPalette], close: closePalette },
-    assistant: { name: '助手', entries: [assistantBtn, navAssistant, featAssistant, flowDock], close: function () { toggleDock(false); } },
+    assistant: { name: '助手', entries: [assistantBtn, navAssistant, featAssistant, flowDock,
+      $('#watcha-open-model'), $('#model-open-assistant')], close: function () { toggleDock(false); } },
     map:       { name: '功能全貌', nav: 'map' },
     plugins:   { name: '功能管理', nav: 'plugins', locked: true },
+    community: { name: '社区', nav: 'community', locked: true },
     settings:  { name: '设置', nav: 'settings' }
   };
 
@@ -2057,9 +2143,12 @@
   }
 
   function setFeature(id, on) {
-    if (!store.features) store.features = defaultFeatures();
-    store.features[id] = !!on;
-    persist(true);
+    if (!commit('features', function () { store.features = { ...store.features, [id]: !!on }; })) return false;
+    refreshFeatureState(id, on);
+    return true;
+  }
+
+  function refreshFeatureState(id, on) {
     invalidateOwner(id);
     var pendingFeatureTicket = paletteApi.getPendingTicket();
     if (pendingFeatureTicket && pendingFeatureTicket.owner === id) discardCommandPreview();
@@ -2068,6 +2157,26 @@
     applyFeatures();
     if (id === 'belongings') renderToday();
     if (id === 'courses') refreshCourseConsumers();
+  }
+
+  function describePlugin(id) {
+    var feature = FEATURE_MAP[id];
+    if (!feature) throw Error('找不到功能，请先用 /plugins.find 查询。');
+    var stage = installStage(id);
+    var enabled = featureOn(id);
+    return { id: id, title: feature.name, stage: stage, enabled: enabled, locked: !!feature.locked,
+      status: feature.locked ? '固定开启' : stage === 'not-downloaded' ? '未获取' : stage === 'downloaded' ? '待开启' : enabled ? '已开启' : '已关闭' };
+  }
+
+  function savePluginState(id, stage, enabled) {
+    if (!commit(['features', 'installs'], function () {
+      store.features = { ...store.features, [id]: enabled };
+      store.installs = { ...store.installs, [id]: stage };
+    })) throw Error(lastSaveError || '功能状态未保存。');
+    refreshFeatureState(id, enabled);
+    applyInstalls();
+    renderFeatureManager();
+    emitChange('installs');
   }
 
   // 应用：隐藏导航项 + 视图；如果当前页被关，跳走
@@ -2157,8 +2266,8 @@
       var action = gate.querySelector('[data-gate-action]');
       if (stage === 'not-downloaded') {
         if (title) title.textContent = name + '尚未下载';
-        if (desc) desc.textContent = '按需下载，下载后才会出现在工具组里；其他功能不受影响。';
-        if (action) action.textContent = '下载';
+        if (desc) desc.textContent = '在社区获取插件后，通过功能管理启用。';
+        if (action) action.textContent = '去社区获取';
       } else {
         if (title) title.textContent = name + '已下载';
         if (desc) desc.textContent = '还没有打开过。打开后在这一页继续使用。';
@@ -2189,7 +2298,7 @@
     provide: function (dayIndex) {
       var iso = addDaysISO(ANCHOR_ISO, dayIndex);
       return calendarBlocksOnDate(iso)
-        .filter(function (b) { return b.kind !== 'deadline'; })
+        .filter(function (b) { return b.kind !== 'deadline' && Number.isFinite(b.start) && Number.isFinite(b.end); })
         .map(function (b) {
           return {
             kind: 'block',
@@ -2393,7 +2502,6 @@
     mutateRecord: mutateRecord,
     showToast: showToast,
     toggleBlockDone: toggleBlockDone,
-    refreshAfterBlockChange: refreshAfterBlockChange,
     openEditor: openEditor,
   });
 
@@ -2487,21 +2595,29 @@
   // 插件挂载：插件只拿到公开 API，不直接读写工作区内部变量
   var JW_API = {
     toast: showToast,
+    esc: esc,
+    objNameOf: objNameOf,
+    applyScope: applyScope,
     openFormDrawer: openFormDrawer,
     closeEditor: closeEditor,
     objectPicker: objectPicker,
     getStore: function () { return store; },
-    persist: persist
+    persist: persist,
+    commit: commit,
+    hasObject: function (id) { return Object.hasOwn(OBJECTS, id); }
   };
   window.JW = JW_API;
+  var mountedPlugins = {};
   (window.JWPlugins ? Object.keys(window.JWPlugins) : []).forEach(function (name) {
-    try { window.JWPlugins[name].mount(JW_API); } catch (err) { /* 单个插件失败不影响工作台 */ }
+    try { mountedPlugins[name] = window.JWPlugins[name].mount(JW_API); } catch (err) { /* 单个插件失败不影响工作台 */ }
   });
 
   // 导入表单与附件操作外移到 js/app/forms.js。
-  window.JWAppForms.install({
+  var formsApi = window.JWAppForms.install({
     $: $,
     esc: esc,
+    hasObject: JW_API.hasObject,
+    objectPicker: objectPicker,
     get store() { return store; },
     get activeObj() { return activeObj; },
     get lastSaveError() { return lastSaveError; },
@@ -2552,6 +2668,7 @@
     renderMembers();
     renderFiles();
     renderBelongings();
+    mountedPlugins.refman?.render();
     renderObjectRail();
     syncNavBadges();
     applyFeatures();
@@ -2574,6 +2691,17 @@
     closeEditor: closeEditor,
     openNoteEditor: openNoteEditor,
     openCostEditor: openCostEditor,
+    openNewItem: openNewItem,
+    openNewInbox: function () { settingsEvents.openNewInbox(); },
+    openMemberEditor: membersView.openMemberEditor,
+    openBelongingForm: belongingsView.openBelongingForm,
+    openNewCourse: openNewCourse,
+    openNewObject: objectFormApi.openNewObject,
+    openExamForm: examView.openExamForm,
+    openReferenceForm: function () { mountedPlugins.refman.openNew(); },
+    openFileIndex: formsApi.openFileIndex,
+    courseWeeks: courseFormApi.commandWeeks,
+    VIEW_TITLES: VIEW_TITLES,
     openEditor: openEditor,
     openRawDrawer: openRawDrawer,
     openObjectDetail: openObjectDetail,
@@ -2610,22 +2738,26 @@
   var invalidateOwner = paletteApi.invalidateOwner;
   var buildCommands = paletteApi.buildCommands;
 
-  // 功能卡与插件市场外移到 js/app/feature-manager.js。
+  // 功能全貌与功能管理共用卡片目录和状态。
   var featureManagerApi = window.JWAppFeatureManager.install({
     $: $,
-    esc: esc,
     featureOn: featureOn,
     installStage: installStage,
     setFeature: setFeature,
-    setInstallStage: setInstallStage,
+    savePluginState: savePluginState,
+    describePlugin: describePlugin,
+    hasCommunityPlugin: communityView.hasPlugin,
+    openCommunityPlugin: communityView.openPlugin,
+    commit: commit,
+    invalidateOwner: invalidateOwner,
     FEATURE_MAP: FEATURE_MAP,
     FEATURE_ORDER: FEATURE_ORDER,
     defaultFeatures: defaultFeatures,
     applyFeatures: applyFeatures,
     applyInstalls: applyInstalls,
+    refreshViews: renderFeatureManager,
     refreshCourseConsumers: refreshCourseConsumers,
     pushUndo: pushUndo,
-    persist: persist,
     showToast: showToast,
     get store() { return store; },
   });
@@ -2633,8 +2765,6 @@
     featureManagerApi.renderFeatureManager();
     communityView.render();
   }
-  function discardMarketDownloads() { return featureManagerApi.discardMarketDownloads(); }
-  var renderMarket = featureManagerApi.renderMarket;
 
   function saveAssistantTextDraft(source, rows, origin) {
     if (!featureOn('inbox') || !featureOn('tasks')) throw Error('请在功能管理中打开收件箱和事项。原文和草稿仍保留。');
@@ -2643,24 +2773,16 @@
     var sourceId = 'ib-' + crypto.randomUUID();
     var records = rows.map(function (row, index) {
       var title = row.title.trim();
-      var schedule = row.kind === 'schedule';
-      var allDay = !schedule && !row.start;
-      var start = allDay ? 1439 : readTime(row.start, -1);
-      var end = schedule ? readTime(row.end, -1) : start;
-      if (!title || title.length > 80 || !isValidISODate(row.date) || start < 0 || end < start ||
-          (schedule && end === start) || !['schedule', 'deadline'].includes(row.kind)) {
-        throw Error('请检查第 ' + (index + 1) + ' 条的名称、日期和时间。');
-      }
+      if (!title || title.length > 80) throw Error('请检查第 ' + (index + 1) + ' 条的名称。');
       if (row.objectId && !Object.hasOwn(store.objects, row.objectId)) throw Error('归属对象已变化，请重新选择。');
       return {
-        id: sourceId + '-' + index, title: title, date: row.date, day: weekdayOfISO(row.date),
-        start: start, end: end, kind: schedule ? 'life' : 'deadline', done: false,
-        noticeKind: schedule ? 'schedule' : 'reminder', sourceNoticeId: sourceId,
-        createdBy: 'assistant-text', ...(row.objectId ? { objectId: row.objectId } : {}),
-        ...(allDay ? { allDayDeadline: true } : {}),
+        ...buildBlock({ title: title, itemTiming: row, place: row.place, remark: row.remark, objectId: row.objectId }, sourceId + '-' + index),
+        noticeKind: row.deadlineDate ? 'reminder' : 'schedule',
+        sourceNoticeId: sourceId, createdBy: 'assistant-text',
       };
     });
-    var notice = { id: sourceId, text: source, source: 'note', type: 'task', meta: origin === 'quick' ? '助手录入 · 原文' : '本机模型整理 · 原文' };
+    var notice = { id: sourceId, text: source, source: 'note', type: 'task',
+      meta: origin === 'quick' ? '助手录入 · 原文' : origin === 'remote' ? '云端模型整理 · 原文' : '本机模型整理 · 原文' };
     if (!commit(['inbox', 'blocks'], function () {
       store.inbox = [notice].concat(store.inbox);
       store.blocks = store.blocks.concat(records);
@@ -2685,8 +2807,13 @@
   var serviceSettings = window.JWAppServiceSettings.create({
     $: $,
     get store() { return store; },
-    isMember: demoMembership.isActive,
+    isMember: function () { return internal.enabled && demoMembership.isActive(); },
+    watchaReady: function () { return !!watchaView?.ready(); },
+    watchaDraft: function (text, mode, signal) { return watchaView.draft(text, mode, signal); },
     commit: commit,
+    practice: practice,
+    backupText: function () { return JSON.stringify(backupPayload(), null, 2); },
+    exportJSON: exportJSON,
     showToast: showToast,
     onChanged: function () { assistantApi.refreshConfiguration(); },
   });
@@ -2696,12 +2823,28 @@
     assistantApi?.refreshConfiguration();
   }
 
+  var watchaView = window.JWAppWatcha.create({
+    $: $,
+    session: profileView.session,
+    onPlanChanged: function () { demoMembership.render(); },
+    onModelChanged: function () {
+      serviceSettings.refreshModelAvailability();
+      assistantApi?.refreshConfiguration();
+    },
+  });
+
   // 助手停靠的解析、选择与入口绑定外移到 js/app/assistant.js。
-  var assistantApi = window.JWAppAssistant.install({
+  var assistantApi = (practice ? window.JWAppAssistant : window.JWAppCommandAssistant).install({
     $: $,
     esc: esc,
     practice: practice,
     model: serviceSettings.model,
+    ensureAssistantModel: function () {
+      var model = serviceSettings.model();
+      if (!model.ready || !model.remote) watchaView.ensureAccess();
+    },
+    checkingAssistantModel: watchaView.checking,
+    requestModel: serviceSettings.requestModel,
     featureOn: featureOn,
     installStage: installStage,
     closePanelsExcept: closePanelsExcept,
@@ -2719,13 +2862,35 @@
     openCommandPreview: openCommandPreview,
     objSelectOptions: objSelectOptions,
     saveTextDraft: saveAssistantTextDraft,
+    requireWorkspaceAccount: requireWorkspaceAccount,
     hostCommands: hostCommands,
+    selectedAssistantRecord: function (view) {
+      var noticeId = $('#drawer.is-open [data-assistant-source]')?.dataset.assistantSource;
+      if (noticeId) {
+        var notice = noticeById(noticeId);
+        if (notice) return { group: 'inbox', id: noticeId, text: String(notice.text || '').slice(0, 800) };
+      }
+      var entry = $('#drawer.is-open [data-command-record]');
+      if (!entry) return null;
+      var group = { tasks: 'items', today: 'items', calendar: 'items', notes: 'notes',
+        costs: 'costs', members: 'contacts', belongings: 'belongings' }[view];
+      var id = entry.dataset.commandRecord;
+      return group && id ? { group: group, id: id, title: $('#drawer [name="title"]')?.value || $('#drawer-title').textContent } : null;
+    },
     get go() { return go; },
   });
   var toggleDock = assistantApi.toggleDock;
   var assistantAvailable = assistantApi.assistantAvailable;
   var assistantCanCreateHomework = assistantApi.assistantCanCreateHomework;
   var clearAssistantDraft = assistantApi.clearAssistantDraft;
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('[data-open-assistant]')) return;
+    if (!assistantAvailable()) {
+      showToast('请先在功能管理中开启助手。');
+      return;
+    }
+    toggleDock(true);
+  });
 
   // 全局快捷键外移到 js/app/shortcuts.js。
   window.JWAppShortcuts.install({
@@ -2762,9 +2927,10 @@
   var showGuide = guideApi.showGuide;
 
   // 设置、备份、收件与账户/复盘入口外移到 js/app/settings-events.js。
-  window.JWAppSettingsEvents.install({
+  var settingsEvents = window.JWAppSettingsEvents.install({
     $: $,
     esc: esc,
+    OBJECTS: OBJECTS,
     get store() { return store; },
     get drawer() { return drawer; },
     get reviewMode() { return reviewMode; },
@@ -2815,6 +2981,32 @@
     hostCommands: hostCommands,
     OBJECTS: OBJECTS,
     DEMO_ISO: DEMO_ISO,
+    SOURCE_META: SOURCE_META,
+    templates: templatesView,
+    courses: courseFormApi,
+    objects: objectFormApi,
+    exams: examView,
+    references: mountedPlugins.refman,
+    files: formsApi,
+    fileFormatOf: fileFormatOf,
+    calendarItems: calendarView.calDayItems,
+    reviewData: tasksView.reviewData,
+    todayBlocks: todayBlocks,
+    focusStatus: window.JWPlugins.focus.status,
+    localProfile: localProfile,
+    modelConfig: serviceSettings.model,
+    syncConfig: serviceSettings.syncStatus,
+    community: communityView,
+    membershipEntries: demoMembership.getEntries,
+    go: go,
+    describePlugin: describePlugin,
+    listPlugins: function () { return FEATURE_ORDER.map(describePlugin); },
+    savePluginState: savePluginState,
+    addBlock: addBlock,
+    findExam: findExam,
+    itemTimingPatch: itemTimingPatch,
+    prepareInbox: settingsEvents.prepareInbox,
+    saveInbox: settingsEvents.saveInbox,
     get store() { return store; },
     get activeObj() { return activeObj; },
     setObject: setObject,
@@ -2851,6 +3043,21 @@
   });
 
   // 命令表由 js/app/palette.js 在打开面板时构建。
+  var setDeveloperAccess = window.JWAppCommandDev.install({
+    hostCommands: hostCommands, buildCommands: buildCommands, readAdvanceReminder: entriesApi.readAdvanceReminder,
+    onAccessChanged: function (enabled, unlimited) {
+      var accessChanged = internal.enabled !== enabled;
+      internal.enabled = enabled;
+      internal.unlimited = unlimited;
+      if (accessChanged) {
+        closeEditor();
+        renderLocalProfile();
+      }
+      demoMembership.render();
+      communityView.render();
+      renderServiceSettings();
+    },
+  });
 
   /* ---------- 诊断出口：仅供开发/测试调用，不参与界面 ---------- */
   // 这些原本在闭包内，挂出来便于自动化验证与问题排查。
@@ -2880,6 +3087,7 @@
     if (!location.hash || location.hash === '#today') guideApi.autoStart();
   }
   if (localProfile().signedIn) startGuide();
+  profileView.restoreSession();
 
 
 })();

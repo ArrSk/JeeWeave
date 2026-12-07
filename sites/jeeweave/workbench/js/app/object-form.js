@@ -19,13 +19,38 @@
         api.esc((stages || []).join('\n')) + '</textarea></div>';
     }
 
-    function readObjectStages() {
-      var stages = api.$('#obj-stages').value.split(/\r?\n/).map(function (stage) { return stage.trim(); }).filter(Boolean);
+    function readObjectStages(text = api.$('#obj-stages').value) {
+      var stages = text.split(/\r?\n/).map(function (stage) { return stage.trim(); }).filter(Boolean);
       if (stages.length > 12 || stages.some(function (stage) { return stage.length > 40; })) {
         throw Error('最多添加 12 个阶段，每个阶段最多 40 字。');
       }
       if (new Set(stages).size !== stages.length) throw Error('请给各阶段使用不同的名称。');
       return stages;
+    }
+
+    function prepareObject(args) {
+      var name = args.name.trim();
+      var kind = args.kind || OBJECT_KINDS[0];
+      var color = args.color || OBJECT_COLORS[0][0];
+      if (!name || name.length > 30) throw Error('请填写 1 至 30 字的对象名称。');
+      if (!OBJECT_KINDS.includes(kind) || !OBJECT_COLORS.some(entry => entry[0] === color)) throw Error('请选择有效的对象类别和颜色。');
+      if (kind !== '项目' && args.stages?.trim()) throw Error('只有项目可以填写阶段。');
+      return { name, kind, color, stages: readObjectStages(args.stages || '') };
+    }
+
+    function saveObject(fields) {
+      var id = 'obj-' + crypto.randomUUID();
+      if (!api.commit(['objects', 'stages'], function () {
+        api.store.objects[id] = fields;
+        api.store.stages[id] = 0;
+      })) throw Error(api.lastSaveError || '对象保存失败。');
+      api.rebuildObjects();
+      api.renderObjectRail();
+      api.renderObjects();
+      api.renderToday();
+      api.applyScope();
+      api.syncNavBadges();
+      return { id, ...fields };
     }
 
     function openNewObject() {
@@ -83,26 +108,15 @@
         return;
       }
 
-      var id = 'obj-' + Date.now().toString(36);
       try {
-        var stages = kindEl.value === '项目' ? readObjectStages() : [];
-        if (!api.commit(['objects', 'stages'], function () {
-          api.store.objects[id] = { name: name.slice(0, 30), kind: kindEl.value, color: colorEl.value, stages: stages };
-          api.store.stages[id] = 0;
-        })) throw Error(api.lastSaveError || '对象保存失败。');
+        saveObject(prepareObject({ name, kind: kindEl.value, color: colorEl.value,
+          stages: kindEl.value === '项目' ? api.$('#obj-stages').value : '' }));
       } catch (error) {
         errEl.textContent = error.message;
         errEl.hidden = false;
         return;
       }
 
-      // 重建 OBJECTS
-      api.rebuildObjects();
-      api.renderObjectRail();
-      api.renderObjects();
-      api.renderToday();
-      api.applyScope();
-      api.syncNavBadges();
       api.closeEditor();
       api.showToast('已创建对象：' + name.slice(0, 14));
     });
@@ -150,6 +164,8 @@
 
     return {
       openNewObject: openNewObject,
+      prepareObject: prepareObject,
+      saveObject: saveObject,
     };
   }
 

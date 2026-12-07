@@ -237,7 +237,7 @@
             '<span class="check' + (b.done ? ' is-done' : '') + '" aria-hidden="true"></span></button>' +
             '<div class="row-body"><p class="row-title' + (b.done ? ' is-done' : '') + '">' + api.esc(b.title) + '</p>' +
               '<p class="row-meta"><span>' + api.esc(api.dateLabel(api.blockDate(b)) + ' ' + api.WEEKDAYS[api.weekdayOfISO(api.blockDate(b))]) + '</span>' +
-              '<i class="sep-dot"></i><span>' + api.blockTimeLabel(b) + '</span>' +
+              '<i class="sep-dot"></i><span>' + api.esc(api.blockTimeLabel(b)) + '</span>' +
               '<span class="tag">' + api.esc(stage) + '</span></p></div>' +
           '</div>';
         }).join('') : '<p class="edit-hint">还没写入复习段。</p>') +
@@ -334,7 +334,7 @@
 
       api.openFormDrawer(exam ? '编辑考试' : '加一场考试',
         '考试日是锚点，复习段从今天倒排',
-        '<form class="edit-form" id="exam-form">' +
+        '<form class="edit-form" id="exam-form" data-command-record="' + api.esc(exam?.id || '') + '">' +
           '<div class="edit-field"><label for="exam-title">考试名称</label>' +
             '<input id="exam-title" type="text" maxlength="40" required placeholder="例如：材料力学 期末考试" value="' + api.esc(exam ? exam.title : '') + '"></div>' +
           '<div class="edit-field"><label for="exam-date">考试日期</label>' +
@@ -369,24 +369,22 @@
       }).filter(Boolean);
     }
 
-    function saveExamForm() {
-      var title = (api.$('#exam-title').value || '').trim();
-      var date = api.$('#exam-date').value;
-      var objectId = api.$('#exam-object').value;
-      var dailyCapMin = api.$('#exam-cap').valueAsNumber;
-      var lines = parseExamScope(api.$('#exam-scope').value);
-      var error = api.$('#exam-error');
+    function prepareExam(args) {
+      var title = args.title.trim();
+      var date = args.date;
+      var objectId = args.object || '';
+      var dailyCapMin = args.cap ?? 90;
+      if (!title || title.length > 40) throw Error('请填写 1 至 40 字的考试名称。');
+      if (!date || !api.parseISO(date)) throw Error('请选择考试日期。');
+      if (date <= api.DEMO_ISO) throw Error('考试日期要晚于演示今天（' + api.DEMO_ISO + '）。');
+      if (!Number.isInteger(dailyCapMin) || dailyCapMin < 1 || dailyCapMin > 1440) throw Error('请输入 1 至 1440 分钟的整数。');
+      if (objectId && !Object.hasOwn(api.OBJECTS, objectId)) throw Error('关联对象不存在。');
+      return { title, date, objectId, dailyCapMin, lines: parseExamScope(args.scope) };
+    }
 
-      if (!title) { error.textContent = '请填写考试名称。'; error.hidden = false; return; }
-      if (!date || !api.parseISO(date)) { error.textContent = '请选择考试日期。'; error.hidden = false; return; }
-      if (date <= api.DEMO_ISO) { error.textContent = '考试日期要晚于演示今天（' + api.DEMO_ISO + '）。'; error.hidden = false; return; }
-      if (!Number.isInteger(dailyCapMin) || dailyCapMin < 1 || dailyCapMin > 1440) {
-        error.textContent = '请输入 1 至 1440 分钟的整数。';
-        error.hidden = false;
-        return;
-      }
-
-      var existing = findExam(editingExamId);
+    function saveExam(fields, existing) {
+      var { title, date, objectId, dailyCapMin, lines } = fields;
+      if (objectId && !Object.hasOwn(api.OBJECTS, objectId)) throw Error('关联对象不存在。');
       var scope = lines.map(function (line, i) {
         var old = existing && existing.scope
           ? existing.scope.filter(function (item) { return item.label === line.label; })[0]
@@ -407,13 +405,26 @@
           ? api.store.exams.map(function (item) { return item.id === existing.id ? exam : item; })
           : (api.store.exams || []).concat(exam);
       });
-      if (!saved) { api.showToast(api.lastSaveError || '保存失败，本次未写入'); return; }
+      if (!saved) throw Error(api.lastSaveError || '保存失败，本次未写入');
 
       examSelected = exam.id;
       examDraft = null;
-      api.closeEditor();
       renderExam();
-      api.showToast(existing ? '考试已更新' : '已加入考试：' + exam.title.slice(0, 12));
+      return exam;
+    }
+
+    function saveExamForm() {
+      var existing = findExam(editingExamId);
+      try {
+        var exam = saveExam(prepareExam({ title: api.$('#exam-title').value, date: api.$('#exam-date').value,
+          object: api.$('#exam-object').value, cap: api.$('#exam-cap').valueAsNumber, scope: api.$('#exam-scope').value }), existing);
+        api.closeEditor();
+        api.showToast(existing ? '考试已更新' : '已加入考试：' + exam.title.slice(0, 12));
+      } catch (error) {
+        var message = api.$('#exam-error');
+        message.textContent = error.message;
+        message.hidden = false;
+      }
     }
 
     function deleteExam() {
@@ -534,6 +545,9 @@
       examRecords: examRecords,
       findExam: findExam,
       openExam: openExam,
+      openExamForm: openExamForm,
+      prepareExam: prepareExam,
+      saveExam: saveExam,
       isExamSession: isExamSession,
       renderExam: renderExam,
       resetDraft: function () { examDraft = null; },

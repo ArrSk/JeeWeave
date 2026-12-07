@@ -19,10 +19,10 @@
       [1440, '提前 1 天']
     ];
 
-    function kindOptionsHtml(selected) {
+    function kindOptionsHtml(selected, categoriesOnly) {
       return [
         ['life', '日常'], ['course', '课程'], ['project', '竞赛'], ['club', '社团'], ['deadline', '截止'], ['exam', '复习']
-      ].map(function (k) {
+      ].filter(function (k) { return !categoriesOnly || k[0] !== 'deadline'; }).map(function (k) {
         return '<option value="' + k[0] + '"' + (selected === k[0] ? ' selected' : '') + '>' + k[1] + '</option>';
       }).join('');
     }
@@ -52,6 +52,10 @@
     }
 
     function reminderHasTime(prefix) {
+      if (prefix === 'edit' && api.$('#edit-deadlineDate')) {
+        return Boolean(api.$('#edit-deadlineDate').value && api.$('#edit-deadlineTime').value ||
+          !api.$('#edit-deadlineDate').value && api.$('#edit-date').value && api.$('#edit-start').value);
+      }
       if (prefix === 'edit') return !!api.$('#edit-start').value;
       var kind = api.$('#notice-kind').value;
       return !!(kind && api.$(kind === 'schedule' ? '#notice-start' : '#notice-time').value);
@@ -71,9 +75,10 @@
         return;
       }
       var minutes = readAdvanceReminder(prefix);
-      var date = api.$(prefix === 'edit' ? '#edit-date' : '#homework-date').value;
+      var deadline = prefix === 'edit' && api.$('#edit-deadlineDate')?.value;
+      var date = deadline || api.$(prefix === 'edit' ? '#edit-date' : '#homework-date').value;
       if (minutes > 0 && api.isValidISODate(date)) {
-        var clock = api.$(prefix === 'edit' ? '#edit-start' :
+        var clock = api.$(prefix === 'edit' ? (deadline ? '#edit-deadlineTime' : '#edit-start') :
           (api.$('#notice-kind').value === 'schedule' ? '#notice-start' : '#notice-time')).value;
         var delta = api.readTime(clock, 0) - minutes;
         var day = api.addDaysISO(date, Math.floor(delta / 1440));
@@ -92,13 +97,26 @@
     }
 
     function editWhenFieldsHtml(o) {
+      if (!o.lockKind) {
+        function field(name, label, type) {
+          return '<div class="edit-field"><label for="edit-' + name + '">' + label + '</label>' +
+            '<input id="edit-' + name + '" type="' + type + '" maxlength="80" value="' + api.esc(o[name] || '') + '"></div>';
+        }
+        return '<div class="edit-row2">' + field('deadlineDate', '截止日期', 'date') +
+          field('deadlineTime', '截止时间', 'time') + '</div>' +
+          '<div class="edit-row2">' + field('date', '安排日期', 'date') + field('timeNote', '时间说明', 'text') + '</div>' +
+          '<div class="edit-row2">' + field('start', '开始时间', 'time') + field('end', '结束时间', 'time') + '</div>' +
+          '<div class="edit-field"><label for="edit-category">分类（选填）</label><select id="edit-category">' +
+          '<option value="">无分类</option>' + kindOptionsHtml(o.category, true) +
+          '</select></div>' + advanceReminderFields('edit', o.remindBefore);
+      }
       var isDeadline = o.kind === 'deadline';
       return '<div class="edit-row2 edit-when-meta">' +
           '<div class="edit-field"><label for="edit-date">日期</label>' +
             '<input id="edit-date" name="date" type="date" value="' + api.esc(o.date) + '" required></div>' +
           '<div class="edit-field"><label for="edit-kind">类型</label>' +
             '<select id="edit-kind" name="kind"' + (o.lockKind ? ' disabled' : '') + '>' +
-              (o.lockKind ? '<option value="exam">复习</option>' : kindOptionsHtml(o.kind)) + '</select></div>' +
+              '<option value="exam">复习</option></select></div>' +
         '</div>' +
         '<div class="edit-row2 edit-when-time">' +
           '<div class="edit-field"><label for="edit-start" id="edit-start-label">' +
@@ -130,11 +148,18 @@
       if (e.target && e.target.id === 'edit-kind') syncEditKind();
     });
     document.addEventListener('input', function (e) {
-      if (e.target.matches('#edit-start, #edit-date, [id^="edit-remind"]')) syncAdvanceReminder('edit');
+      if (e.target.matches('#edit-start, #edit-date, #edit-deadlineDate, #edit-deadlineTime, [id^="edit-remind"]')) syncAdvanceReminder('edit');
       if (e.target.matches('#notice-start, #notice-time, #homework-date, [id^="notice-remind"]')) syncAdvanceReminder('notice');
     });
 
     function readEditWhen() {
+      if (api.$('#edit-deadlineDate')) {
+        var timing = {};
+        ['deadlineDate', 'deadlineTime', 'date', 'start', 'end', 'timeNote'].forEach(function (key) {
+          timing[key] = api.$('#edit-' + key).value;
+        });
+        return { itemTiming: timing, category: api.$('#edit-category').value, remindBefore: readAdvanceReminder('edit') };
+      }
       var dateEl = api.$('#edit-date');
       var startEl = api.$('#edit-start');
       var endEl = api.$('#edit-end');
@@ -158,41 +183,40 @@
     }
 
     function editWhenError(when) {
+      if (when.itemTiming) {
+        try { api.itemTimingPatch(when.itemTiming, when.category); }
+        catch (error) { return error.message; }
+        return when.remindBefore === null ? '请输入有效的提前提醒时间' : '';
+      }
       if (!api.isValidISODate(when.date)) return '请选择日期';
       if (when.start < 0 || (when.kind !== 'deadline' && when.end <= when.start)) return '结束时间要晚于开始时间';
       if (when.remindBefore === null) return '请输入有效的提前提醒时间';
       return '';
     }
 
-    function openNewItem(objectId) {
+    function openNewItem(objectId, example) {
+      if (!api.requireWorkspaceAccount(function () { openNewItem('', example); })) return;
       var drawerTitle = api.$('#drawer-title');
       var drawerSub = api.$('#drawer-sub');
       var drawerBody = api.$('#drawer-body');
       if (!drawerBody) return;
 
       if (drawerTitle) drawerTitle.textContent = '新建事项';
-      if (drawerSub) drawerSub.textContent = '先记下来，归属之后可以再改';
-
-      // 默认时间：排在当天最后一个之后
-      var startMin = estimateStart();
+      if (drawerSub) drawerSub.textContent = example ? '复制示例，确认后保存到你的工作区。' : '只需填写事项名称。';
 
       drawerBody.innerHTML =
         '<form class="edit-form" id="edit-form">' +
           '<div class="edit-field">' +
             '<label for="edit-title">事项名称</label>' +
-            '<input id="edit-title" name="title" type="text" maxlength="80" placeholder="例如：周五交报告" required autofocus>' +
+            '<input id="edit-title" name="title" type="text" maxlength="80" placeholder="例如：整理报告" value="' + api.esc(example?.title || '') + '" required autofocus>' +
           '</div>' +
           '<div class="edit-field">' +
-            '<label for="edit-place">地点 / 说明</label>' +
-            '<input id="edit-place" name="place" type="text" maxlength="80" placeholder="可选">' +
+            '<label for="edit-place">地点</label>' +
+            '<input id="edit-place" name="place" type="text" maxlength="80" value="' + api.esc(example?.place || '') + '">' +
           '</div>' +
-          editWhenFieldsHtml({
-            date: api.DEMO_ISO,
-            kind: 'life',
-            start: api.fmtTime(startMin),
-            end: api.fmtTime(startMin + 60),
-            remindBefore: 0
-          }) +
+          '<div class="edit-field"><label for="edit-remark">备注</label><textarea id="edit-remark" maxlength="400" rows="2">' +
+            api.esc(example?.remark || '') + '</textarea></div>' +
+          editWhenFieldsHtml(example ? timingForEditor(example) : {}) +
           '<div class="edit-field"><label>所属对象（最多 2 个）</label>' +
             '<div class="obj-multi" id="edit-objects">' + api.objCheckboxes(objectId ? [objectId] : []) + '</div></div>' +
           '<p class="edit-hint">所属对象可以留空。留空就是一条独立记录，之后随时能归到某件事下面。</p>' +
@@ -241,10 +265,12 @@
         api.addBlock({
           title: title,
           place: (placeEl && placeEl.value || '').trim(),
+          remark: api.$('#edit-remark').value.trim(),
           date: when.date,
           start: when.start,
           end: when.end,
-          kind: when.kind,
+          kind: when.category || when.kind,
+          itemTiming: when.itemTiming,
           allDayDeadline: when.allDayDeadline,
           remindBefore: when.remindBefore,
           objectIds: api.readObjChecks()
@@ -282,8 +308,7 @@
       captureLastId = block.id;
       captureUndo = api.undoStack[api.undoStack.length - 1];
       if (!captureResult || !captureResultText) return;
-      captureResultText.textContent = '已记到 ' + api.dateLabel(api.blockDate(block)) + ' ' +
-        api.WEEKDAYS[api.weekdayOfISO(api.blockDate(block))] + ' ' + api.fmtTime(block.start) + '–' + api.fmtTime(block.end);
+      captureResultText.textContent = '已保存到待安排';
       captureResult.hidden = false;
     }
 
@@ -327,11 +352,14 @@
         var title = (captureInput.value || '').trim();
         if (!title) { captureInput.focus(); return; }
 
-        // 关键：默认不属于任何对象（设计决定 #2 先记后理）
-        var start = estimateStart();
+        if (!api.requireWorkspaceAccount(function () {
+          captureInput.value = title;
+          syncCaptureSubmit();
+          captureInput.focus();
+        })) return;
         var block;
         try {
-          block = api.addBlock({ title: title, date: api.DEMO_ISO, start: start, end: start + 60, kind: 'life' });
+          block = api.addBlock({ title: title, itemTiming: {} });
         } catch (error) {
           captureError.textContent = error.message;
           captureError.hidden = false;
@@ -344,30 +372,6 @@
         showCaptureResult(block);
         highlightBlock(block.id);
       });
-    }
-
-    // 估算新条目时间：优先排在当天最后一个条目之后，避免重叠；
-    // 若已排到 22:00 之后，改找当天第一个空档（>= 8:00）。
-    function estimateStart() {
-      var list = api.calendarBlocksOnDate(api.DEMO_ISO).filter(function (b) { return b.kind !== 'deadline'; });
-      if (!list.length) return 9 * 60;
-
-      var maxEnd = 0;
-      list.forEach(function (b) { if (b.end > maxEnd) maxEnd = b.end; });
-      var next = Math.ceil(maxEnd / 30) * 30;
-
-      // 还能塞下一个整段（至少 30 分钟）
-      if (next <= 21 * 60 + 30) return next;
-
-      // 否则找空档：按开始时间扫一遍
-      var sorted = list.slice().sort(function (a, b) { return a.start - b.start; });
-      var cursor = 8 * 60;
-      for (var i = 0; i < sorted.length; i++) {
-        var b = sorted[i];
-        if (b.start - cursor >= 30) return cursor;
-        if (b.end > cursor) cursor = b.end;
-      }
-      return 20 * 60; // 都不行就给个默认晚时段
     }
 
     // 新建后短暂高亮，让用户看见"存进去了"
@@ -384,6 +388,7 @@
     function openEditor(blockId) {
       var block = api.store.blocks.filter(function (b) { return b.id === blockId; })[0];
       if (!block) return;
+      if (!api.requireWorkspaceAccount(function () { openNewItem('', block); })) return;
       if (block.sourceNoticeId && !block.noticeKind) { api.openHomeworkDetail(block); return; }
       editingId = blockId;
 
@@ -402,16 +407,17 @@
         : (block.objectId ? [block.objectId] : []);
 
       drawerBody.innerHTML =
-        '<form class="edit-form" id="edit-form">' +
+        '<form class="edit-form" id="edit-form" data-command-record="' + api.esc(block.id) + '">' +
           '<div class="edit-field">' +
             '<label for="edit-title">事项名称</label>' +
             '<input id="edit-title" name="title" type="text" maxlength="80" value="' + api.esc(block.title) + '" required>' +
           '</div>' +
           '<div class="edit-field">' +
-            '<label for="edit-place">地点 / 说明</label>' +
+            '<label for="edit-place">地点</label>' +
             '<input id="edit-place" name="place" type="text" maxlength="80" value="' + api.esc(block.place || '') + '">' +
           '</div>' +
-          editWhenFieldsHtml({
+          '<div class="edit-field"><label for="edit-remark">备注</label><textarea id="edit-remark" maxlength="400" rows="2">' + api.esc(block.remark || '') + '</textarea></div>' +
+          editWhenFieldsHtml(!api.isExamSession(block) ? timingForEditor(block) : {
             date: api.blockDate(block),
             kind: api.isExamSession(block) ? 'exam' : (block.kind || 'life'),
             lockKind: api.isExamSession(block),
@@ -423,6 +429,7 @@
             '<div class="obj-multi" id="edit-objects">' + api.objCheckboxes(objIds) + '</div></div>' +
           '<p class="edit-hint">所属对象可以留空。留空就是一条独立记录，之后随时能归到某件事下面。</p>' +
           api.noticeQuote(api.noticeById(block.sourceNoticeId), '原通知') +
+          (block.sourceText ? '<details><summary>助手原文</summary><p class="edit-hint">' + api.esc(block.sourceText) + '</p></details>' : '') +
           '<p class="edit-error" id="edit-error" hidden></p>' +
         '</form>';
 
@@ -439,6 +446,20 @@
       api.closePanelsExcept('drawer');
       drawer.classList.add('is-open');
       syncAdvanceReminder('edit');
+    }
+
+    function timingForEditor(block) {
+      if (block.itemTiming) return { ...block.itemTiming, category: block.category, remindBefore: block.remindBefore };
+      var deadline = block.kind === 'deadline';
+      return {
+        category: deadline ? '' : block.kind,
+        deadlineDate: deadline ? api.blockDate(block) : '',
+        deadlineTime: deadline && !block.allDayDeadline ? api.fmtTime(block.start) : '',
+        date: deadline ? block.execution?.date : api.blockDate(block),
+        start: deadline ? (block.execution ? api.fmtTime(block.execution.start) : '') : api.fmtTime(block.start),
+        end: deadline ? (block.execution ? api.fmtTime(block.execution.end) : '') : api.fmtTime(block.end),
+        remindBefore: block.remindBefore
+      };
     }
 
 
@@ -481,61 +502,36 @@
         return;
       }
 
-      if (linkedSession) {
-        var patch = {
-          title: title,
-          place: (placeEl.value || '').trim().slice(0, 80),
-          date: when.date,
-          day: api.weekdayOfISO(when.date),
-          start: when.start,
-          end: when.end,
-          kind: 'exam',
-          allDayDeadline: undefined,
-          remindBefore: when.remindBefore || undefined,
-          alarm: when.remindBefore ? true : undefined,
-          objectIds: undefined,
-          objectId: undefined
-        };
-        var ids = api.readObjChecks();
-        if (ids.length) {
-          patch.objectIds = ids;
-          patch.objectId = ids[0];
-        }
-        try {
-          api.mutateRecord('blocks', block.id, { patch: patch }, '编辑复习段：' + title.slice(0, 12), 8000);
-        } catch (error) {
-          errEl.textContent = error.message;
-          errEl.hidden = false;
-          return;
-        }
-        closeEditor();
-        api.showToast('已保存复习段');
+      var patch = {
+        title: title.slice(0, 80),
+        place: (placeEl.value || '').trim().slice(0, 80),
+        remark: api.$('#edit-remark').value.trim() || undefined,
+        date: when.date,
+        day: api.weekdayOfISO(when.date),
+        start: when.start,
+        end: when.end,
+        kind: when.kind,
+        allDayDeadline: when.allDayDeadline || undefined,
+        remindBefore: when.remindBefore || undefined,
+        alarm: when.remindBefore ? true : undefined,
+        objectIds: undefined,
+        objectId: undefined
+      };
+      if (when.itemTiming) Object.assign(patch, api.itemTimingPatch(when.itemTiming, when.category));
+      var ids = api.readObjChecks();
+      if (ids.length) {
+        patch.objectIds = ids;
+        patch.objectId = ids[0];
+      }
+      try {
+        api.mutateRecord('blocks', block.id, { patch: patch }, (linkedSession ? '编辑复习段：' : '编辑事项：') + title.slice(0, 12), 8000);
+      } catch (error) {
+        errEl.textContent = error.message;
+        errEl.hidden = false;
         return;
       }
-
-      // 保留原 id
-      block.title = title.slice(0, 80);
-      block.place = (placeEl.value || '').trim().slice(0, 80);
-      block.date = when.date;
-      block.day = api.weekdayOfISO(when.date);
-      block.start = when.start;
-      block.end = when.end;
-      block.kind = when.kind;
-      if (when.allDayDeadline) block.allDayDeadline = true;
-      else delete block.allDayDeadline;
-      if (when.remindBefore > 0) {
-        block.remindBefore = when.remindBefore;
-        block.alarm = true;
-      } else {
-        delete block.remindBefore;
-        delete block.alarm;
-      }
-      api.applyObjChecks(block);
-
-      api.persist(true);
       closeEditor();
-      api.refreshAfterBlockChange();
-      api.showToast('已保存');
+      api.showToast(linkedSession ? '已保存复习段' : '已保存');
     }
 
     function deleteBlock() {
@@ -546,11 +542,11 @@
       }
       if (idx < 0) return;
       var removed = api.store.blocks[idx];
-      api.store.blocks.splice(idx, 1);
-      api.persist(true);
+      if (!api.commit('blocks', function () { api.store.blocks.splice(idx, 1); })) return;
       closeEditor();
       api.refreshAfterBlockChange();
       api.showToast('已删除「' + removed.title.slice(0, 12) + '」');
+      return removed;
     }
 
     function closeEditor() {
@@ -630,9 +626,8 @@
         e.preventDefault();
         e.stopPropagation();
         var id = check.dataset.toggleBlock;
-        var nowDone = api.toggleBlockDone(id);
-        api.refreshAfterBlockChange();
-        api.showToast(nowDone ? '已完成' : '已恢复');
+        try { api.showToast(api.toggleBlockDone(id) ? '已完成' : '已恢复'); }
+        catch (error) { api.showToast(error.message); }
       }
     });
 

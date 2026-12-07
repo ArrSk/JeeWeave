@@ -503,7 +503,7 @@
 }
 .pill.plugin-state[hidden] { display: none; }
 
-/* 功能管理：卡片操作 + 插件市场 */
+/* 功能管理与全貌卡片状态 */
 .feat-card.is-managed { cursor: default; }
 .feat-actions { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
 .feat-trash {
@@ -514,34 +514,16 @@
 .feat-trash .icon { width: 13px; height: 13px; }
 .feat-trash:hover:enabled { background: var(--danger-soft); }
 .feat-trash:disabled, .feat-toggle:disabled { opacity: .45; cursor: default; }
-.plugins-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 292px;
+.feat-state {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.feat-availability {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--gap-card);
-  align-items: start;
-}
-.market-panel { position: sticky; top: 0; }
-.market-note { font-size: 11px; line-height: 1.6; color: var(--ink-4); }
-.market-list { display: grid; gap: var(--gap-card); margin-top: 10px; }
-.market-row {
-  display: flex; align-items: flex-start; gap: 9px;
-  padding: 10px;
-  border: 1px dashed var(--line-strong); border-radius: 9px;
-  background: var(--surface-2);
-}
-.market-ico { width: 26px; height: 26px; border-radius: 6px; }
-.market-body { flex: 1; min-width: 0; }
-.market-name { font-size: 12px; font-weight: 570; color: var(--ink); }
-.market-desc {
-  margin-top: 2px;
-  font-size: 11px; line-height: 1.45; color: var(--ink-4);
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
-.market-row .btn { flex: none; height: 26px; padding: 0 10px; font-size: 11px; }
-.market-empty {
-  padding: 22px 8px;
-  text-align: center;
-  font-size: 11px; line-height: 1.6; color: var(--ink-4);
+  margin-top: 8px;
 }
 
 /* 开关 */
@@ -1110,5 +1092,10 @@ body.is-experience { display: flex; flex-direction: column; }
 .community-card p { margin: 0; color: var(--ink-2); }
 .community-card-foot { flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 8px; }
 .community-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.community-metrics, .community-metrics > span { display: inline-flex; align-items: center; color: var(--ink-2); }
+.community-metrics > span { gap: 6px; }
+.community-metrics { flex-wrap: wrap; gap: 12px; font-variant-numeric: tabular-nums; }
+.community-icon-action[aria-pressed="true"] { color: var(--accent); }
+.community-icon-action[aria-pressed="true"] .icon { fill: currentColor; }
 .community-card-foot span, .community-sample, .community-empty { color: var(--ink-2); font-size: 12px; }
 .community-price { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: 12px; white-space: nowrap; }

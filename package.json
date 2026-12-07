@@ -46,6 +46,7 @@
     "site:preview": "node sites/jeeweave/preview.mjs",
     "site:check:css": "node sites/jeeweave/tests/check-workbench-css.mjs",
     "site:test": "node --test sites/jeeweave/tests/command-core.test.cjs sites/jeeweave/tests/command-protocol.test.cjs sites/jeeweave/tests/command-wiring.test.cjs sites/jeeweave/tests/exam-plan.test.cjs",
+    "site:test:watcha": "node --test sites/jeeweave/tests/watcha-pay.test.mjs",
     "site:test:ui": "pnpm site:build && node sites/jeeweave/tests/run-selftest.mjs",
     "site:test:ui:only": "pnpm site:build && node sites/jeeweave/tests/run-selftest.mjs"
   },

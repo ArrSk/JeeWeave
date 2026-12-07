@@ -65,5 +65,5 @@
   }
 
   window.JWPlugins = window.JWPlugins || {};
-  window.JWPlugins.focus = { mount: mount };
+  window.JWPlugins.focus = { mount: mount, status: function () { return { remaining: fmtClock(remain), running: running }; } };
 })();

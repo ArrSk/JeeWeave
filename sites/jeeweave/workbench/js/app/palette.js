@@ -8,6 +8,20 @@
     var palette = $('#palette');
     var palInput = $('#palette-input');
     var palList = $('#palette-list');
+    var newEditors = {
+      'items.new': function () { api.go('tasks'); api.openNewItem(api.activeObj || null); },
+      'inbox.new': function () { api.go('inbox'); api.openNewInbox(); },
+      'notes.new': function () { api.go('notes'); api.openNoteEditor(null); },
+      'costs.new': function () { api.go('costs'); api.openCostEditor(); },
+      'contacts.new': function () { api.go('members'); api.openMemberEditor(null); },
+      'belongings.new': function () { api.go('belongings'); api.openBelongingForm(); },
+      'templates.new': function () { api.go('templates'); api.openTemplateEditor(null); },
+      'objects.new': function () { api.go('objects'); api.openNewObject(); },
+      'courses.new': function () { api.go('courses'); api.openNewCourse(); },
+      'exam.new': function () { api.go('exam'); api.openExamForm(null); },
+      'refman.new': function () { api.go('refman'); api.openReferenceForm(); },
+      'files.new': function (prefill) { api.go('files'); if (prefill) api.openFileIndex(); else $('#file-input').click(); }
+    };
 
     /* ============================================================
        9. 命令面板
@@ -49,25 +63,6 @@
         list.push(entry);
       }
 
-      /* ---------- 打开类（不改数据，只把用户带到入口） ---------- */
-      push({
-        group: '打开', id: 'items.new', owner: 'tasks', name: '新建事项',
-        hint: '打开输入框', icon: 'i-plus', kind: 'open',
-        action: function () { focusCapture(); }
-      });
-
-      push({
-        group: '打开', id: 'notes.new', owner: 'notes', name: '新建随记',
-        hint: '', icon: 'i-note', kind: 'open',
-        action: function () { api.openNoteEditor(null); }
-      });
-
-      push({
-        group: '打开', id: 'costs.new', owner: 'costs', name: '记一笔',
-        hint: '', icon: 'i-cost', kind: 'open',
-        action: function () { api.openCostEditor(); }
-      });
-
       /* ---------- 筛选类（改的是视图状态，不是业务记录） ---------- */
       push({
         group: '筛选', id: 'objects.filter', owner: 'objects',
@@ -99,10 +94,13 @@
         ['map', '功能全貌', 'i-map'],
         ['settings', '设置', 'i-settings']
       ];
+      Object.keys(api.VIEW_TITLES).forEach(function (route) {
+        if (!VIEW_CMDS.some(function (view) { return view[0] === route; })) VIEW_CMDS.push([route, api.VIEW_TITLES[route], 'i-arrow']);
+      });
 
       VIEW_CMDS.forEach(function (v) {
         push({
-          group: '打开', id: 'view.' + v[0], owner: v[0],
+          group: '打开', id: 'view.' + (v[0] === 'tasks' ? 'items' : v[0].replace(/-/g, '.')), owner: v[0], route: v[0],
           name: '去' + v[1], hint: '', icon: v[2], kind: 'view',
           action: function () { api.go(v[0]); }
         });
@@ -185,6 +183,8 @@
       // 需要参数的命令点一下只填入模板，由用户补完再回车，避免静默用默认值写数据。
       try {
         hostCommands.list().forEach(function (entry) {
+          if (entry.id === 'objects.filter') return; // 视图入口与参数调用共用同一命令名。
+          var open = newEditors[entry.id];
           var params = entry.params.filter(function (p) { return p.required; });
           var template = '/' + entry.id + params.map(function (p) {
             return ' --' + p.name + ' <' + (p.label || p.type) + '>';
@@ -193,12 +193,13 @@
             group: entry.kind === 'query' ? '查询' : '写入',
             id: entry.id, owner: entry.owner,
             name: entry.label,
-            hint: params.length ? '需要参数' : (entry.kind === 'query' ? '直接返回' : '确认后写入'),
+            hint: open ? '打开表单，-d 直接保存' : params.length ? '需要参数' : (entry.kind === 'query' ? '直接返回' : '确认后写入'),
             icon: entry.kind === 'query' ? 'i-search' : 'i-check',
             kind: entry.kind === 'query' ? 'query' : 'write',
             template: params.length ? template : null,
             available: entry.available,
             action: function () {
+              if (open) { closePalette(); open(); return; }
               if (params.length) {
                 palInput.value = template;
                 palette.dataset.mode = 'command';
@@ -247,6 +248,7 @@
       var raw = String(q || '');
       var isCommandMode = raw.charAt(0) === '/';
       var query = (isCommandMode ? raw.slice(1) : raw).trim().toLowerCase();
+      if (query === 'view.tasks') query = 'view.items';
       var showingHelp = palette.dataset.mode === 'help';
 
       if (isCommandMode) {
@@ -286,7 +288,8 @@
       var html = showingHelp
         ? '<div class="palette-empty" role="status"><strong>命令帮助</strong><br>' +
           '输入命令或中文名称，也可以点选下面的命令。只列出当前开启且可用的命令。<br>' +
-          '例如 <code>/view.today</code> 回到今天，<code>/theme.toggle</code> 切换深浅主题。</div>'
+          '例如 <code>/items.find -t 作业</code>，也可以写 <code>/items.find --title 作业</code>。' +
+          '新建默认打开表单，带 -d 直接保存。开关不需要参数值。</div>'
         : '';
       var lastGroup = null;
       filtered.forEach(function (c, i) {
@@ -294,12 +297,14 @@
           html += '<div class="palette-group">' + c.group + '</div>';
           lastGroup = c.group;
         }
+        var schema = showingHelp ? hostCommands.describe(c.id) : null;
+        var switches = schema?.params.map(function (param) { return '-' + param.short + '/--' + param.name; }).join(' ');
         html += '<button class="palette-item' + (i === activeIndex ? ' is-active' : '') +
           (c.disabled ? ' is-disabled' : '') + '" type="button" data-cmd="' + i + '" data-command-id="' +
           api.esc(c.id || '') + '" data-group="' + c.group + '">' +
           '<svg class="icon icon-sm" aria-hidden="true"><use href="#' + c.icon + '"/></svg>' +
           '<span class="nm">' + api.esc(c.name) + '</span>' +
-          (c.hint && c.id !== 'objects.filter' ? '<span class="hint">' + api.esc(c.hint) + '</span>' : '') +
+          ((switches || c.hint) && (showingHelp || c.id !== 'objects.filter') ? '<span class="hint">' + api.esc(switches || c.hint) + '</span>' : '') +
           (c.id && c.group !== '记录' ? '<code class="cmd-id">/' + api.esc(c.id) + '</code>' : '') +
           '</button>';
       });
@@ -385,12 +390,30 @@
       if (!entry) { api.showToast('没有这条命令：' + parsed.id + '，输入 /help 查看可用命令。'); return; }
       if (!entry.available) { api.showToast((ownerLabel(entry.owner) || '所属') + '功能已关闭，这条命令当前不可用。'); return; }
 
+      if (newEditors[entry.id]) {
+        try {
+          var newArgs = hostCommands.parameters(entry.id, parsed.args);
+          if (newArgs.direct === '') throw Error('直接保存只需带上 -d。');
+          if (newArgs.direct) {
+            hostCommands.confirm(hostCommands.prepare(entry.id, parsed.args).ticket);
+            closePalette();
+            api.showToast(entry.label + ' · 已保存');
+          } else {
+            var fill = window.JWAppCommandDev.prepareForm(entry.id, newArgs, api.OBJECTS, api.courseWeeks);
+            closePalette();
+            newEditors[entry.id](true);
+            fill();
+          }
+          return;
+        } catch (error) { api.showToast(error.message); return; }
+      }
+
       if (entry.kind === 'query') {
         var result;
         try { result = hostCommands.query(parsed.id, parsed.args); }
         catch (error) { api.showToast(error.message); return; }
         closePalette();
-        showQueryResult(entry, result);
+        if (!result?.opened) showQueryResult(entry, result);
         COMMANDS = buildCommands();
         return;
       }
@@ -412,7 +435,11 @@
       var openAction = {
         'notes.find': { attribute: 'data-note-open', label: '打开随记' },
         'costs.find': { attribute: 'data-cost-open', label: '打开账目' },
-        'contacts.find': { attribute: 'data-member-open', label: '打开联系人' }
+        'contacts.find': { attribute: 'data-member-open', label: '打开联系人' },
+        'templates.find': { attribute: 'data-edit-template', label: '打开模板' },
+        'files.find': { attribute: 'data-file-open', label: '打开附件' },
+        'refman.find': { attribute: 'data-ref-open', label: '打开文献' },
+        'community.find': { attribute: 'data-command-community-open', label: '打开详情' }
       }[entry.id];
       var body = !rows.length
         ? '<p class="edit-hint">没有匹配的记录。</p>'
@@ -478,6 +505,8 @@
     }
 
     document.addEventListener('click', function (e) {
+      var communityResult = e.target.closest('[data-command-community-open]');
+      if (communityResult) { runSlash(window.JWCommands.format('community.open', { id: communityResult.dataset.commandCommunityOpen })); return; }
       if (e.target.closest('[data-command-cancel]')) { e.preventDefault(); cancelCommandPreview(); return; }
       if (e.target.closest('[data-command-confirm]')) { e.preventDefault(); confirmCommandPreview(); }
     });

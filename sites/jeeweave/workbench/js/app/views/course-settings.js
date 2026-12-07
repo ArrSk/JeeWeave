@@ -56,35 +56,21 @@
 
     /* ---------- 子页 1：课表管理 ---------- */
     function csPaneManage() {
-      var all = api.store.courseTables || [{ id: 'default', name: (api.store.courseConfig && api.store.courseConfig.name) || '2026 秋季学期' }];
-      var activeId = api.store.activeCourseTableId || 'default';
       var cfg = api.store.courseConfig || {};
 
-      var opts = all.map(function (t) {
-        return '<option value="' + api.esc(t.id) + '"' + (activeId === t.id ? ' selected' : '') + '>' + api.esc(t.name) + '</option>';
-      }).join('');
-
       return '<div class="edit-form">' +
-        '<div class="edit-field"><label for="cs-current">当前课表</label>' +
-          '<div class="row-flex" >' +
-            '<select class="flex-1" id="cs-current" >' + opts + '</select>' +
-            '<button class="btn btn-ghost btn-sm" type="button" data-cs-new-table>＋ 新建课表</button>' +
-          '</div>' +
-        '</div>' +
+        '<p class="edit-hint">参赛版使用一张课表，可在下方编辑学期信息。</p>' +
         '<div class="edit-field"><label for="cs-name">课表名称</label>' +
           '<input id="cs-name" type="text" maxlength="30" value="' + api.esc(cfg.name || '2026 秋季学期') + '"></div>' +
         '<div class="edit-row2">' +
           '<div class="edit-field"><label for="cs-start">开学日（第 1 周周一）</label>' +
             '<input id="cs-start" type="date" value="' + api.esc(cfg.start || '2026-11-09') + '"></div>' +
           '<div class="edit-field"><label for="cs-weeks">总周数</label>' +
-            '<input id="cs-weeks" type="number" min="1" max="30" value="' + (cfg.weeks || 16) + '"></div>' +
+          '<input id="cs-weeks" type="number" min="1" max="30" required value="' + api.esc(cfg.weeks || 16) + '"></div>' +
         '</div>' +
         '<div class="row-flex mt-4" >' +
           '<button class="btn btn-primary btn-sm" type="button" data-cs-save>保存课表信息</button>' +
-          '<span class="spacer flex-1" ></span>' +
-          '<button class="btn btn-ghost btn-sm text-danger" type="button" data-cs-delete-table >删除课表</button>' +
         '</div>' +
-        '<p class="edit-hint">删除课表会同时删掉其中的 ' + api.store.courses.length + ' 门课程，不可撤销。</p>' +
       '</div>';
     }
 
@@ -176,33 +162,17 @@
       if (tab) { csTab = tab.dataset.csTab; renderCourseSettings(); return; }
 
       if (e.target.closest('[data-cs-save]')) {
-        var cfg = api.store.courseConfig || {};
-        cfg.name = (api.$('#cs-name') && api.$('#cs-name').value || '').trim() || '课表';
-        cfg.start = api.$('#cs-start') ? api.$('#cs-start').value : '2026-11-09';
-        cfg.weeks = parseInt(api.$('#cs-weeks').value, 10) || 16;
-        api.store.courseConfig = cfg;
-        api.persist(true);
+        var weeks = api.$('#cs-weeks');
+        if (!weeks.reportValidity()) return;
+        if (!api.commit('courseConfig', function () {
+          api.store.courseConfig = Object.assign({}, api.store.courseConfig, {
+            name: api.$('#cs-name').value.trim() || '课表',
+            start: api.$('#cs-start').value,
+            weeks: weeks.valueAsNumber
+          });
+        })) return;
         api.renderCourses();
         api.showToast('课表信息已保存');
-        return;
-      }
-
-      if (e.target.closest('[data-cs-new-table]')) {
-        api.store.courseTables = api.store.courseTables || [];
-        var n = api.store.courseTables.length + 1;
-        api.store.courseTables.push({ id: 'ct-' + Date.now().toString(36), name: '课表 ' + n });
-        api.persist(true);
-        renderCourseSettings();
-        api.showToast('已新建课表 ' + n);
-        return;
-      }
-
-      if (e.target.closest('[data-cs-delete-table]')) {
-        if (api.store.courses.length) {
-          api.showToast('请先删除或转移课表里的 ' + api.store.courses.length + ' 门课程');
-          return;
-        }
-        api.showToast('课表为空，不会删除');
         return;
       }
 

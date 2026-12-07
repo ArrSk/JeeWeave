@@ -176,7 +176,7 @@
             return '<div class="row is-clickable" data-task-open="' + api.esc(b.id) + '" style="--c:' + meta.color + '"><i class="row-line"></i>' +
               '<div class="row-body"><p class="row-title">' + api.esc(b.title) + '</p>' +
               '<p class="row-meta"><span>' + api.esc(api.dateLabel(api.blockDate(b)) + ' ' + api.WEEKDAYS[api.weekdayOfISO(api.blockDate(b))]) + '</span>' +
-              '<i class="sep-dot"></i><span>' + api.blockTimeLabel(b) + '</span>' +
+              '<i class="sep-dot"></i><span>' + api.esc(api.blockTimeLabel(b)) + '</span>' +
               (b.done ? '<i class="sep-dot"></i><span>已完成</span>' : '') + '</p></div></div>';
           }).join('')
         : '<p class="edit-hint">还没有挂到这个对象的安排。</p>';

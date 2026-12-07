@@ -201,6 +201,38 @@
       return true;
     }
 
+    function commandWeeks(text) {
+      var count = api.courseTermWeeks();
+      if (!text) return Array.from({ length: count }, (_, i) => i + 1);
+      var weeks = new Set();
+      text.split(/[,，]/).forEach(function (part) {
+        var range = /^(\d+)(?:\s*-\s*(\d+))?$/.exec(part.trim());
+        var first = Number(range?.[1]);
+        var last = Number(range?.[2] || range?.[1]);
+        if (!range || first < 1 || last < first || last > count) throw Error('周次请输入 1 至 ' + count + ' 内的数字或范围，例如 1-8,10。');
+        for (var week = first; week <= last; week++) weeks.add(week);
+      });
+      return [...weeks].sort((a, b) => a - b);
+    }
+
+    function prepareCourse(args) {
+      var name = args.name.trim();
+      var { day, start, end } = args;
+      var teacher = (args.teacher || '').trim(), room = (args.room || '').trim();
+      var color = args.color && args.color !== 'auto' ? args.color : 'course';
+      if (!name || name.length > 30 || teacher.length > 20 || room.length > 30) throw Error('请核对课程名称、教师和教室的长度。');
+      if (!Number.isInteger(day) || day < 1 || day > 7 || !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || end > api.PERIODS.length) throw Error('请输入星期 1–7 和有效的起止节次。');
+      if (!COURSE_SWATCHES.some(swatch => swatch.key === color)) throw Error('课程颜色无效。');
+      return { name, day: day - 1, start, end, teacher, room, color, weeks: commandWeeks(args.weeks) };
+    }
+
+    function saveNewCourse(fields) {
+      var course = { ...fields, id: 'c-' + crypto.randomUUID() };
+      var status = {};
+      if (!saveCourseRecord(course, null, { dataset: {} }, status)) throw Error(status.textContent + ' 可打开表单核对后保存。');
+      return course;
+    }
+
     /* 颜色 / 周次 / 逐周的交互 */
     document.addEventListener('click', function (e) {
       var col = e.target.closest('[data-color-pick]');
@@ -286,6 +318,9 @@
       updateWeekCount: updateWeekCount,
       selectedCourseWeeks: selectedCourseWeeks,
       saveCourseRecord: saveCourseRecord,
+      prepareCourse: prepareCourse,
+      saveNewCourse: saveNewCourse,
+      commandWeeks: commandWeeks,
     };
   }
 

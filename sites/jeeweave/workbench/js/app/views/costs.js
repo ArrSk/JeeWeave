@@ -130,12 +130,13 @@
 
     function prepareCostFields(current, input) {
       var fields = {};
-      ['title', 'category', 'date', 'time', 'objectId'].forEach(function (key) {
+      ['title', 'category', 'date', 'time', 'objectId', 'remark'].forEach(function (key) {
         if (!(key in input)) return;
         var value = input[key].trim();
         if (!current || current[key] !== value) fields[key] = value;
       });
       if ('title' in fields && (!fields.title || fields.title.length > 40)) throw Error('请填写 1 到 40 字的名称。');
+      if (fields.remark?.length > 400) throw Error('备注最多 400 字。');
       if ('category' in fields && !COST_CATEGORIES.includes(fields.category)) {
         throw Error('分类可选：' + COST_CATEGORIES.join('、'));
       }
@@ -190,7 +191,7 @@
       var cats = COST_CATEGORIES.includes(catValue) ? COST_CATEGORIES : [catValue].concat(COST_CATEGORIES);
 
       drawerBody.innerHTML =
-        '<form class="edit-form" id="cost-form">' +
+        '<form class="edit-form" id="cost-form" data-command-record="' + api.esc(cost?.id || '') + '">' +
           '<div class="edit-field"><label for="cost-title">名称</label>' +
             '<input id="cost-title" type="text" maxlength="40" placeholder="例如：食堂午餐" value="' + api.esc(cost ? cost.title : '') + '"></div>' +
           '<div class="edit-row2">' +
@@ -208,6 +209,7 @@
             '<div class="edit-field"><label for="cost-time">消费时间</label>' +
             '<input id="cost-time" type="time" value="' + api.esc(cost && cost.time || '') + '"></div></details>' +
           api.objectPicker('cost-object', '关联对象', cost && cost.objectId) +
+          '<div class="edit-field"><label for="cost-remark">备注</label><textarea id="cost-remark" maxlength="400" rows="2">' + api.esc(cost?.remark || '') + '</textarea></div>' +
           '<p class="edit-error" id="cost-error" hidden></p>' +
         '</form>';
 
@@ -244,7 +246,7 @@
 
       var cost = api.editingCostId ? findCost(api.editingCostId) : null;
       var input = { title: titleEl.value, category: catEl.value, objectId: objEl.value,
-        date: dateEl.value || api.costToday() };
+        date: dateEl.value || api.costToday(), remark: api.$('#cost-remark').value };
       if (timeEl.value || (cost && cost.time)) input.time = timeEl.value;
       if (!cost || amtEl.value !== Math.abs(cost.amount).toFixed(2)) input.amount = amtEl.value;
       if (cost && !cost.category && !input.category) delete input.category;
@@ -301,7 +303,8 @@
         var elapsedDays = api.daysBetweenISO(range.from, expenseOffset === 0 ? today : range.to) + 1;
         var dailyAvg = spend / Math.max(1, elapsedDays);
 
-        var monthlyBudget = parseFloat(api.store.budget) || 2500;
+        var savedBudget = parseFloat(api.store.budget);
+        var monthlyBudget = Number.isFinite(savedBudget) ? savedBudget : 2500;
         var budget = expensePeriod === 'week' ? monthlyBudget / 4.3
           : expensePeriod === 'month' ? monthlyBudget
           : monthlyBudget * 12;

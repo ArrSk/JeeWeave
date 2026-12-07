@@ -114,13 +114,197 @@ async function main() {
   await run(`localStorage.clear()`);
   await win.reload();
   await waitFor(`document.readyState === 'complete' && !!document.getElementById('capture-input')`, 5000, 100);
-  const register = async () => {
-    if (!await waitFor(`document.querySelector('#registration').matches(':modal')`, 5000)) return false;
-    return run(`document.querySelector('#registration-name').value = '同学';
-      document.querySelector('#registration-form').requestSubmit();
-      !document.querySelector('#registration').open && jeeWeave.getState().localProfile.registered === true`);
+  if (SELECTED?.has('O') && [...SELECTED].every(name => name === 'O' || name === 'I')) {
+    section('O. 访客、账户和可选事项字段');
+    const workspacePrefix = 'jeeweave.concept.workspace.v1';
+    const sign = async (email, register, alreadyOpen = false) => {
+      await run(`(() => {
+        if (!${alreadyOpen}) document.querySelector('#account-${register ? 'signup' : 'signin'}').click();
+        document.querySelector('#account-auth-email').value = ${JSON.stringify(email)};
+        document.querySelector('#account-auth-password').value = 'fixture-password';
+        const confirm = document.querySelector('#account-auth-confirm');
+        if (confirm) confirm.value = 'fixture-password';
+        document.querySelector('#account-auth-form').requestSubmit();
+      })()`);
+      return waitFor(`!document.querySelector('#account-signout').hidden`);
+    };
+    ok('访客直接看示例，账号资料隐藏，浏览时不创建工作区', await run(`(() => {
+      const state = jeeWeave.getState();
+      return state.blocks.length > 0 && !document.querySelector('#drawer').classList.contains('is-open') &&
+        document.querySelector('#local-account-settings').hidden &&
+        !Object.keys(localStorage).some(key => key.startsWith('${workspacePrefix}'));
+    })()`));
+    await run(`document.querySelector('[data-view="tasks"] [data-quick-add]').click()`);
+    ok('第一次新建先显示注册，可切到登录', await run(`Boolean(document.querySelector('#account-auth-confirm') && document.querySelector('#account-switch-auth'))`));
+    await shot('account-desktop.png');
+    ok('注册成功后打开原本要用的新建表单，并加载空工作区', await sign('one@example.invalid', true, true) &&
+      await run(`document.querySelector('#edit-title') !== null && jeeWeave.getState().blocks.length === 0`));
+    await run(`document.querySelector('#edit-title').value = '打印报名表';
+      document.querySelector('[data-create-block]').click();
+      document.querySelector('.rail [data-nav="tasks"]').click();
+      document.querySelector('[data-task-filter="pending"]').click();`);
+    ok('只填标题可以保存，在待安排可见且没有日期和时间', await run(`(() => {
+      const item = jeeWeave.getState().blocks.find(row => row.title === '打印报名表');
+      return item?.date === null && Object.keys(item.itemTiming).length === 0 &&
+        document.querySelector('#tasks-list').textContent.includes(item.title);
+    })()`));
+    ok('快捷录入和写入命令都不会自动安排时间', await run(`(() => {
+      document.querySelector('#capture-input').value = '快捷录入样例';
+      document.querySelector('#capture-form').requestSubmit();
+      const { ticket } = jeeWeave.commands.prepare('items.create', { title: '命令样例' });
+      jeeWeave.commands.confirm(ticket);
+      return ['快捷录入样例', '命令样例'].every(title =>
+        jeeWeave.getState().blocks.some(row => row.title === title && row.date === null && row.start === null));
+    })()`));
+    await run(`document.querySelector('[data-view="tasks"] [data-quick-add]').click();
+      document.querySelector('#edit-title').value = '交报告';
+      document.querySelector('#edit-deadlineDate').value = '2026-11-13';
+      document.querySelector('#edit-date').value = '2026-11-12';
+      document.querySelector('#edit-timeNote').value = '晚上';
+      document.querySelector('#edit-remark').value = '交 PDF 到群里';`);
+    win.setSize(390, 844);
+    await shot('item-mobile.png');
+    ok('窄屏表单没有横向溢出', await run(`(() => {
+      const drawer = document.querySelector('#drawer-body');
+      return drawer.clientWidth > 0 && drawer.scrollWidth <= drawer.clientWidth + 1;
+    })()`));
+    await run(`document.querySelector('[data-create-block]').click()`);
+    ok('一个事项分别保存截止、安排和备注', await run(`(() => {
+      const item = jeeWeave.getState().blocks.find(row => row.title === '交报告');
+      return item?.itemTiming.deadlineDate === '2026-11-13' && item.execution?.date === '2026-11-12' &&
+        item.itemTiming.timeNote === '晚上' && item.remark === '交 PDF 到群里';
+    })()`));
+    await run(`document.querySelector('#btn-assistant').click()`);
+    ok('右上角助手自动发现当前账号可用的 API，无需手动查询次数', await waitFor(`
+      document.querySelector('#dock').classList.contains('is-open') && !document.querySelector('#assistant-form').hidden &&
+      !document.querySelector('#assistant-form button').disabled`));
+    for (const [navigation, selector] of [
+      ['', '#nav-assistant'],
+      ['map', '#feat-assistant [data-open-assistant]'],
+      ['settings-membership', '#watcha-open-model'],
+      ['settings-model', '#model-open-assistant'],
+    ]) {
+      const opened = await run(`(() => {
+        document.querySelector('#dock-close').click();
+        if (${Boolean(navigation)}) document.querySelector('[data-nav="${navigation}"]').click();
+        const entry = document.querySelector(${JSON.stringify(selector)});
+        if (!entry?.getClientRects().length) return false;
+        entry.click();
+        return document.querySelector('#dock').classList.contains('is-open') &&
+          !document.querySelector('#assistant-form').hidden && !document.querySelector('#assistant-form button').disabled;
+      })()`);
+      ok('入口共享同一个已就绪的助手 ' + selector, opened);
+    }
+    const sendAssistant = async text => {
+      await run(`document.querySelector('#assistant-input').value = ${JSON.stringify(text)};
+        document.querySelector('#assistant-form').requestSubmit();`);
+      return waitFor(`!document.querySelector('#assistant-form button').disabled &&
+        document.querySelector('#assistant-text-status').textContent`);
+    };
+    const applyAssistant = () => run(`document.querySelector('[data-assistant-apply]').click()`);
+    const checkPreview = expression => run(`(() => {
+      const rows = [...document.querySelectorAll('#assistant-text-review fieldset')];
+      const text = rows.map(row => row.textContent).join('\\n');
+      return ${expression};
+    })()`);
+    await sendAssistant('12月8日晚上写力学实验报告，12月10日17:00前提交。导出 PDF 发到课程群，文件名用学号和姓名，附上原始数据截图。');
+    ok('用例一：只预览一条事项，截止、安排和备注分开，确认前不写入', await checkPreview(
+      `rows.length === 1 && text.includes('2026-12-08 晚上') && text.includes('2026-12-10 17:00') &&
+        text.includes('附上原始数据截图') && !jeeWeave.getState().blocks.some(item => item.title === '写力学实验报告')`));
+    await applyAssistant();
+    ok('确认后保存时段说明和原文', await run(`jeeWeave.getState().blocks.some(item =>
+      item.title === '写力学实验报告' && item.itemTiming.timeNote === '晚上' && item.sourceText.includes('课程群'))`));
+    await sendAssistant('12月9日14:00到15:30在图书馆302开组会，带实验记录本。\n12月11日18:00前把修改稿发给导师，邮件附上对比表。\n找师兄确认仪器借用流程，时间还没定。');
+    ok('用例二：三项独立预览，短标题和真实地点，未知日期保持待安排', await checkPreview(
+      `rows.length === 3 && text.includes('标题：开组会') && text.includes('地点：图书馆302') && text.includes('待安排')`));
+    await sendAssistant('12月12日去器材室归还三脚架，具体几点等老师回复。出发前检查快装板和收纳包是否都在。');
+    ok('用例三：一条归还事项，地点和准备要求保留，钟点留空', await checkPreview(
+      `rows.length === 1 && text.includes('地点：器材室') && text.includes('快装板') && !text.includes('00:00')`));
+    await sendAssistant('组会原定12月9日15:00，现改到12月10日19:30，地点仍是综合楼B204。结束时间待定，我负责带投影转接头。');
+    ok('用例四：预览使用最终安排，不含被替换的钟点', await checkPreview(
+      `rows.length === 1 && text.includes('2026-12-10 19:30') && !text.includes('15:00')`));
+    await sendAssistant('12月14日10:00在实验室检查传感器，带备用电池。\n12月16日16:00前交项目预算表，备注里保留发票需要单独整理。');
+    await sendAssistant('第二条截止改到12月17日，时间不变，备注加上“附报价单”。');
+    ok('用例五：未保存时追问第二条，第一条、旧钟点和旧备注保留', await checkPreview(
+      `rows.length === 2 && rows[0].textContent.includes('检查传感器') &&
+        rows[1].textContent.includes('2026-12-17 16:00') && rows[1].textContent.includes('发票需要单独整理；附报价单')`));
+    await applyAssistant();
+    const countBefore = await run(`jeeWeave.getState().blocks.length`);
+    await sendAssistant('第二条截止改到12月17日，时间不变，备注加上“附报价单”。再补记一次。');
+    ok('提交后继续引用第二条，复用真实记录 ID', await checkPreview(
+      `rows.length === 1 && text.includes('交项目预算表') && !!document.querySelector('[data-assistant-apply]')`));
+    await applyAssistant();
+    ok('连续修改不会新增一份事项', (await run(`jeeWeave.getState().blocks.length`)) === countBefore);
+    await run(`for (const body of ['正文甲', '正文乙']) {
+      const { ticket } = jeeWeave.commands.prepare('notes.create', { title: '组会速记', body });
+      jeeWeave.commands.confirm(ticket);
+    }`);
+    await sendAssistant('同时改事项和随记：把项目预算表改到12月18日，把组会速记改成组会纪要。');
+    ok('跨功能操作遇到同名随记时等待选择，未提前写入', await run(`
+      document.querySelectorAll('[data-assistant-choose]').length === 2 &&
+      [...document.querySelectorAll('[data-assistant-choose]')].some(node => node.textContent.includes('正文乙')) &&
+      [...document.querySelectorAll('[data-assistant-choose]')].some(node => node.textContent.includes('正文甲')) &&
+      !document.querySelector('[data-assistant-apply]') &&
+      jeeWeave.getState().blocks.find(row => row.title === '交项目预算表').itemTiming.deadlineDate === '2026-12-17'`));
+    await shot('assistant-commands-mobile.png');
+    await run(`document.querySelector('[data-assistant-choose]').click()`);
+    await applyAssistant();
+    ok('跨功能确认修改原事项和选中的随记', await run(`(() => {
+      const state = jeeWeave.getState();
+      return state.blocks.find(row => row.title === '交项目预算表')?.itemTiming.deadlineDate === '2026-12-18' &&
+        state.standalone.notes.filter(row => row.title === '组会纪要').length === 1 &&
+        state.standalone.notes.filter(row => row.title === '组会速记').length === 1;
+    })()`));
+    const invalid = await sendAssistant('模型错误样例');
+    ok('无效命令被拒绝并保留输入', invalid?.includes('未扣减') &&
+      await run(`document.querySelector('#assistant-input').value === '模型错误样例'`));
+    ok('已登记命令的非法字段也在扣减前被拒绝', (await sendAssistant('无效钟点样例'))?.includes('未扣减'));
+    ok('模糊请求有明确追问', (await sendAssistant('模糊样例')) === '请说明要改哪一条随记。');
+    await win.reload();
+    ok('刷新后恢复会话并读回事项', await waitFor(`!document.querySelector('#account-signout').hidden &&
+      jeeWeave.getState().blocks.some(row => row.title === '打印报名表')`));
+    await run(`document.querySelector('#account-signout').click()`);
+    ok('退出后不显示私有资料和事项', await run(`document.querySelector('#local-account-settings').hidden &&
+      !jeeWeave.getState().blocks.some(row => row.title === '打印报名表')`));
+    ok('新账号没有前一账号的事项', await sign('two@example.invalid', true) &&
+      await run(`jeeWeave.getState().blocks.length === 0`));
+    await run(`document.querySelector('#account-signout').click()`);
+    ok('重新登录原账号能读回事项', await sign('one@example.invalid', false) &&
+      await run(`jeeWeave.getState().blocks.some(row => row.title === '打印报名表')`));
+    ok('页面无执行错误', !runErrors.length && !consoleErrs.length, JSON.stringify(consoleErrs.slice(0, 4)));
+    fs.appendFileSync(LOG, '通过 ' + pass.length + ' / 失败 ' + fail.length + ' / 提示 ' + warns.length + '\n');
+    clearTimeout(timer);
+    win.destroy();
+    app.exit(fail.length ? 1 : 0);
+    return;
+  }
+  const submitAccount = async (mode, email, password) => {
+    await run(`(() => {
+      document.querySelector('#account-${mode}').click();
+      document.querySelector('#account-auth-email').value = ${JSON.stringify(email)};
+      document.querySelector('#account-auth-password').value = ${JSON.stringify(password)};
+      const confirm = document.querySelector('#account-auth-confirm');
+      if (confirm) confirm.value = ${JSON.stringify(password)};
+      document.querySelector('#account-auth-form').requestSubmit();
+    })()`);
+    return waitFor(`!document.querySelector('#account-signout').hidden`);
   };
-  if (!await register()) throw new Error('无法完成本机注册');
+  const regularEmail = 'workbench-test@example.invalid';
+  const regularPassword = 'isolated-test-password';
+  const register = async () => Boolean(await waitFor(`!document.querySelector('#account-signout').hidden`)) ||
+    submitAccount('signin', regularEmail, regularPassword);
+  const example = await run(`jeeWeave.getState()`);
+  if (!await submitAccount('signup', regularEmail, regularPassword)) throw new Error('无法完成测试账户注册');
+  if (!await run(`jeeWeave.importBackup(JSON.stringify({ data: ${JSON.stringify(example)} })).ok`)) {
+    throw new Error('无法为交互测试导入示例工作区');
+  }
+  if (active('A')) await run(`jeeWeave.showGuide()`);
+  const internalLogin = async () => {
+    await submitAccount('signin', process.env.JEEWEAVE_SITE_TEST_INTERNAL_EMAIL, process.env.JEEWEAVE_SITE_TEST_INTERNAL_PASSWORD);
+    if (!await waitFor(`!document.querySelector('#internal-dev-settings').hidden`)) {
+      throw new Error('测试账户无法登录');
+    }
+  };
   // 引导层在首屏之后异步显示；先等它的初始状态确定，再决定是断言还是跳过。
   await waitFor(`!!document.getElementById('guide')`, 3000, 50);
 
@@ -380,10 +564,11 @@ async function main() {
   ok('助手确认写入后才完成该步', !!await feedback('已确认并保存'));
   await next();
   await click('#map-help-button');
-  ok('功能全貌说明可进入插件市场', !!await feedback('已到达切换方式说明'));
+  ok('功能全貌说明可继续进入社区', !!await feedback('已到达切换方式说明'));
   await next();
-  await click('[data-feature-download="focus"]');
-  ok('市场下载完成后自动反馈', !!await feedback('番茄钟已安装'));
+  await click('[data-community-detail="focus"]');
+  await click('#community-acquire');
+  ok('社区获取完成后自动反馈', !!await feedback('番茄钟已安装'));
   await next();
   await click('#gate-focus [data-gate-action]');
   await click('[data-focus-toggle]');
@@ -394,12 +579,22 @@ async function main() {
   await run(`document.querySelector('#r-title').value = '节点设计示例'; true`);
   await click('[data-ref-save]');
   ok('文献实际写入体验状态', !!await feedback('文献已添加'));
+  ok('文献列表显示刚保存的记录', await run(`document.querySelector('#refman-list').textContent.includes('节点设计示例')`));
+  ok('文献详情显示同一条记录', await run(`(() => {
+    const row = Array.from(document.querySelectorAll('#refman-list .row'))
+      .find(item => item.querySelector('.row-title').textContent === '节点设计示例');
+    row?.querySelector('[data-ref-open]').click();
+    return document.querySelector('#drawer-title').textContent === '节点设计示例';
+  })()`));
   await next();
   await click('#account-button');
   ok('顶栏头像打开与设置共用的账号页', await run(`location.hash === '#settings-account' &&
     !document.querySelector('[data-settings-page="account"]').hidden &&
     document.querySelector('[data-demo-membership-plan]').textContent === '免费套餐' &&
     document.querySelector('.account-plan-link use').getAttribute('href') === '#i-zhu'`));
+  await internalLogin();
+  await run(`document.querySelector('#command-dev-toggle').click(); location.hash = '#settings-account'`);
+  await waitFor(`!document.querySelector('[data-settings-page="account"]').hidden`);
   await click('[data-bind-contact="phone"]');
   await run(`document.querySelector('#demo-contact-value').value = '123'; document.querySelector('#demo-contact-form').requestSubmit()`);
   ok('错误的示例号码不会创建绑定', await run(`!document.querySelector('#demo-contact-error').hidden && !jeeWeave.getState().localProfile.demoContacts`));
@@ -543,11 +738,61 @@ async function main() {
   section('B. 命令层');
   if (active('B')) {
 
+  ok('未登录时隐藏资料编辑和开发者功能，付费套餐仍可比较', await run(`(() => {
+    const q = selector => document.querySelector(selector);
+    if (!q('#account-signout').hidden) q('#account-signout').click();
+    q('[name="plan-choice"][value="standard"]').click();
+    return q('#internal-dev-settings').hidden && q('#command-dev-toggle').disabled &&
+      q('#internal-unlimited').disabled && q('.account-settings-group[data-internal-only]').hidden &&
+      q('#local-profile-action').hidden && q('#local-profile-action').disabled &&
+      q('#plans-member-action').disabled;
+  })()`));
+  const guestEmail = 'ordinary@example.invalid';
+  const guestPassword = 'local-fixture-password';
+  ok('普通用户可以注册登录，且没有开发者权限',
+    await submitAccount('signup', guestEmail, guestPassword) && await run(`
+      document.querySelector('#internal-dev-settings').hidden &&
+      document.querySelector('#account-signin-email').textContent === 'ordinary@example.invalid' &&
+      !document.querySelector('#local-profile-action').hidden && !document.querySelector('#local-profile-action').disabled`));
+  await run(`document.querySelector('#account-signout').click()`);
+  ok('注册账户退出后可以使用原密码重新登录',
+    await submitAccount('signin', guestEmail, guestPassword) && await run(`document.querySelector('#internal-dev-settings').hidden`));
+  await run(`location.hash = '#plans'`);
+  await waitFor(`!!document.querySelector('[data-view="plans"][data-active]')`);
+  await run(`document.querySelector('[name="plan-choice"][value="standard"]').click();`);
+  ok('标准月卡显示平台返回的购买入口', await waitFor(`
+    !document.querySelector('#plans-watcha-purchase').hidden &&
+    document.querySelector('#plans-watcha-purchase').href === 'https://pay.watcha.cn/fixture/ent_ui_standard'`));
+  await run(`document.querySelector('[name="plan-choice"][value="enhanced"]').click();`);
+  ok('切换增强时使用独立购买入口', await run(`
+    document.querySelector('#plans-watcha-purchase').href === 'https://pay.watcha.cn/fixture/ent_ui_enhanced'`));
+  await run(`location.hash = '#settings-membership'`);
+  await waitFor(`!document.querySelector('[data-settings-page="membership"]').hidden`);
+  await run(`document.querySelector('#watcha-refresh').click()`);
+  ok('爱猹收沙箱次数和购买入口来自服务端', await waitFor(`
+    document.querySelector('#watcha-status').textContent.includes('剩余 3 次') &&
+    document.querySelector('#watcha-purchase').href === 'https://pay.watcha.cn/sandbox-fixture'`));
+  await run(`document.querySelector('#watcha-open-model').click();
+    const noticeInput = document.querySelector('#assistant-input');
+    noticeInput.value = '整理实验报告提交和组会材料两条通知';
+    noticeInput.form.requestSubmit();`);
+  ok('助手在发送前说明沙箱扣减规则', await waitFor(`
+    !document.querySelector('#assistant-model-consent').hidden &&
+    document.querySelector('#assistant-model-consent-detail').textContent.includes('扣 1 次测试额度')`));
+  await run(`document.querySelector('[data-assistant-download]').click()`);
+  ok('沙箱付款路径在现有助手中交付可核对草稿并更新次数', await waitFor(`
+    document.querySelector('#assistant-text-draft input') &&
+    document.querySelector('#watcha-status').textContent.includes('剩余 2 次')`, 6000));
+  await run(`document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));`);
+  await run(`document.querySelector('#account-signout').click()`);
+  await internalLogin();
+  ok('开发者账户登录后默认关闭开发者模式', await run(`!document.querySelector('#command-dev-toggle').checked &&
+    document.querySelector('#internal-unlimited').disabled`));
   await run(`document.querySelector('[data-nav="today"]').click()`);
   await waitFor(`!!document.querySelector('[data-view="today"][data-active]')`, 1500, 25);
 
   // 用 / 打开
-  await run(`document.body.focus(); document.dispatchEvent(new KeyboardEvent('keydown', {key:'/', bubbles:true}))`);
+  await run(`document.activeElement.blur(); document.dispatchEvent(new KeyboardEvent('keydown', {key:'/', bubbles:true}))`);
   await waitFor(`document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
   const c1 = await run(`({
     open: document.getElementById('palette').classList.contains('is-open'),
@@ -591,7 +836,7 @@ async function main() {
   await waitFor(`document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
   const c3 = await run(`(() => {
     const i = document.getElementById('palette-input');
-    i.value = 'items.reschedule';
+    i.value = 'items.update';
     i.dispatchEvent(new Event('input', {bubbles:true}));
     const item = document.querySelector('.palette-item');
     if (!item) return { missing: true };
@@ -603,7 +848,7 @@ async function main() {
       paletteStillOpen: document.getElementById('palette').classList.contains('is-open')
     };
   })()`);
-  ok('写入命令点击后填入参数模板', String(c3.filled || '').indexOf('/items.reschedule --id') === 0);
+  ok('写入命令点击后填入参数模板', String(c3.filled || '').indexOf('/items.update --id') === 0);
   ok('只填模板不写数据', c3.wrote === false);
   ok('模板填回后面板保持打开', c3.paletteStillOpen === true);
   await run(`document.getElementById('scrim').click()`);
@@ -622,12 +867,319 @@ async function main() {
   })()`);
   ok('选中对象后命令变「退出筛选」', c4.text && c4.text.includes('退出筛选'));
   ok('该命令在当前状态下可用', c4.available === true);
+  await run(`document.querySelector('#rail-nav [data-nav="settings"]').click();
+    document.querySelector('[data-nav="settings-preferences"]').click();
+    document.querySelector('#command-dev-toggle').click();
+    document.activeElement.blur();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+    const field = document.querySelector('#palette-input');
+    field.value = '/items.new'; field.dispatchEvent(new Event('input', { bubbles: true }));
+    document.querySelector('[data-command-id="items.new"]').click();`);
+  ok('裸新建命令进入事项页并打开完整编辑表单', await run(`location.hash === '#tasks' &&
+    document.querySelector('#drawer').classList.contains('is-open') && !!document.querySelector('#edit-remark')`));
+  await run(`const title = document.querySelector('#edit-title'); title.value = '命令检查';
+    title.dispatchEvent(new Event('input', { bubbles: true }));`);
+  ok('开发者模式实时反映编辑值', await run(`document.querySelector('#command-dev-text').textContent.includes('--title "命令检查"')`));
+  await run(`document.querySelector('#command-dev-preview [data-command-dev-open]').click()`);
+  ok('命令弹窗展示短参数和更新命令', await run(`document.querySelector('#command-dev-dialog').open &&
+    document.querySelector('#command-dev-catalog').textContent.includes('--title / -t') &&
+    document.querySelector('#command-dev-catalog').textContent.includes('/items.update')`));
+  await run(`document.querySelector('#command-dev-dialog').close(); document.querySelector('#drawer [data-close-edit]').click();
+    document.querySelector('#command-dev-toggle').click();`);
+  ok('带短参数的收件命令可预览，取消后原数据不变', await run(`(() => {
+    const parsed = JWCommands.parse('/inbox.new -t "示例原文" -s chat -r "示例备注"');
+    const host = jeeWeave.commands;
+    const pack = host.prepare(parsed.id, parsed.args);
+    host.discard(pack.ticket);
+    return pack.preview['原文'] === '示例原文' && pack.preview['备注'] === '示例备注' &&
+      !jeeWeave.getState().inbox.some(item => item.text === '示例原文');
+  })()`));
+  ok('新建与修改目录无重复，旧命令仍可执行', await run(`(() => {
+    const host = jeeWeave.commands;
+    const ids = host.list().map(entry => entry.id);
+    return ['items.update', 'notes.new', 'costs.new', 'inbox.new'].every(id => ids.includes(id)) &&
+      ['items.reschedule', 'items.schedule', 'notes.create', 'costs.create'].every(id => !ids.includes(id) && !!host.describe(id));
+  })()`));
+  ok('同一事项预览可同时修改截止、执行时段、标题、备注和对象', await run(`(() => {
+    const task = jeeWeave.getState().blocks.find(item => item.kind === 'deadline');
+    const host = jeeWeave.commands;
+    const pack = host.prepare('items.update', { id: task.id, title: '验证修改标题', remark: '验证备注',
+      due: '2026-12-04', on: '2026-12-03', from: '15:00', until: '16:00', objects: 'contest' });
+    host.discard(pack.ticket);
+    return pack.preview['标题'] === '验证修改标题' && pack.preview['备注'] === '验证备注' &&
+      pack.preview.after.startsWith('2026-12-04') && pack.preview.when.includes('15:00') && !!pack.preview['所属对象'];
+  })()`));
+  ok('六种新建命令默认预填表单且不保存', await run(`(() => {
+    window.runTestSlash = text => {
+      document.body.tabIndex = -1; document.body.focus();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      const input = document.querySelector('#palette-input'); input.value = text;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+    const before = JSON.stringify(jeeWeave.getState());
+    const examples = [
+      ['/items.new -t 示例 -u 2026-12-06 -o contest -r 备注', '#edit-title'],
+      ['/inbox.new -t 示例 -s email -r 备注 -o contest', '#inbox-text'],
+      ['/notes.new -t 示例 -b 正文', '#note-title'],
+      ['/costs.new -t 示例 -a 12 -j 2026-12-06', '#cost-title'],
+      ['/contacts.new -n 示例 -c 123', '#m-name'],
+      ['/belongings.new -n 示例 -u 2026-12-06', '#b-name']
+    ];
+    return examples.every(([command, selector]) => {
+      runTestSlash(command);
+      const matches = document.querySelector(selector)?.value === '示例' &&
+        (selector !== '#cost-title' || document.querySelector('#cost-date').value === '2026-12-06') &&
+        (selector !== '#inbox-text' || document.querySelector('#inbox-object').value === 'contest' &&
+          !!document.querySelector('[data-object-single="inbox-object"] [data-obj-chip="contest"].is-on')) &&
+        (selector !== '#edit-title' || document.querySelector('#edit-date').value === '2026-12-06' &&
+          document.querySelector('#edit-remark').value === '备注' && !!document.querySelector('[data-obj-chip="contest"].is-on'));
+      document.querySelector('#drawer [data-close-edit]')?.click();
+      return matches;
+    }) && JSON.stringify(jeeWeave.getState()) === before;
+  })()`));
+  ok('-d 校验失败无写入，有效命令直接保存且可撤销', await run(`(() => {
+    const before = jeeWeave.getState().standalone.notes.length;
+    runTestSlash('/notes.new -d -b 缺标题');
+    const rejected = jeeWeave.getState().standalone.notes.length === before;
+    runTestSlash('/notes.new -t 直接保存验证 -b 正文 -d');
+    const saved = jeeWeave.getState().standalone.notes.some(note => note.title === '直接保存验证' && note.body === '正文');
+    const noPreview = !document.querySelector('[data-command-confirm]');
+    document.querySelector('[data-undo]').click();
+    return rejected && saved && noPreview && jeeWeave.getState().standalone.notes.length === before;
+  })()`));
+  ok('筛选、完成与恢复支持无值开关，互斥状态会被拒绝', await run(`(() => {
+    const host = jeeWeave.commands;
+    const blocks = jeeWeave.getState().blocks;
+    const id = blocks.find(block => !block.done).id;
+    const completedId = blocks.find(block => block.done).id;
+    const prepare = text => { const parsed = JWCommands.parse(text); return host.prepare(parsed.id, parsed.args); };
+    const finish = prepare('/items.update -i ' + id + ' -f');
+    const reopen = prepare('/items.update -i ' + completedId + ' -z');
+    host.discard(finish.ticket); host.discard(reopen.ticket);
+    let rejected = false;
+    try { prepare('/items.update -i ' + id + ' -f -z'); } catch (error) { rejected = error.message.includes('选择一项'); }
+    const find = JWCommands.parse('/items.find -t 作业 -h');
+    return finish.preview['完成状态'] === true && reopen.preview['完成状态'] === false && rejected && Array.isArray(host.query(find.id, find.args));
+  })()`));
+  ok('功能和社区命令查到真实记录、确认前不改状态，并可打开社区详情', await run(`(() => {
+    const host = jeeWeave.commands;
+    const plugins = host.query('plugins.find', {});
+    const state = plugins.find(plugin => plugin.id === 'review');
+    const ticket = host.prepare('plugins.update', { id: state.id, state: 'disable' });
+    host.discard(ticket.ticket);
+    const item = host.query('community.find', { kind: 'templates' }).find(entry => entry.price === 0);
+    let blocked = false;
+    try { host.prepare('community.update', { id: item.id, '-l': true }); } catch (error) { blocked = error.message.includes('先下载'); }
+    runTestSlash('/community.open -i ' + item.id);
+    const icons = document.querySelector('#community-like').disabled && !document.querySelector('#community-like').textContent.trim() &&
+      document.querySelector('#community-acquire use').getAttribute('href') === '#i-download';
+    document.querySelector('#community-acquire').click();
+    const like = host.prepare('community.update', { id: item.id, '-l': true });
+    host.discard(like.ticket);
+    const untouched = !jeeWeave.getState().communityLikes?.[item.id] && host.query('plugins.find', { text: state.id })[0].stage === state.stage;
+    const disabled = host.confirm(host.prepare('plugins.update', { id: state.id, '-x': true }).ticket);
+    const enabled = host.confirm(host.prepare('plugins.update', { id: state.id, '-e': true }).ticket);
+    const liked = host.confirm(host.prepare('community.update', { id: item.id, '-l': true }).ticket);
+    const unliked = host.confirm(host.prepare('community.update', { id: item.id, '-u': true }).ticket);
+    runTestSlash('/community.open -i ' + item.id);
+    const opened = location.hash === '#community' && document.querySelector('#drawer-title').textContent === item.title;
+    document.querySelector('#drawer-close').click();
+    delete window.runTestSlash;
+    return blocked && icons && opened && untouched && ticket.preview['新状态'] === '已关闭' && enabled.enabled && !disabled.enabled && liked.liked && !unliked.liked;
+  })()`));
   await run(`document.getElementById('scrim').click()`);
   await waitFor(`!document.getElementById('palette').classList.contains('is-open')`, 1500, 25);
 
   // 清除对象筛选
   await run(`document.querySelector('[data-clear-obj]').click()`);
   await waitFor(`!document.body.classList.contains('has-scope')`, 1500, 25);
+
+  ok('事项用 view.items，旧 view.tasks 可继续跳转', await run(`(() => {
+    const invoke = value => {
+      document.activeElement.blur();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      const input = document.querySelector('#palette-input');
+      input.value = value; input.dispatchEvent(new Event('input', { bubbles: true }));
+      const command = document.querySelector('.palette-item')?.dataset.commandId;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      return command === 'view.items' && location.hash === '#tasks';
+    };
+    return invoke('/view.items') && invoke('/view.tasks');
+  })()`));
+
+  ok('模板新建预填表单，直接保存后能按步骤和编号查到', await run(`(() => {
+    const before = jeeWeave.getState();
+    const commands = jeeWeave.commands;
+    const invoke = value => {
+      document.activeElement.blur();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+      const input = document.querySelector('#palette-input');
+      input.value = value; input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+    const text = '/templates.new -n 命令验证模板 -s ' + JSON.stringify('查验资料' + String.fromCharCode(10) + '核对结果') + ' -o contest';
+    try {
+      invoke(text);
+      const prefilled = location.hash === '#templates' && document.querySelector('#t-name').value === '命令验证模板' &&
+        document.querySelector('#t-steps').value.split(String.fromCharCode(10)).length === 2 && document.querySelector('#template-object').value === 'contest';
+      document.querySelector('#drawer [data-close-edit]').click();
+      const beforeSave = commands.query('templates.find', { text: '命令验证模板' }).length === 0;
+      invoke(text + ' -d');
+      const record = commands.query('templates.find', { text: '核对结果' }).find(row => row.title === '命令验证模板');
+      return prefilled && beforeSave && record && commands.query('templates.find', { id: record.id }).length === 1;
+    } finally {
+      const result = jeeWeave.importBackup(JSON.stringify(before));
+      if (!result.ok) throw Error(result.reason);
+    }
+  })()`));
+
+  ok('各记录功能可查找，新增表单命令均有直接保存开关', await run(`(() => {
+    const host = jeeWeave.commands;
+    const groups = ['items', 'inbox', 'notes', 'costs', 'contacts', 'belongings', 'templates', 'objects', 'courses', 'exam', 'refman', 'files',
+      'today', 'calendar', 'review', 'expense', 'focus', 'membership', 'account', 'model', 'data', 'community', 'plugins'];
+    const extraNew = ['templates', 'objects', 'courses', 'exam', 'refman', 'files'];
+    return groups.every(group => !!host.describe(group + '.find')) && extraNew.every(group =>
+      host.describe(group + '.new')?.params.some(param => param.name === 'direct' && param.short === 'd')) &&
+      Array.isArray(host.query('courses.find', {})) && Array.isArray(host.query('files.find', {})) &&
+      Array.isArray(host.query('calendar.find', { date: '2026-11-12' })) && host.query('objects.find', { id: 'contest' }).length === 1;
+  })()`));
+
+  ok('课程、对象、考试、文献和附件索引可写入并分别查询', await run(`(() => {
+    const before = jeeWeave.getState();
+    const host = jeeWeave.commands;
+    const write = (id, args) => host.confirm(host.prepare(id, args).ticket);
+    try {
+      if (!host.describe('refman.new').available) write('plugins.update', { id: 'refman', enable: true });
+      const records = [
+        ['objects', write('objects.new', { name: '命令验证对象', stages: '准备' })],
+        ['courses', write('courses.new', { name: '命令验证课程', day: 7, start: 10, end: 10, weeks: '1' })],
+        ['exam', write('exam.new', { title: '命令验证考试', date: '2026-12-25' })],
+        ['refman', write('refman.new', { title: '命令验证文献', source: '示例期刊', year: '2026' })],
+        ['files', write('files.new', { name: '命令验证附件.pdf', size: 128, type: 'application/pdf' })]
+      ];
+      return records.every(([group, record]) => host.query(group + '.find', { id: record.id })[0]?.title.startsWith('命令验证'));
+    } finally {
+      const result = jeeWeave.importBackup(JSON.stringify(before));
+      if (!result.ok) throw Error(result.reason);
+    }
+  })()`));
+
+  await run(`(() => {
+    document.querySelector('#rail-nav [data-nav="settings"]').click();
+    document.querySelector('[data-nav="settings-model"]').click();
+    const provider = document.querySelector('#model-provider');
+    provider.value = 'deepseek'; provider.dispatchEvent(new Event('change'));
+    document.querySelector('#model-api-key').value = 'fixture-only-model-key';
+    document.querySelector('#model-settings-form').requestSubmit();
+    window.modelRequests = 0;
+    window.restoreModelFetch = window.fetch;
+    window.fetch = (url, options) => {
+      if (url !== '/__jeeweave/model') return window.restoreModelFetch(url, options);
+      window.modelRequests++;
+      const data = JSON.parse(options.body);
+      return Promise.resolve(new Response(JSON.stringify({ content: data.provider === 'deepseek' && data.messages[1].content.includes('实验')
+        ? JSON.stringify(['整理实验笔记', '复习课件']) : '[]' })));
+    };
+    document.querySelector('#btn-assistant').click();
+    document.querySelector('[data-assistant-mode]').click();
+    document.querySelector('#assistant-input').value = '整理实验笔记，并且复习课件';
+    document.querySelector('#assistant-form').requestSubmit();
+  })()`);
+  ok('自带 Key 仅存在会话，请确认后才发送模型请求', await run(`window.modelRequests === 0 &&
+    !document.querySelector('#assistant-model-consent').hidden &&
+    !JSON.stringify(jeeWeave.getState()).includes('fixture-only-model-key') &&
+    document.querySelector('#model-provider').value === 'deepseek'`));
+  await run(`document.querySelector('[data-assistant-download]').click()`);
+  await waitFor(`document.querySelectorAll('[data-text-row]').length === 2`, 2000, 25);
+  ok('远程模型结果成为可编辑草稿', await run(`window.modelRequests === 1 &&
+    document.querySelector('#assistant-row-0-title').value === '整理实验笔记'`));
+  await run(`(() => {
+    window.fetch = window.restoreModelFetch;
+    delete window.restoreModelFetch;
+    document.querySelector('#model-clear-key').click();
+    const provider = document.querySelector('#model-provider');
+    provider.value = 'none'; provider.dispatchEvent(new Event('change'));
+    document.querySelector('#model-settings-form').requestSubmit();
+    if (document.querySelector('#dock').classList.contains('is-open')) document.querySelector('#btn-assistant').click();
+    document.querySelector('[data-nav="settings"]').click();
+    document.querySelector('[data-nav="settings-data"]').click();
+    const sync = document.querySelector('#sync-provider');
+    sync.value = 'icloud'; sync.dispatchEvent(new Event('change'));
+    document.querySelector('#sync-realtime').checked = true;
+    document.querySelector('#sync-settings-form').requestSubmit();
+    window.mockCloudBackup = { text: '', version: 0, writes: 0 };
+    window.filePickerBefore = window.showSaveFilePicker;
+    window.showSaveFilePicker = async () => ({ name: 'mock-backup.json',
+      getFile: async () => ({ name: 'mock-backup.json', lastModified: mockCloudBackup.version, size: mockCloudBackup.text.length }),
+      createWritable: async () => ({ write: async text => { mockCloudBackup.text = text; }, close: async () => { mockCloudBackup.version++; mockCloudBackup.writes++; }, abort: async () => {} })
+    });
+    document.querySelector('#cloud-backup-choose').click();
+  })()`);
+  await waitFor(`window.mockCloudBackup.writes === 1`, 2000, 25);
+  await run(`(() => { const host = jeeWeave.commands; host.confirm(host.prepare('notes.new', { title: '云盘备份验证' }).ticket); })()`);
+  await waitFor(`window.mockCloudBackup.writes === 2`, 2000, 25);
+  ok('云盘自动备份在本地提交后更新，且备份没有 API Key', await run(`mockCloudBackup.text.includes('云盘备份验证') && !mockCloudBackup.text.includes('fixture-only-model-key')`));
+  await run(`mockCloudBackup.version++; document.querySelector('#cloud-backup-save').click()`);
+  await waitFor(`document.querySelector('#cloud-backup-status').textContent.includes('别处发生变化')`, 2000, 25);
+  ok('云盘文件在外部更改时停止写入', await run(`mockCloudBackup.writes === 2 && document.querySelector('#cloud-backup-save').disabled`));
+  await run(`document.querySelector('[data-undo]').click();
+    const sync = document.querySelector('#sync-provider'); sync.value = 'local'; sync.dispatchEvent(new Event('change'));
+    document.querySelector('#sync-settings-form').requestSubmit(); window.showSaveFilePicker = window.filePickerBefore;
+    delete window.mockCloudBackup; delete window.filePickerBefore;`);
+
+  await run(`location.hash = '#plans'`);
+  await waitFor(`!!document.querySelector('[data-view="plans"][data-active]')`, 1500, 25);
+  await run(`document.querySelector('#command-dev-toggle').click()`);
+  ok('三个套餐显示拟定月费，标准开通实扣为零并发放首月铢', await run(`(() => {
+    const q = selector => document.querySelector(selector);
+    const before = jeeWeave.getState().demoMembership?.balance || 0;
+    const prices = Array.from(document.querySelectorAll('[data-plan-price]'), node => node.textContent);
+    q('[name="plan-choice"][value="standard"]').click();
+    q('#plans-member-action').click();
+    const order = q('#drawer-body').textContent;
+    q('#demo-member-confirm').click();
+    const balance = q('[data-demo-balance-amount]').textContent;
+    q('#drawer-close').click();
+    return prices.join() === '¥0,¥9.90/月,¥19.90/月' && order.includes('拟定月费¥9.90/月') &&
+      order.includes('实际扣款¥0') && Number(balance) === before + 300 &&
+      (jeeWeave.getState().demoMembership?.balance || 0) === before;
+  })()`));
+  await run(`document.querySelector('#command-dev-toggle').click(); document.querySelector('#command-dev-toggle').click();
+    document.querySelector('#internal-unlimited').click()`);
+  ok('新增参赛模板可按内容搜索、兑换并在截止日前倒排应用', await run(`(() => {
+    const q = selector => document.querySelector(selector);
+    const host = jeeWeave.commands;
+    const id = 'tpl-community-competition-demo';
+    const templates = host.query('community.find', { kind: 'templates' });
+    const match = host.query('community.find', { kind: 'templates', text: '未登录窗口' });
+    const before = jeeWeave.getState().demoMembership?.balance || 0;
+    const order = host.prepare('community.update', { id, '-g': true });
+    host.confirm(order.ticket);
+    const plan = jeeWeave.getState().taskTemplates.find(entry => entry.id === id);
+    host.query('community.apply', { id });
+    const anchor = q('#skill-date').value;
+    q('#skill-form').requestSubmit();
+    const preview = q('#drawer-body').textContent;
+    q('#skill-confirm').click();
+    const data = jeeWeave.getState();
+    const applied = data.skillApplications.find(row => row.templateId === id);
+    const blocks = data.blocks.filter(row => row.skillSource?.applicationId === applied.id);
+    q('#drawer-close').click();
+    return templates.length === 12 && match.some(entry => entry.id === id) && plan.steps.length === 5 &&
+      (data.demoMembership?.balance || 0) === before && order.preview['剩余'] === '无限测试铢' &&
+      preview.includes('留交付凭据') &&
+      applied.anchor === anchor && applied.targets.includes('calendar') &&
+      blocks.length === 5 && blocks.every(row => row.date < anchor);
+  })()`));
+  ok('退出后关闭模拟功能和无限测试铢', await run(`(() => {
+    const q = selector => document.querySelector(selector);
+    q('#account-signout').click();
+    q('[name="plan-choice"][value="standard"]').click();
+    return q('#internal-dev-settings').hidden && !q('#command-dev-toggle').checked &&
+      q('#internal-unlimited').disabled && !q('#internal-unlimited').checked &&
+      q('#local-profile-action').hidden && q('#local-profile-action').disabled &&
+      q('#plans-member-action').disabled && !q('[data-demo-balance-amount]').textContent.includes('无限');
+  })()`));
 
   }
 
@@ -696,6 +1248,18 @@ async function main() {
     document.getElementById('edit-end').value = '14:00';
     const chip = document.querySelector('#edit-objects [data-obj-chip="mechanics"]');
     if (chip && !chip.classList.contains('is-on')) chip.click();
+  })()`);
+  ok('事项保存失败时保留原记录和编辑草稿', await run(`(() => {
+    const write = Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem = () => { throw Error('模拟事项保存失败'); };
+      document.querySelector('[data-save-block]').click();
+    } finally { Storage.prototype.setItem = write; }
+    return document.getElementById('drawer').classList.contains('is-open') &&
+      document.getElementById('edit-title').value === '自测：报告已改名' &&
+      document.querySelector('#timeline-body').textContent.includes('自测：周五交报告');
+  })()`));
+  await run(`(() => {
     document.querySelector('[data-save-block]').click();
   })()`);
   await wait(700);
@@ -1682,9 +2246,15 @@ async function main() {
     title: document.querySelector('#gate-focus [data-gate-title]')?.textContent,
     action: document.querySelector('#gate-focus [data-gate-action]')?.textContent
   })`);
-  ok('未下载时显示门禁', i1.gate && i1.live && i1.title.includes('尚未下载') && i1.action === '下载');
+  ok('未下载时入口指向社区', i1.gate && i1.live && i1.title.includes('尚未下载') && i1.action === '去社区获取');
 
   await run(`document.querySelector('#gate-focus [data-gate-action]').click()`);
+  ok('未获取的插件打开对应社区详情', await run(`location.hash === '#community' &&
+    document.querySelector('#drawer-title').textContent === '番茄钟' && !!document.querySelector('#community-acquire svg')`));
+  await run(`document.querySelector('#community-acquire').click(); document.querySelector('#community-acquire').click(); true`);
+  ok('社区获取后管理卡立即显示待开启', await run(`location.hash === '#plugins' &&
+    document.querySelector('[data-feat-card="focus"] [data-feature-status]').textContent === '待开启'`));
+  await run(`document.querySelector('#feature-catalog [data-nav="focus"]').click()`);
   await wait(500);
   const i2 = await run(`({
     gate: !document.getElementById('gate-focus').hidden,
@@ -1707,6 +2277,37 @@ async function main() {
   ok('打开后进入番茄钟', i3.gate && i3.live);
   ok('打开后角标收起', i3.badgeHidden === true && i3.stage === 'opened');
   ok('打开后功能栏出现', (await run(`document.querySelector('#rail-nav [data-nav="focus"]').hidden`)) === false);
+  ok('功能全貌和管理使用同一目录及状态，移除后通过社区重新获取', await run(`(() => {
+    const q = (selector) => document.querySelector(selector);
+    const map = [...document.querySelectorAll('#feature-catalog .feat-card')].map(card => card.dataset.nav || card.dataset.tool);
+    const managed = [...document.querySelectorAll('#feature-groups .feat-card')].map(card => card.dataset.featCard);
+    if (map.join() !== managed.join() || !map.includes('exam') || !map.includes('community') ||
+        q('#market-list') || q('#feature-map-count').textContent !== map.length + ' 项功能' ||
+        !q('#feature-catalog [data-nav="focus"] .feat-state').hidden) return false;
+    q('.rail-item[data-nav="plugins"]').click();
+    q('[data-feature-toggle="focus"]').click();
+    if (q('#feature-catalog [data-nav="focus"] .feat-state').textContent !== '已关闭') return false;
+    q('[data-feature-delete="focus"]').click();
+    if (q('[data-community-plugin="focus"]').hidden || q('[data-feature-toggle="focus"]').ariaChecked !== 'false') return false;
+    q('[data-community-plugin="focus"]').click();
+    q('#community-acquire').click();
+    q('#community-acquire').click();
+    q('[data-feature-toggle="focus"]').click();
+    return q('#feature-catalog [data-nav="focus"] .feat-state').hidden &&
+      !q('.rail-item[data-nav="focus"]').hidden;
+  })()`));
+  win.setContentSize(390, 844);
+  await waitFor('innerWidth === 390');
+  ok('窄屏功能管理与功能全貌适合视口，插件获取入口仍可见', await run(`(() => {
+    const q = selector => document.querySelector(selector);
+    const fits = selector => q(selector).scrollWidth <= q(selector).clientWidth + 1;
+    const managerFits = fits('[data-view="plugins"]') && fits('#feature-groups') &&
+      q('[data-view="plugins"] [data-nav="community"]').getBoundingClientRect().right <= innerWidth;
+    q('.rail-item[data-nav="map"]').click();
+    return managerFits && fits('[data-view="map"]') && fits('#feature-catalog');
+  })()`));
+  win.setContentSize(1440, 900);
+  await waitFor('innerWidth === 1440');
 
   await run(`document.querySelector('[data-nav="refman"]').click()`);
   await wait(600);
@@ -2440,6 +3041,23 @@ async function main() {
       return jeeWeave.getState().courses.find(c => c.id === course.id).weeks.join() === '1,2,4,5,6';
     })()`));
     await shot('30-course-batch.png');
+    ok('课表设置拒绝超范围周数并在写盘失败时保留原配置', await run(`(() => {
+      const $ = s => document.querySelector(s);
+      $('[data-cs-tab="manage"]').click();
+      const name = $('#cs-name'), weeks = $('#cs-weeks'), save = $('[data-cs-save]');
+      const previous = jeeWeave.getState().courseConfig;
+      name.value = '自测学期';
+      weeks.value = '31';
+      save.click();
+      if (jeeWeave.getState().courseConfig.name !== previous.name) return false;
+      weeks.value = String(previous.weeks);
+      const write = Storage.prototype.setItem;
+      try { Storage.prototype.setItem = () => { throw Error('模拟存储失败'); }; save.click(); }
+      finally { Storage.prototype.setItem = write; }
+      if (jeeWeave.getState().courseConfig.name !== previous.name || name.value !== '自测学期') return false;
+      save.click();
+      return jeeWeave.getState().courseConfig.name === '自测学期';
+    })()`));
     ok('拒绝倒置和跨节重叠，写入失败保留旧作息，成功后更新网格', await run(`(() => {
       const $ = s => document.querySelector(s);
       $('[data-cs-tab="periods"]').click();

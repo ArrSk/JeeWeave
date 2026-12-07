@@ -44,6 +44,7 @@
 
   // 兼容旧存档：没有 date 的块按演示周 day 推导
   function blockDate(b) {
+    if (b?.itemTiming) return b.date || '';
     if (b && b.date && parseISO(b.date)) return b.date;
     var day = b && typeof b.day === 'number' ? b.day : 3;
     return addDaysISO(ANCHOR_ISO, day);

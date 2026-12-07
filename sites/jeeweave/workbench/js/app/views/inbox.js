@@ -157,7 +157,7 @@
       api.setHomeworkFlow({ type: type, noticeId: notice && notice.id, target: target || null,
         assistant: !!assistant, expectedNotice: assistant ? JSON.stringify(notice) : undefined });
       var date = target ? target.date : '';
-      var body = '<form class="edit-form" id="homework-form">' + noticeQuote(notice, type === 'deadline' ? '改期通知' : '原通知');
+      var body = '<form class="edit-form" id="homework-form" data-command-mode="' + type + '" data-command-record="' + api.esc(target?.id || '') + '">' + noticeQuote(notice, type === 'deadline' ? '改期通知' : '原通知');
       if (type === 'create') {
         var sample = notice.id === 'homework-demo-original';
         var suggestedDate = (notice.text.match(/\b\d{4}-\d{2}-\d{2}\b/) || [])[0];

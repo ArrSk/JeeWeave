@@ -13,7 +13,9 @@
     function taskDueInfo(b) {
       // 以演示日 2026-11-12 作为"今天"，按具体日期计算
       var iso = api.blockDate(b);
-      var offset = api.daysBetweenISO(api.DEMO_ISO, iso);
+      var deadline = b.itemTiming ? b.itemTiming.deadlineDate : b.kind === 'deadline' ? iso : '';
+      var timing = b.itemTiming;
+      var offset = iso ? api.daysBetweenISO(api.DEMO_ISO, iso) : null;
       var d = api.parseISO(iso);
       var weekEnd = api.addDaysISO(api.ANCHOR_ISO, 6);   // 本周日 11-15
 
@@ -21,8 +23,9 @@
         dueDate: iso,
         dueDay: d ? d.getDate() : api.DEMO_DAY,
         isToday: offset === 0,
-        isPast: offset < 0 && !b.done,
-        isThisWeek: offset >= 0 && iso <= weekEnd,
+        isPast: Boolean(deadline && deadline < api.DEMO_ISO && !b.done),
+        isThisWeek: offset !== null && offset >= 0 && iso <= weekEnd,
+        pending: Boolean(timing && !timing.date && !timing.deadlineDate),
         dayOffset: offset
       };
     }
@@ -35,6 +38,7 @@
       if (filter === 'all') return true;
       if (filter === 'today') return info.isToday;
       if (filter === 'week') return info.isThisWeek;
+      if (filter === 'pending') return info.pending;
       if (filter === 'overdue') return info.isPast;
       return true;
     }
@@ -54,6 +58,7 @@
       // 更新计数
       var counts = {
         all: all.length,
+        pending: all.filter(function (b) { return taskMatchesFilter(b, 'pending'); }).length,
         today: all.filter(function (b) { return taskMatchesFilter(b, 'today'); }).length,
         week: all.filter(function (b) { return taskMatchesFilter(b, 'week'); }).length,
         overdue: all.filter(function (b) { return taskMatchesFilter(b, 'overdue'); }).length,
@@ -78,11 +83,18 @@
       function taskRow(b) {
         var info = taskDueInfo(b);
         var color = b.objectId && api.OBJECTS[b.objectId] ? api.OBJECTS[b.objectId].color : '#8a93a6';
-        var kindMeta = (typeof api.KIND_META !== 'undefined' && api.KIND_META[b.kind]) || { label: '日常' };
+        var kindMeta = api.KIND_META?.[b.itemTiming ? b.category : b.kind];
+        var timing = b.itemTiming;
 
         // 到期显示
         var dueTxt = '', dueCls = '';
-        if (info.isPast) { dueTxt = '逾期 ' + Math.abs(info.dayOffset) + ' 天'; dueCls = 'over'; }
+        if (timing) {
+          var cutoff = [timing.deadlineDate && api.dateLabel(timing.deadlineDate), timing.deadlineTime].filter(Boolean).join(' ');
+          var planned = [timing.date && api.dateLabel(timing.date),
+            [timing.start, timing.end].filter(Boolean).join('–') || timing.timeNote].filter(Boolean).join(' ');
+          dueTxt = [cutoff && cutoff + ' 截止', planned && planned + ' 安排'].filter(Boolean).join(' · ') || '待安排';
+          if (info.isPast) dueCls = 'over';
+        } else if (info.isPast) { dueTxt = '逾期 ' + Math.abs(info.dayOffset) + ' 天'; dueCls = 'over'; }
         else if (info.isToday) { dueTxt = '今天'; dueCls = 'soon'; }
         else if (info.dayOffset === 1) { dueTxt = '明天'; dueCls = 'soon'; }
         else { dueTxt = api.dateLabel(info.dueDate); }
@@ -101,12 +113,12 @@
             '<p class="row-title' + (b.done ? ' is-done' : '') + '">' + api.esc(b.title) + '</p>' +
             (b.place ? '<p class="row-desc">' + api.esc(b.place) + '</p>' : '') +
             '<p class="row-meta">' +
-              '<span class="tag">' + kindMeta.label + '</span>' +
+              (kindMeta ? '<span class="tag">' + kindMeta.label + '</span>' : '') +
               objTags +
               (info.isPast ? '<span class="tag text-danger" >逾期</span>' : '') +
             '</p>' +
           '</div>' +
-          '<div class="row-side"><b class="' + dueCls + '">' + dueTxt + '</b></div>' +
+          '<div class="row-side"><b class="' + dueCls + '">' + api.esc(dueTxt) + '</b></div>' +
         '</div>';
       }
 
@@ -128,6 +140,7 @@
     function dueTag(b) {
       var info = taskDueInfo(b);
       if (b.done) return '已完成';
+      if (info.pending) return '待安排';
       if (info.isPast) return '逾期 ' + Math.abs(info.dayOffset) + ' 天';
       if (info.isToday) return '今天';
       if (info.dayOffset === 1) return '明天';
@@ -173,7 +186,7 @@
     function renderUpcoming() {
       var host = api.$('#tasks-due-list');
       if (!host) return;
-      var list = taskRecords().filter(function (b) { return !b.done; })
+      var list = taskRecords().filter(function (b) { return !b.done && !taskDueInfo(b).pending; })
         .sort(function (a, b) { return api.blockDate(a).localeCompare(api.blockDate(b)) || a.start - b.start; })
         .slice(0, 4);
       host.innerHTML = list.length ? list.map(function (b) {
@@ -214,9 +227,9 @@
       var ids = api.itemObjectIds(item);
       var date = api.blockDate(item);
       var available = api.featureOn('tasks');
-      var dateHint = (item.kind === 'deadline' ? '截止 ' : '安排 ') + api.dateLabel(date);
+      var dateHint = date ? (item.kind === 'deadline' ? '截止 ' : '安排 ') + api.dateLabel(date) : '待安排';
       if (item.reviewFollowOn) dateHint += ' · 跟进 ' + api.dateLabel(item.reviewFollowOn);
-      var status = item.done ? ['done', '已完成'] : date < api.DEMO_ISO ? ['late', '已过期'] : null;
+      var status = item.done ? ['done', '已完成'] : taskDueInfo(item).isPast ? ['late', '已过期'] : null;
       return '<div class="row review-row' + (item.done ? ' is-done' : '') + '" data-belong="' + api.esc(ids.join(' ')) +
         '" style="--c:' + api.esc(api.itemColor(item)) + '"><i class="review-object-mark" aria-hidden="true"></i>' +
         '<div class="row-body"><button type="button" class="row-title review-item-title' + (item.done ? ' is-done' : '') +
@@ -282,6 +295,7 @@
       renderTasks: renderTasks,
       renderTodayTodos: renderTodayTodos,
       renderReview: renderReview,
+      reviewData: reviewData,
       reviewNoteDraft: reviewNoteDraft,
     };
   }

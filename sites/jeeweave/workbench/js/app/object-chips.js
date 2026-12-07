@@ -60,6 +60,11 @@
       });
     }
 
+    document.addEventListener('change', function (event) {
+      var select = event.target;
+      if (select.nextElementSibling?.dataset.objectSingle === select.id) syncObjectPicker(select);
+    });
+
     /* 写回：把勾选结果落到 block.objectIds，并同步 objectId（兼容旧读取） */
     function applyObjChecks(block) {
       var ids = readObjChecks();

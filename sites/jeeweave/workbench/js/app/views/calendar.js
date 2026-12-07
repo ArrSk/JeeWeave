@@ -168,7 +168,7 @@
           return '<div class="row is-clickable" data-task-open="' + api.esc(b.id) + '"' +
             ' data-belong="' + api.esc(ids.join(' ')) + '" style="--c:' + api.itemColor(b) + '">' +
             '<i class="row-line"></i><div class="row-body"><p class="row-title' + (b.done ? ' is-done' : '') + '">' +
-            api.esc(b.title) + '</p><p class="row-meta"><span>' + api.blockTimeLabel(b) + '</span>' +
+            api.esc(b.title) + '</p><p class="row-meta"><span>' + api.esc(api.blockTimeLabel(b)) + '</span>' +
             (b.place ? '<i class="sep-dot"></i><span>' + api.esc(b.place) + '</span>' : '') +
             '</p></div></div>';
         }).join('') : '<p class="edit-hint pad-8-12" >这一天没有安排。</p>';
@@ -253,7 +253,7 @@
             '<i class="row-line"></i>' +
             '<div class="row-body">' +
               '<p class="row-title">' + api.esc(b.title) + (b.done ? calendarDoneMark(false) : '') + '</p>' +
-              '<p class="row-meta"><span>' + api.blockTimeLabel(b) + '</span>' +
+              '<p class="row-meta"><span>' + api.esc(api.blockTimeLabel(b)) + '</span>' +
                 (b.place ? '<i class="sep-dot"></i><span>' + api.esc(b.place) + '</span>' : '') +
               '</p>' +
             '</div>' +
@@ -311,6 +311,7 @@
         if (!pStart) return;
         var end = pEnd ? pEnd.end : pStart.end;
         items.push({
+          courseRefId: c.id,
           start: pStart.start, end: end,
           title: c.name,
           sub: [c.room, c.teacher].filter(Boolean).join(' · '),
@@ -323,7 +324,7 @@
       blocks.forEach(function (b) {
         items.push({
           refId: b.id,
-          start: b.start, end: b.end, timeLabel: b.kind === 'deadline' ? api.blockTimeLabel(b) : api.fmtTime(b.start),
+          start: b.start, end: b.end, timeLabel: b.kind === 'deadline' || b.itemTiming ? api.blockTimeLabel(b) : api.fmtTime(b.start),
           title: b.title,
           sub: b.place || '',
           color: b.objectId && api.OBJECTS[b.objectId] ? api.OBJECTS[b.objectId].color : '#8a93a6',
@@ -364,7 +365,7 @@
           html += '<div class="cal-dayview-row' + (it.refId ? ' is-clickable' : '') + '"' +
             (it.refId ? ' data-cal-open="' + api.esc(it.refId) + '"' : '') +
             ' data-belong="' + api.esc(it.belong || '') + '" style="--c:' + it.color + '">' +
-            '<span class="cal-dv-time">' + (it.timeLabel || api.fmtTime(it.start)) + '</span>' +
+            '<span class="cal-dv-time">' + api.esc(it.timeLabel || api.fmtTime(it.start)) + '</span>' +
             '<div class="cal-dv-body">' +
               '<b>' + api.esc(it.title) + (it.done ? calendarDoneMark(false) : '') + '</b>' +
               (it.sub ? '<span>' + api.esc(it.sub) + '</span>' : '') +
@@ -400,7 +401,7 @@
               (it.refId ? ' data-cal-open="' + api.esc(it.refId) + '"' : '') +
               ' data-belong="' + api.esc(it.belong || '') + '" style="--c:' + it.color + '">' +
               '<b>' + api.esc(it.title) + (it.done ? calendarDoneMark(false) : '') + '</b>' +
-              '<span>' + (it.timeLabel || api.fmtTime(it.start)) + (it.sub ? ' · ' + api.esc(it.sub) : '') + '</span>' +
+              '<span>' + api.esc(it.timeLabel || api.fmtTime(it.start)) + (it.sub ? ' · ' + api.esc(it.sub) : '') + '</span>' +
             '</div>';
           });
         }
@@ -426,6 +427,7 @@
     return {
       renderCalendar: renderCalendar,
       openDayPanel: openDayPanel,
+      calDayItems: calDayItems,
     };
   }
 

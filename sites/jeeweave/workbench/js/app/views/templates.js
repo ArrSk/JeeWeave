@@ -47,9 +47,29 @@
       if (api.$('[data-view="templates"][data-active]')) api.renderScope();
     }
 
+    function prepareTemplate(name, stepsText, objectId) {
+      name = name.trim();
+      var steps = stepsText.split(/\r?\n/).map(function (step) { return step.trim(); }).filter(Boolean);
+      if (!name || name.length > 30 || !steps.length) throw Error('请填写 1 至 30 字的模板名称和至少一个步骤。');
+      if (objectId && !Object.hasOwn(api.OBJECTS, objectId)) throw Error('关联对象不存在。');
+      return { name: name, steps: steps, objectId: objectId || '' };
+    }
+
+    function saveTemplate(fields, template) {
+      if (fields.objectId && !Object.hasOwn(api.OBJECTS, fields.objectId)) throw Error('关联对象不存在。');
+      var saved = Array.isArray(api.store.taskTemplates) ? api.store.taskTemplates : [];
+      var record = Object.assign({}, template, fields, { id: template?.id || 'tpl-' + crypto.randomUUID() });
+      if (!api.commit('taskTemplates', function () {
+        api.store.taskTemplates = saved.some(function (item) { return item && item.id === record.id; })
+          ? saved.map(function (item) { return item && item.id === record.id ? record : item; }) : saved.concat(record);
+      })) throw Error(api.lastSaveError || '模板保存失败。');
+      renderTemplates();
+      return record;
+    }
+
     function openTemplateEditor(template) {
       api.openFormDrawer(template ? '编辑办事模板' : '新建办事模板', '',
-        '<form class="edit-form" id="template-form">' +
+        '<form class="edit-form" id="template-form" data-command-record="' + api.esc(template?.id || '') + '">' +
         '<div class="edit-field"><label for="t-name">模板名称</label><input id="t-name" maxlength="30" required value="' +
         api.esc(template ? template.name : '') + '"></div>' +
         '<div class="edit-field"><label for="t-steps">步骤（按顺序每行一步）</label>' +
@@ -61,29 +81,15 @@
         '<button class="btn btn-primary btn-sm" type="submit" form="template-form">' + (template ? '保存' : '创建') + '</button>');
       api.$('#template-form').addEventListener('submit', function (event) {
         event.preventDefault();
-        var name = api.$('#t-name').value.trim();
-        var steps = api.$('#t-steps').value.split(/\r?\n/).map(function (step) { return step.trim(); }).filter(Boolean);
+        var record;
         try {
-          if (!name || !steps.length) throw Error('请填写模板名称和至少一个步骤。');
-          var saved = Array.isArray(api.store.taskTemplates) ? api.store.taskTemplates : [];
-          var record = Object.assign({}, template, {
-            id: template ? template.id : 'tpl-' + Date.now().toString(36),
-            name: name,
-            steps: steps,
-            objectId: api.$('#template-object').value
-          });
-          if (!api.commit('taskTemplates', function () {
-            api.store.taskTemplates = saved.some(function (item) { return item && item.id === record.id; })
-              ? saved.map(function (item) { return item && item.id === record.id ? record : item; })
-              : saved.concat(record);
-          })) throw Error(api.lastSaveError || '模板保存失败。');
+          record = saveTemplate(prepareTemplate(api.$('#t-name').value, api.$('#t-steps').value, api.$('#template-object').value), template);
         } catch (error) {
           api.$('#t-error').textContent = error.message;
           api.$('#t-error').hidden = false;
           return;
         }
         api.closeEditor();
-        renderTemplates();
         var edit = api.$('[data-edit-template="' + CSS.escape(record.id) + '"]');
         if (edit) edit.focus();
         api.showToast(template ? '已保存模板' : '已创建模板');
@@ -95,6 +101,8 @@
       renderTemplates: renderTemplates,
       openTemplateEditor: openTemplateEditor,
       templateRecords: templateRecords,
+      prepareTemplate: prepareTemplate,
+      saveTemplate: saveTemplate,
     };
   }
 

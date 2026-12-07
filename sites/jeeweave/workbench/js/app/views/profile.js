@@ -9,12 +9,16 @@
   function create(api) {
     var PROFILE_COLORS = { teal: '松青', blue: '海蓝', amber: '琥珀' };
     var DEFAULT_NAME = '同学';
-    var registration = api.$('#registration');
-    var registrationName = api.$('#registration-name');
-    var registrationError = api.$('#registration-error');
     var deviceName = api.$('#account-device-name');
     var deviceState = api.$('#account-device-state');
     var deviceButton = api.$('#account-device-edit');
+    const signIn = api.$('#account-signin');
+    const signUp = api.$('#account-signup');
+    const signOut = api.$('#account-signout');
+    const editProfile = api.$('#local-profile-action');
+    const sessionKey = 'jeeweave.preview.session';
+    let account = null;
+    let expiryTimer;
     const contacts = {
       phone: { label: '手机号', type: 'tel', example: '19900000000',
         mask: value => /^1\d{10}$/.test(value) ? value.slice(0, 3) + '••••' + value.slice(-4) : '',
@@ -28,33 +32,139 @@
       button.addEventListener('click', () => openContact(key, contact, button));
     });
 
-    registration.addEventListener('cancel', function (event) { event.preventDefault(); });
-    registration.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape') event.preventDefault();
-    });
-    api.$('#registration-form').addEventListener('submit', function (event) {
-      event.preventDefault();
-      var name = registrationName.value.trim();
-      var profile = localProfile();
-      if (!name || !api.commit('localProfile', function () {
-        api.store.localProfile = { name: name, color: profile.color, registered: true, signedIn: true };
-      })) {
-        registrationError.textContent = name ? (api.lastSaveError || '注册保存失败。') : '请填写显示名称。';
-        registrationError.hidden = false;
-        return;
+    function showAuthForm(register, resume, emailValue) {
+      const action = register ? '注册' : '登录';
+      const formId = 'account-auth-form';
+      api.openFormDrawer(action, resume ? '注册或登录后即可继续。' : '',
+        '<form class="edit-form" id="' + formId + '">'
+        + '<div class="edit-field"><label for="account-auth-email">邮箱</label><input id="account-auth-email" type="email" maxlength="120" autocomplete="username" required></div>'
+        + '<div class="edit-field"><label for="account-auth-password">密码</label><input id="account-auth-password" type="password" minlength="8" maxlength="128" autocomplete="'
+        + (register ? 'new-password' : 'current-password') + '" required></div>'
+        + (register ? '<div class="edit-field"><label for="account-auth-confirm">确认密码</label><input id="account-auth-confirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>' : '')
+        + '<p class="edit-error" id="account-auth-error" role="alert" hidden></p></form>',
+        '<button class="btn btn-ghost btn-sm" id="account-switch-auth" type="button">' +
+        (register ? '已有账号，登录' : '注册账号') + '</button><span class="spacer"></span>' +
+        '<button class="btn btn-primary btn-sm" type="submit" form="' + formId + '">' + action + (resume ? '并继续' : '') + '</button>');
+      const form = api.$('#' + formId);
+      const email = api.$('#account-auth-email');
+      const password = api.$('#account-auth-password');
+      const confirmation = api.$('#account-auth-confirm');
+      const error = api.$('#account-auth-error');
+      const submit = api.$('[form="' + formId + '"]');
+      email.value = emailValue || '';
+      email.focus();
+      api.$('#account-switch-auth').addEventListener('click', () => showAuthForm(!register, resume, email.value));
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        error.hidden = true;
+        if (confirmation && password.value !== confirmation.value) {
+          error.textContent = '两次输入的密码不一致。';
+          error.hidden = false;
+          confirmation.focus();
+          return;
+        }
+        submit.disabled = true;
+        const payload = JSON.stringify({ email: email.value.trim(), password: password.value });
+        password.value = '';
+        if (confirmation) confirmation.value = '';
+        try {
+          if (location.hostname !== '127.0.0.1' || location.protocol !== 'http:') {
+            throw Error('账户登录和注册可在本机预览使用。');
+          }
+          const endpoint = '/__jeeweave/accounts/' + (register ? 'register' : 'login');
+          const response = await fetch(endpoint, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload,
+          });
+          const result = await response.json().catch(() => null);
+          if (!response.ok || typeof result?.email !== 'string' || typeof result.developer !== 'boolean' ||
+              !/^jw_[\w-]+$/.test(result.userId || '') || !/^[\w-]{43}$/.test(result.session || '')) {
+            throw Error(result?.error || '本机账户服务暂不可用。');
+          }
+          if (!form.isConnected || !api.$('#drawer').classList.contains('is-open')) return;
+          api.closeEditor();
+          acceptAccount(result);
+          if (resume) resume();
+          else (signOut.getClientRects().length ? signOut : api.$('#account-button')).focus();
+          api.showToast(register ? '账户已创建并登录' : '已登录');
+        } catch (failure) {
+          error.textContent = failure instanceof TypeError ? '无法连接本机账户服务。' : failure.message;
+          error.hidden = false;
+          if (form.isConnected) password.focus();
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    }
+
+    function acceptAccount(result) {
+      clearTimeout(expiryTimer);
+      account = result;
+      try { sessionStorage.setItem(sessionKey, result.session); } catch {}
+      if (Number.isFinite(result.expires)) {
+        expiryTimer = setTimeout(() => endAccount(false), Math.max(0, result.expires - Date.now()));
       }
-      registrationError.hidden = true;
-      renderLocalProfile();
-      api.$('#account-button').focus();
-      api.onRegistered();
-    });
+      renderAuth();
+      api.onAccountChanged(account);
+    }
+
+    async function restoreSession() {
+      let token;
+      try { token = sessionStorage.getItem(sessionKey); } catch { return; }
+      if (!token || location.hostname !== '127.0.0.1' || location.protocol !== 'http:') return;
+      try {
+        const response = await fetch('/__jeeweave/accounts/session', {
+          method: 'POST', headers: { Authorization: 'Bearer ' + token }, cache: 'no-store',
+        });
+        if (response.ok) {
+          const result = await response.json();
+          if (!account) acceptAccount(result);
+        }
+        else if (response.status === 401) sessionStorage.removeItem(sessionKey);
+      } catch {}
+    }
+
+    function renderAuth() {
+      const status = api.$('#account-signin-status');
+      status.hidden = !account;
+      status.textContent = account ? '已登录' : '';
+      const email = api.$('#account-signin-email');
+      email.hidden = !account;
+      email.textContent = account?.email || '';
+      signIn.hidden = Boolean(account);
+      signUp.hidden = Boolean(account);
+      signOut.hidden = !account;
+      editProfile.hidden = !account;
+      editProfile.disabled = !account;
+      api.$('#local-account-settings').hidden = !account;
+      api.$('.account-plan-link').hidden = !account;
+      api.$('#member-account-summary').hidden = !account;
+      api.$('#guest-membership-actions').hidden = Boolean(account);
+    }
+
+    signIn.addEventListener('click', () => showAuthForm(false));
+    signUp.addEventListener('click', () => showAuthForm(true));
+    function endAccount(focus) {
+      api.closeEditor();
+      clearTimeout(expiryTimer);
+      const session = account?.session;
+      account = null;
+      try { sessionStorage.removeItem(sessionKey); } catch {}
+      renderAuth();
+      api.onAccountChanged(null);
+      if (focus) signIn.focus();
+      if (session) fetch('/__jeeweave/accounts/logout', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + session }, cache: 'no-store',
+      }).catch(() => {});
+    }
+    signOut.addEventListener('click', () => endAccount(true));
 
     function localProfile() {
       var profile = api.store.localProfile || {};
       return {
         name: typeof profile.name === 'string' && profile.name.trim() ? profile.name.trim().slice(0, 24) : DEFAULT_NAME,
         color: Object.prototype.hasOwnProperty.call(PROFILE_COLORS, profile.color) ? profile.color : 'teal',
-        signedIn: profile.registered === true
+        signedIn: Boolean(account)
       };
     }
 
@@ -73,7 +183,7 @@
     }
 
     function openContact(key, contact, button) {
-      if (!localProfile().signedIn) return;
+      if (!api.internal.enabled || !localProfile().signedIn) return;
       const action = (contactStatus(key) ? '换绑' : '绑定') + contact.label;
       api.openFormDrawer(action, '本机绑定演示',
         '<form class="edit-form" id="demo-contact-form" novalidate><div class="edit-field">'
@@ -87,6 +197,7 @@
       field.focus();
       api.$('#demo-contact-form').addEventListener('submit', event => {
         event.preventDefault();
+        if (!api.internal.enabled) return;
         const masked = contact.mask(field.value.trim());
         if (!masked || !api.commit('localProfile', () => {
           const profile = api.store.localProfile;
@@ -156,7 +267,7 @@
       button.dataset.profileColor = profile.color;
       button.classList.toggle('is-signed-in', profile.signedIn);
       button.querySelector('.avatar-initial').textContent = profileInitial(profile.name);
-      button.title = profile.signedIn ? profile.name + ' · 账号设置' : '账号设置';
+      button.title = profile.signedIn ? profile.name + ' · 账号设置' : '登录或注册';
       button.setAttribute('aria-label', button.title);
       api.$('#local-profile-name').textContent = profile.signedIn ? profile.name : '待注册';
       api.$('#local-profile-status').textContent = workspaceDescription();
@@ -169,14 +280,12 @@
         api.$('[data-bind-contact="' + key + '"]').textContent = (value ? '换绑' : '绑定') + contact.label;
       });
       renderDevice();
-      if (profile.signedIn && registration.open) registration.close();
-      if (!profile.signedIn && !registration.open) {
-        registrationName.value = api.store.localProfile?.name || '';
-        registration.showModal();
-      }
+      renderAuth();
     }
 
     function openLocalAccount() {
+      if (!account) return;
+      const editingAccount = account;
       var profile = localProfile();
       if (!profile.signedIn) {
         renderLocalProfile();
@@ -186,7 +295,7 @@
       var identity = '<header class="account-identity">' +
         '<div class="profile-preview" id="profile-preview" aria-hidden="true" data-profile-color="' + profile.color + '">' + avatar + '</div>' +
         '<div><p class="account-name" id="account-name">' + api.esc(profile.name) + '</p>' +
-        '<p class="account-status">本机演示账号</p></div></header>';
+        '<p class="account-status">本机资料</p></div></header>';
       var details = '<form class="account-section edit-form" id="local-account-form" aria-labelledby="account-profile-title">' +
           '<h3 id="account-profile-title">个人资料</h3><div class="account-fields">' +
           '<div class="edit-field"><label for="profile-name">显示名称</label><input id="profile-name" maxlength="24" required value="' +
@@ -218,6 +327,7 @@
       });
       api.$('#local-account-form').addEventListener('submit', function (event) {
         event.preventDefault();
+        if (account !== editingAccount) return;
         var name = api.$('#profile-name').value.trim();
         var color = api.$('#profile-color').value;
         if (!name || !api.commit('localProfile', function () { api.store.localProfile = { ...api.store.localProfile, name: name, color: color }; })) {
@@ -241,6 +351,9 @@
     }
 
     return {
+      requestAccount: resume => showAuthForm(true, resume),
+      restoreSession: restoreSession,
+      session: () => account?.session || '',
       localProfile: localProfile,
       renderLocalProfile: renderLocalProfile,
       openLocalAccount: openLocalAccount,

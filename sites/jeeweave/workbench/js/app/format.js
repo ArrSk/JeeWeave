@@ -23,6 +23,13 @@
   var FILE_FORMATS = Object.keys(FILE_FORMAT_COLORS);
 
   function blockTimeLabel(block) {
+    if (block.itemTiming) {
+      if (!block.projectedExecution && block.kind === 'deadline') {
+        return block.itemTiming.deadlineTime ? block.itemTiming.deadlineTime + ' 截止' : '当天截止';
+      }
+      return [block.itemTiming.start, block.itemTiming.end].filter(Boolean).join('–') ||
+        block.itemTiming.timeNote || '时间待定';
+    }
     if (block.kind !== 'deadline') return fmtTime(block.start) + '–' + fmtTime(block.end);
     return block.allDayDeadline ? '当天截止' : fmtTime(block.start) + ' 截止';
   }

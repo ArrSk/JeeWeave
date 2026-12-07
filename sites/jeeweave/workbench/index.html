@@ -55,6 +55,7 @@
   <symbol id="i-send" viewBox="0 0 24 24"><path d="m4 12 16-8-6 16-2.5-6.5Z"/></symbol>
   <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="M21 11.5 12.5 20a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2L10 17.4a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 5.9a5 5 0 0 0-7.1 0L12 7.6l-1.7-1.7a5 5 0 0 0-7.1 7.1l8.8 8.5 8.8-8.5a5 5 0 0 0 0-7.1Z"/></symbol>
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 6"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.01"/></symbol>
@@ -83,7 +84,7 @@
       <span>搜索或输入命令</span>
       <kbd>/</kbd>
     </button>
-    <button class="icon-btn" type="button" id="btn-assistant" aria-label="助手" title="助手">
+    <button class="icon-btn" type="button" id="btn-assistant" data-open-assistant aria-label="助手" title="助手">
       <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>
     </button>
     <button class="icon-btn" type="button" id="btn-theme" aria-label="切换主题">
@@ -218,7 +219,7 @@
           <button class="rail-item" type="button" id="nav-search">
             <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>全局搜索</span><span class="badge eyebrow" >/</span>
           </button>
-          <button class="rail-item" type="button" id="nav-assistant">
+          <button class="rail-item" type="button" id="nav-assistant" data-open-assistant>
             <svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg><span>助手</span>
           </button>
           <button class="rail-item" type="button" data-nav="focus">
@@ -505,6 +506,7 @@
 
   <div class="chips" role="tablist" id="task-filters">
     <button class="chip" role="tab" aria-selected="true" data-task-filter="all">全部 <span class="n" data-count="all"></span></button>
+    <button class="chip" role="tab" aria-selected="false" data-task-filter="pending">待安排 <span class="n" data-count="pending"></span></button>
     <button class="chip" role="tab" aria-selected="false" data-task-filter="today">今天 <span class="n" data-count="today"></span></button>
     <button class="chip" role="tab" aria-selected="false" data-task-filter="week">本周 <span class="n" data-count="week"></span></button>
     <button class="chip" role="tab" aria-selected="false" data-task-filter="overdue">已逾期 <span class="n" data-count="overdue"></span></button>
@@ -635,7 +637,7 @@
       <div class="community-grid" id="community-templates"></div>
     </section>
     <p class="community-empty" id="community-empty" role="status" hidden>没有符合条件的内容。</p>
-    <small class="community-sample">下载量和点赞量为演示数据，操作变化仅保存在当前工作台。</small>
+    <small class="community-sample" data-internal-only hidden>下载量和点赞量为演示数据，操作变化仅保存在当前工作台。</small>
   </div>
 </section>
 
@@ -1165,59 +1167,24 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1>文献清单</h1>
-      <p class="pagehead-sub"><span>12 篇</span><i class="sep-dot"></i><span>4 篇待读</span></p>
+      <p class="pagehead-sub" id="refman-summary"></p>
     </div>
     <div class="pagehead-actions">
       <button class="btn btn-primary" type="button" data-new-ref><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"/></svg>添加文献</button>
     </div>
   </div>
 
-  <div class="chips" role="tablist">
-    <button class="chip" role="tab" aria-selected="true">待读 <span class="n">4</span></button>
-    <button class="chip" role="tab" aria-selected="false">已读 <span class="n">8</span></button>
-    <button class="chip" role="tab" aria-selected="false">全部 <span class="n">12</span></button>
+  <div class="chips" id="refman-filters" role="tablist" aria-label="阅读状态">
+    <button class="chip" type="button" role="tab" data-ref-filter="todo" aria-selected="false">待读 <span class="n"></span></button>
+    <button class="chip" type="button" role="tab" data-ref-filter="done" aria-selected="false">已读 <span class="n"></span></button>
+    <button class="chip" type="button" role="tab" data-ref-filter="all" aria-selected="true">全部 <span class="n"></span></button>
   </div>
-
   <div class="grid-2">
-    <div class="panel">
-      <div class="panel-body tight">
-        <div class="row is-clickable" data-open-drawer="ref" data-belong="contest" style="--c:#5b6ee8">
-          <div class="row-icon" style="--c:#5b6ee8"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></div>
-          <div class="row-body">
-            <p class="row-title">薄壁构件的屈曲与节点设计</p>
-            <p class="row-desc">第 3 节对比了铝合金和钢的节点成本，和我的对比表思路一致。</p>
-            <p class="row-meta"><span class="tag colored" style="--c:#e0952a">结构设计竞赛</span><span class="tag">待读</span></p>
-          </div>
-        </div>
-        <div class="row is-clickable" data-open-drawer="ref" data-belong="english" style="--c:#9a6bf0">
-          <div class="row-icon" style="--c:#9a6bf0"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></div>
-          <div class="row-body">
-            <p class="row-title">大学英语写作教学的新路径</p>
-            <p class="row-desc">关于不套模板的写法，第三章有具体练习设计。</p>
-            <p class="row-meta"><span class="tag colored" style="--c:#9a6bf0">大学英语</span><span class="tag">待读</span></p>
-          </div>
-        </div>
-        <div class="row is-clickable" data-open-drawer="ref" data-belong="mechanics" style="--c:#28a06a">
-          <div class="row-icon" style="--c:#28a06a"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></div>
-          <div class="row-body">
-            <p class="row-title">弯扭组合变形的工程算法</p>
-            <p class="row-desc">已读，第 12 讲例题就来自这里。</p>
-            <p class="row-meta"><span class="tag colored" style="--c:#5b6ee8">材料力学</span><span class="tag">已读</span></p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <aside class="stack">
-      <section class="panel">
-        <div class="panel-head"><h2>按对象</h2></div>
-        <div class="panel-body tight">
-          <div class="row" data-belong="contest" style="--c:#e0952a"><i class="row-line"></i><div class="row-body"><p class="row-title">结构设计竞赛</p><p class="row-meta"><span>5 篇</span></p></div></div>
-          <div class="row" data-belong="mechanics" style="--c:#5b6ee8"><i class="row-line"></i><div class="row-body"><p class="row-title">材料力学</p><p class="row-meta"><span>4 篇</span></p></div></div>
-          <div class="row" data-belong="english" style="--c:#9a6bf0"><i class="row-line"></i><div class="row-body"><p class="row-title">大学英语</p><p class="row-meta"><span>3 篇</span></p></div></div>
-        </div>
-      </section>
-    </aside>
+    <div class="panel"><div class="panel-body tight" id="refman-list"></div></div>
+    <aside class="stack"><section class="panel">
+      <div class="panel-head"><h2>按对象</h2></div>
+      <div class="panel-body tight" id="refman-objects"></div>
+    </section></aside>
   </div>
   </div>
 </section>
@@ -1227,16 +1194,16 @@
   <div class="pagehead map-pagehead">
     <div class="pagehead-main">
       <h1>功能全貌</h1>
-      <p class="pagehead-sub"><span>21 项能力</span><i class="sep-dot"></i><span>按用途分为四组</span></p>
+      <p class="pagehead-sub"><span id="feature-map-count"></span><i class="sep-dot"></i><span>按用途分为四组</span></p>
     </div>
     <button class="btn btn-ghost btn-sm" type="button" id="map-help-button" aria-controls="map-help">
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg>说明
     </button>
   </div>
 
-  <div class="stack">
+  <div class="stack" id="feature-catalog">
     <section class="panel">
-      <div class="panel-head"><h2>收集与安排</h2><span class="spacer"></span><span class="note">5 项</span></div>
+      <div class="panel-head"><h2>收集与安排</h2><span class="spacer"></span><span class="note"></span></div>
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#5b6ee8" data-nav="today">
@@ -1264,12 +1231,16 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>时间</h2><span class="spacer"></span><span class="note">2 项</span></div>
+      <div class="panel-head"><h2>时间</h2><span class="spacer"></span><span class="note"></span></div>
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#22a3ad" data-nav="courses">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-course"/></svg></span><span class="feat-name">课表</span></div>
             <p class="feat-desc">切换日周视图，编辑或导入课表。</p>
+          </article>
+          <article class="panel feat-card" style="--c:#22a3ad" data-nav="exam">
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-review"/></svg></span><span class="feat-name">备考</span></div>
+            <p class="feat-desc">记录考试，按复习目标生成可确认的倒排计划。</p>
           </article>
           <article class="panel feat-card" style="--c:#22a3ad" data-nav="calendar">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="feat-name">日历</span></div>
@@ -1280,7 +1251,7 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>对象与记录</h2><span class="spacer"></span><span class="note">7 项</span></div>
+      <div class="panel-head"><h2>对象与记录</h2><span class="spacer"></span><span class="note"></span></div>
       <div class="panel-body">
         <div class="grid-cards">
           <article class="panel feat-card" style="--c:#e0952a" data-nav="objects">
@@ -1316,24 +1287,25 @@
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>工具与管理</h2><span class="spacer"></span><span class="note">7 项</span></div>
+      <div class="panel-head"><h2>工具与管理</h2><span class="spacer"></span><span class="note"></span></div>
       <div class="panel-body">
         <div class="grid-cards">
-          <article class="panel feat-card" style="--c:#9a6bf0" id="feat-search">
+          <article class="panel feat-card" style="--c:#9a6bf0" id="feat-search" data-tool="search">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg></span><span class="feat-name">全局搜索</span></div>
             <p class="feat-desc">从同一个入口查找记录和操作。</p>
           </article>
-          <article class="panel feat-card" style="--c:#9a6bf0" id="feat-assistant">
+          <article class="panel feat-card" style="--c:#9a6bf0" id="feat-assistant" data-tool="assistant">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-spark"/></svg></span><span class="feat-name">助手</span></div>
-            <p class="feat-desc">试用本地模拟的安排草稿。</p>
+            <p class="feat-desc">用一句话新建、查找或修改。确认预览后写入。</p>
+            <button class="btn btn-ghost btn-sm" type="button" data-open-assistant>打开助手</button>
           </article>
           <article class="panel feat-card" style="--c:#9a6bf0" data-nav="focus">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-focus"/></svg></span><span class="feat-name">番茄钟</span><span class="pill plugin-state" data-plugin-state="focus">未下载</span></div>
-            <p class="feat-desc">按自己设定的时长进行专注；需要时再下载。</p>
+            <p class="feat-desc">按自己设定的时长进行专注，支持暂停与重置。</p>
           </article>
           <article class="panel feat-card" style="--c:#9a6bf0" data-nav="refman">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></span><span class="feat-name">文献清单</span><span class="pill plugin-state" data-plugin-state="refman">未打开</span></div>
-            <p class="feat-desc">记录文献来源与阅读状态；已下载，尚未打开。</p>
+            <p class="feat-desc">保存来源、年份和关联对象，按阅读状态浏览。</p>
           </article>
           <article class="panel feat-card" style="--c:#5b6ee8" data-nav="map">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-map"/></svg></span><span class="feat-name">功能全貌</span></div>
@@ -1343,14 +1315,21 @@
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="feat-name">功能管理</span></div>
             <p class="feat-desc">查看和启用所需功能。</p>
           </article>
+          <article class="panel feat-card" style="--c:#5b6ee8" data-nav="community">
+            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"/></svg></span><span class="feat-name">社区</span></div>
+            <p class="feat-desc">预览和获取插件、模板，获取后可点赞。</p>
+          </article>
           <article class="panel feat-card" style="--c:#5b6ee8" data-nav="settings">
             <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="feat-name">设置</span></div>
-            <p class="feat-desc">统一导出、恢复或清空本机数据；账号、同步与设备也已并入这里。</p>
+            <p class="feat-desc">管理账号、套餐与铢、模型、偏好和数据同步。</p>
           </article>
         </div>
       </div>
     </section>
 
+  </div>
+
+  <div class="stack mt-12">
     <section class="panel" id="map-help" aria-labelledby="map-help-title">
       <div class="panel-head"><h2 id="map-help-title" tabindex="-1">功能之间怎么切换</h2><span class="spacer"></span><span class="note">原「切换方式」页已并入 · 6 种机制</span></div>
       <div class="panel-body">
@@ -1359,7 +1338,7 @@
           <article class="panel flow-card">
             <span class="flow-num">1</span>
             <h2 class="flow-title">功能栏常驻</h2>
-            <p class="flow-desc">21 项按用途分组，组头可折叠。宽屏常驻，窄屏收进抽屉。</p>
+            <p class="flow-desc">功能按用途分组，组头可折叠。宽屏常驻，窄屏收进抽屉。</p>
             <div class="flow-demo"><span class="pill quiet">左侧</span> <span class="pill quiet">分组折叠</span></div>
           </article>
           <article class="panel flow-card">
@@ -1390,7 +1369,7 @@
             <span class="flow-num">6</span>
             <h2 class="flow-title">助手停靠</h2>
             <p class="flow-desc">右侧常驻可收起的助手，说一句话就在当前页面出草稿，确认后才写入。</p>
-            <div class="flow-demo"><button class="btn btn-ghost btn-sm" type="button" id="flow-open-dock">试试打开</button></div>
+            <div class="flow-demo"><button class="btn btn-ghost btn-sm" type="button" id="flow-open-dock" data-open-assistant>打开助手</button></div>
           </article>
         </div>
       </div>
@@ -1419,140 +1398,15 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1>功能管理</h1>
-      <p class="pagehead-sub"><span>每张卡可直接打开、关闭或删除</span><i class="sep-dot"></i><span>下载与恢复在右侧插件市场</span></p>
+      <p class="pagehead-sub">启用或停用工作台功能，在社区获取插件和模板。</p>
     </div>
     <div class="pagehead-actions">
+      <button class="btn btn-ghost" type="button" data-nav="community">打开社区</button>
       <button class="btn btn-ghost" type="button" data-feature-reset>恢复默认</button>
     </div>
   </div>
 
-  <div class="plugins-layout">
-    <div class="stack" id="feature-groups">
-    <section class="panel">
-      <div class="panel-head"><h2>收集与安排</h2><span class="spacer"></span><span class="note">5 项 · 全开</span></div>
-      <div class="panel-body">
-        <div class="grid-cards">
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-today"/></svg></span><span class="feat-name">今天</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">打开就看见今天的安排。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-inbox"/></svg></span><span class="feat-name">收件箱</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">先接住，再整理。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-task"/></svg></span><span class="feat-name">事项</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">安排、截止与完成清单。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-review"/></svg></span><span class="feat-name">轻复盘</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">回看待跟进和近期截止。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-template"/></svg></span><span class="feat-name">办事模板</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">复用一组办事步骤。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>时间</h2><span class="spacer"></span><span class="note">2 项 · 全开</span></div>
-      <div class="panel-body">
-        <div class="grid-cards">
-          <article class="panel feat-card" style="--c:#22a3ad">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-course"/></svg></span><span class="feat-name">课表</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">日周视图、编辑和导入。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#22a3ad">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cal"/></svg></span><span class="feat-name">日历</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">按日期查看全部安排。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>对象与记录</h2><span class="spacer"></span><span class="note">7 项 · 全开</span></div>
-      <div class="panel-body">
-        <div class="grid-cards">
-          <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-object"/></svg></span><span class="feat-name">对象</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">阶段、事项和资料归到一处。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-note"/></svg></span><span class="feat-name">随记</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">记录想法，可挂对象。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-cost"/></svg></span><span class="feat-name">费用</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">支出、预算与 CSV 导入。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chart"/></svg></span><span class="feat-name">消费分析</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">依赖费用，关掉费用后一起收起。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-users"/></svg></span><span class="feat-name">联系人</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">一位联系人可关联多个对象。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#e0952a">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-file"/></svg></span><span class="feat-name">附件</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">按归属和格式找文件。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#e0952a" id="feat-belongings">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-box"/></svg></span><span class="feat-name">物品与期限</span><span  class="switch ml-auto" role="switch" aria-checked="false"></span></div>
-            <p class="feat-desc">管理借还、保修和到期，在今天查看提醒。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head"><h2>工具与管理</h2><span class="spacer"></span><span class="note">7 项 · 5 项已开 · 2 项待安装</span></div>
-      <div class="panel-body">
-        <div class="grid-cards">
-          <article class="panel feat-card" style="--c:#9a6bf0">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"/></svg></span><span class="feat-name">全局搜索</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">顶栏和 <kbd>/</kbd> 共用同一入口。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#9a6bf0">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-spark"/></svg></span><span class="feat-name">助手</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">关掉后工具栏按钮和右侧停靠一起消失。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#9a6bf0" id="feat-focus">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-focus"/></svg></span><span class="feat-name">番茄钟</span><span class="pill plugin-state" data-plugin-state="focus">未下载</span></div>
-            <p class="feat-desc">设定专注时长，记录每次专注。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#9a6bf0" id="feat-refman">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-book"/></svg></span><span class="feat-name">文献清单</span><span class="pill plugin-state" data-plugin-state="refman">未打开</span></div>
-            <p class="feat-desc">整理文献来源与阅读状态。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-map"/></svg></span><span class="feat-name">功能全貌</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">功能索引。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plug"/></svg></span><span class="feat-name">功能管理</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">就是当前这页，不能关。</p>
-          </article>
-          <article class="panel feat-card" style="--c:#5b6ee8">
-            <div class="feat-head"><span class="feat-ico"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"/></svg></span><span class="feat-name">设置</span><span  class="switch ml-auto" role="switch" aria-checked="true"></span></div>
-            <p class="feat-desc">导出、恢复、清空，以及账号与设备。</p>
-          </article>
-        </div>
-      </div>
-    </section>
-    </div>
-
-    <aside class="panel market-panel">
-      <div class="panel-head"><h2>插件市场</h2><span class="spacer"></span><span class="note" id="market-count">0 项</span></div>
-      <div class="panel-body">
-        <p class="market-note">本地模拟，不联网。删除的功能会回到这里，可重新下载。</p>
-        <div class="market-list" id="market-list"></div>
-      </div>
-    </aside>
-  </div>
+  <div class="stack" id="feature-groups"></div>
 </section>
 
 <!-- ==================== 设置 ==================== -->
@@ -1571,30 +1425,54 @@
       <button class="settings-entry" type="button" data-nav="settings-help"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><span><strong>帮助与版本</strong><small>新手体验、安装和版本信息</small></span><svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg></button>
     </div>
     <div class="stack" data-settings-page="account" hidden>
-      <section class="account-overview" id="local-account-settings" aria-labelledby="account-overview-title">
-        <div class="panel-head"><h2 id="account-overview-title">本机演示账号</h2></div>
+      <section class="account-overview" id="local-account-settings" aria-labelledby="account-overview-title" hidden>
+        <div class="panel-head"><h2 id="account-overview-title">个人资料</h2></div>
         <div class="account-overview-header">
           <div class="profile-preview account-overview-avatar" id="settings-profile-avatar" aria-hidden="true" data-profile-color="teal">同</div>
           <div class="account-overview-identity">
             <p><strong id="local-profile-name">待注册</strong></p>
-            <p id="local-profile-status">本机演示账户</p>
+            <p id="local-profile-status">本机工作区</p>
           </div>
-          <button class="btn btn-ghost btn-sm" id="local-profile-action" type="button" data-open-account>编辑资料</button>
+          <button class="btn btn-ghost btn-sm" id="local-profile-action" type="button" data-open-account hidden disabled>编辑资料</button>
         </div>
       </section>
-      <section class="panel set-group account-settings-group" aria-labelledby="account-contact-title">
+      <section class="panel set-group account-settings-group" aria-labelledby="account-signin-title">
+        <div class="panel-head"><h2 id="account-signin-title">账户</h2></div>
+        <div class="set-row">
+          <div class="lbl"><b id="account-signin-status" role="status">未登录</b><small id="account-signin-email" hidden></small></div>
+          <div class="account-overview-actions">
+            <button class="btn btn-primary btn-sm" id="account-signin" type="button">登录</button>
+            <button class="btn btn-ghost btn-sm" id="account-signup" type="button">注册</button>
+            <button class="btn btn-ghost btn-sm" id="account-signout" type="button" hidden>退出登录</button>
+          </div>
+        </div>
+      </section>
+      <section class="panel set-group account-settings-group" aria-labelledby="account-contact-title" data-internal-only hidden>
         <div class="panel-head"><h2 id="account-contact-title">手机号与邮箱</h2></div>
         <div class="set-row"><div class="lbl"><b>手机号</b><small id="account-phone-status">未绑定</small></div><button class="btn btn-ghost btn-sm" type="button" data-bind-contact="phone">绑定手机号</button></div>
         <div class="set-row"><div class="lbl"><b>邮箱</b><small id="account-email-status">未绑定</small></div><button class="btn btn-ghost btn-sm" type="button" data-bind-contact="email">绑定邮箱</button></div>
       </section>
-      <button class="panel settings-entry account-plan-link" type="button" data-nav="settings-membership">
+      <button class="panel settings-entry account-plan-link" type="button" data-nav="settings-membership" hidden>
         <svg class="icon zhu-icon" aria-hidden="true"><use href="#i-zhu"/></svg>
         <span><strong>当前套餐 · <span data-demo-membership-plan>免费套餐</span></strong><small>可用余额 <b data-demo-membership-balance>0 铢</b></small></span>
         <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow"/></svg>
       </button>
     </div>
     <div class="stack" data-settings-page="membership" hidden>
-      <div class="account-overview-grid">
+      <div class="account-overview-actions" id="guest-membership-actions">
+        <button class="btn btn-primary btn-sm" type="button" data-nav="plans">查看订阅套餐</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-nav="settings-account">登录或注册</button>
+      </div>
+      <section class="panel account-overview-card" id="watcha-plan" aria-labelledby="watcha-title" hidden>
+        <h3 id="watcha-title">AI 整理次数包</h3>
+        <p id="watcha-status" role="status"></p>
+        <div class="account-overview-actions">
+          <button class="btn btn-ghost btn-sm" id="watcha-refresh" type="button">查询次数</button>
+          <a class="btn btn-primary btn-sm" id="watcha-purchase" target="_blank" rel="noopener noreferrer" hidden>购买测试次数</a>
+          <button class="btn btn-primary btn-sm" id="watcha-open-model" type="button" data-open-assistant>打开助手</button>
+        </div>
+      </section>
+      <div class="account-overview-grid" id="member-account-summary" hidden>
         <section class="panel account-overview-card" aria-labelledby="account-plan-title">
           <h3 id="account-plan-title">当前套餐</h3>
           <p class="account-plan-name" id="demo-member-status" role="status" tabindex="-1">免费版</p>
@@ -1631,6 +1509,18 @@
           <span class="val">跟随系统</span>
         </div>
       </section>
+      <section class="panel set-group" aria-labelledby="command-dev-heading" id="internal-dev-settings" hidden>
+        <div class="panel-head"><h2 id="command-dev-heading">开发者模式</h2></div>
+        <div class="set-row">
+          <label class="lbl" for="command-dev-toggle"><b>启用开发者模式</b><small>查看操作命令，试用模拟开通和绑定</small></label>
+          <input id="command-dev-toggle" type="checkbox" disabled>
+          <button class="btn btn-ghost btn-sm" type="button" data-command-dev-open hidden>查看命令</button>
+        </div>
+        <div class="set-row" data-internal-only hidden>
+          <label class="lbl" for="internal-unlimited"><b>无限测试铢</b><small>兑换时使用测试余额</small></label>
+          <input id="internal-unlimited" type="checkbox">
+        </div>
+      </section>
     </div>
     <div class="stack" data-settings-page="model" hidden>
       <section class="panel" aria-labelledby="model-settings-title">
@@ -1641,7 +1531,10 @@
             <select id="model-provider">
               <option value="none">未配置</option>
               <option value="local">浏览器本机模型</option>
+              <option value="deepseek">DeepSeek · 自带 API Key</option>
+              <option value="openai">GPT · 自带 API Key</option>
               <option value="member">几微官方 AI（会员权益示意）</option>
+              <option value="watcha" hidden disabled>DeepSeek · AI 整理次数包</option>
             </select>
           </div>
           <div class="edit-field" id="model-host-field" hidden>
@@ -1651,7 +1544,13 @@
             </select>
             <small class="edit-hint">首次使用会确认是否下载约 570 MB 的模型，需要支持 WebGPU 的浏览器。</small>
           </div>
-          <div class="account-overview-actions"><button class="btn btn-primary" type="submit">保存模型配置</button></div>
+          <fieldset class="edit-form cloud-model-fields" id="model-remote-fields" hidden>
+            <div class="edit-field"><label for="model-remote-name">模型 ID</label><input id="model-remote-name" maxlength="100" spellcheck="false"></div>
+            <div class="edit-field" id="model-key-field"><label for="model-api-key">API Key</label><input id="model-api-key" type="password" maxlength="512" autocomplete="off" spellcheck="false"><small class="edit-hint">通过本机预览转发，Key 仅在当前页面会话有效。</small></div>
+            <div class="edit-field" id="model-relay-field" hidden><label for="model-relay-url">自有 HTTPS 网关地址</label><input id="model-relay-url" type="url" maxlength="300" placeholder="https://你的网关/v1/chat/completions"><small class="edit-hint">网关保管服务商密钥，并允许此网页跨域请求。</small></div>
+          </fieldset>
+          <p class="edit-error" id="model-settings-error" role="alert" hidden></p>
+          <div class="account-overview-actions"><button class="btn btn-primary" type="submit">保存模型配置</button><button class="btn btn-ghost" type="button" id="model-open-assistant" data-open-assistant>打开助手</button><button class="btn btn-ghost" type="button" id="model-clear-key" hidden>清除本次 Key</button></div>
         </form>
       </section>
     </div>
@@ -1664,8 +1563,9 @@
             <select id="sync-provider">
               <option value="local">仅保存在本机</option>
               <option value="member">几微官方云（会员权益示意）</option>
-              <option value="icloud">iCloud</option>
+              <option value="icloud">iCloud Drive</option>
               <option value="baidu">百度网盘</option>
+              <option value="onedrive">OneDrive</option>
               <option value="other">其他云端服务</option>
             </select>
           </div>
@@ -1673,10 +1573,18 @@
             <label for="sync-other-name">服务名称</label>
             <input id="sync-other-name" maxlength="40" placeholder="例如 OneDrive">
           </div>
-          <label class="skill-option"><input type="checkbox" id="sync-realtime"><span><strong>实时同步数据</strong><small>连接云端后的同步偏好。</small></span></label>
-          <p class="edit-hint">参赛网页保存配置偏好。云盘连接和实时传输尚未接通，可使用下方 JSON 备份迁移数据。</p>
+          <label class="skill-option"><input type="checkbox" id="sync-realtime"><span><strong>自动更新云盘备份</strong><small>在此页面打开期间随本机保存更新 JSON 文件。</small></span></label>
+          <p class="edit-hint">安装网盘客户端后，可把备份文件选在其同步目录内。只有网页版网盘时，可导出 JSON 后上传。</p>
           <div class="account-overview-actions"><button class="btn btn-primary" type="submit">保存同步设置</button></div>
         </form>
+        <div class="panel-body edit-form" id="cloud-backup-actions" hidden>
+          <p class="edit-hint" id="cloud-backup-status" role="status"></p>
+          <div class="account-overview-actions">
+            <button class="btn btn-ghost" type="button" id="cloud-backup-choose">选择备份文件</button>
+            <button class="btn btn-primary" type="button" id="cloud-backup-save" disabled>立即保存备份</button>
+            <button class="btn btn-ghost" type="button" id="cloud-backup-detach" hidden>取消连接</button>
+          </div>
+        </div>
       </section>
       <section class="panel set-group" id="account-devices">
         <div class="panel-head"><h2>当前浏览器</h2></div>
@@ -1727,7 +1635,8 @@
   <div class="pagehead">
     <div class="pagehead-main">
       <h1 id="plans-title" tabindex="-1">订阅套餐</h1>
-      <p class="pagehead-sub">选择适合自己的套餐，核对不同档位的权益。</p>
+      <p class="pagehead-sub">试行定价方案</p>
+      <p class="pagehead-sub" data-internal-only hidden>本地模拟开通，实扣 ¥0。</p>
     </div>
     <div class="pagehead-actions">
       <button class="btn btn-ghost btn-sm" id="plans-activity" type="button"><svg class="icon zhu-icon" aria-hidden="true"><use href="#i-zhu"/></svg>余额 <strong data-demo-membership-balance>0 铢</strong></button>
@@ -1740,19 +1649,19 @@
     <label class="panel plan-card plan-choice">
       <input type="radio" name="plan-choice" value="free">
       <span class="plan-choice-name">免费</span>
-      <strong class="plan-price">¥0</strong><small class="plan-purpose">日常记录</small>
+      <strong class="plan-price" data-plan-price="free"></strong><small class="plan-purpose">日常记录</small>
       <span class="plan-current" data-current-tier="free">当前套餐</span>
     </label>
     <label class="panel plan-card plan-choice">
       <input type="radio" name="plan-choice" value="standard" checked>
       <span class="plan-choice-name">标准</span>
-      <strong class="plan-price">定价待定</strong><small class="plan-purpose">官方服务入门</small>
+      <strong class="plan-price" data-plan-price="standard"></strong><small class="plan-purpose">定期整理通知与笔记</small>
       <span class="plan-current" data-current-tier="standard" hidden>当前套餐</span>
     </label>
     <label class="panel plan-card plan-choice">
       <input type="radio" name="plan-choice" value="enhanced">
       <span class="plan-choice-name">增强</span>
-      <strong class="plan-price">定价待定</strong><small class="plan-purpose">更高使用额度</small>
+      <strong class="plan-price" data-plan-price="enhanced"></strong><small class="plan-purpose">高频整理与更多存储</small>
       <span class="plan-current" data-current-tier="enhanced" hidden>当前套餐</span>
     </label>
   </fieldset>
@@ -1760,9 +1669,13 @@
   <section class="panel plan-selection" aria-label="所选套餐">
     <div>
       <h2 id="plans-selected-title" role="status">标准套餐</h2>
-      <p id="plans-member-caption">包括免费权益，每月 300 铢与官方 AI、可选云存储。</p>
+      <p id="plans-member-caption">适合定期整理课程通知、待办和笔记。</p>
+      <p id="plans-watcha-status" role="status" hidden></p>
     </div>
     <button class="btn btn-primary" id="plans-member-action" type="button">体验开通标准</button>
+    <a class="btn btn-primary" id="plans-watcha-purchase" target="_blank" rel="noopener noreferrer" hidden></a>
+    <button class="btn btn-ghost" id="plans-watcha-refresh" type="button" hidden>刷新会员权益</button>
+    <button class="btn btn-ghost" id="plans-watcha-signin" type="button" data-nav="settings-account" hidden>登录后开通</button>
   </section>
 
   <section class="panel plan-comparison" aria-labelledby="plans-compare-title">
@@ -1773,13 +1686,12 @@
         <tr><th scope="row">工作台与插件</th><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td></tr>
         <tr><th scope="row">本机备份与迁移</th><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td></tr>
         <tr><th scope="row">每日签到</th><td>10 铢</td><td>10 铢</td><td>10 铢</td></tr>
-        <tr><th scope="row">会员月度铢</th><td><span aria-label="不包含" role="img">—</span></td><td>300 铢</td><td>300 铢</td></tr>
-        <tr><th scope="row">官方 AI</th><td><span aria-label="不包含" role="img">—</span></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td></tr>
-        <tr><th scope="row">可选官方云存储</th><td><span aria-label="不包含" role="img">—</span></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td></tr>
-        <tr><th scope="row">更高 AI 与存储额度</th><td><span aria-label="不包含" role="img">—</span></td><td><span aria-label="不包含" role="img">—</span></td><td><svg class="icon icon-sm plan-check" role="img" aria-label="包含"><use href="#i-check"/></svg></td></tr>
+        <tr><th scope="row">会员月度铢（待开放）</th><td><span aria-label="不包含" role="img">—</span></td><td>300 铢</td><td>300 铢</td></tr>
+        <tr><th scope="row">官方 AI 整理</th><td><span aria-label="不包含" role="img">—</span></td><td>60 次/月</td><td>200 次/月</td></tr>
+        <tr><th scope="row">官方云存储（待开放）</th><td><span aria-label="不包含" role="img">—</span></td><td>1 GB</td><td>5 GB</td></tr>
       </tbody>
     </table>
-    <p class="plan-caption">官方服务为权益示意。增强额度与正式价格待定，演示订单实扣 ¥0。</p>
+    <p class="plan-caption">AI 整理一次指成功生成一批可核对的草稿。月卡期间先使用会员次数，会员次数用完后才使用另购次数。</p>
   </section>
 
   <section class="panel plan-balance" aria-labelledby="plans-balance-title">
@@ -1893,6 +1805,10 @@
     </button>
   </div>
   <div class="drawer-body" id="drawer-body"></div>
+  <section class="command-dev-preview" id="command-dev-preview" aria-label="实时命令" hidden>
+    <div><strong>实时命令</strong><button class="btn btn-ghost btn-sm" type="button" data-command-dev-open>查看命令</button></div>
+    <code id="command-dev-text"></code>
+  </section>
   <div class="drawer-foot">
     <button class="btn btn-ghost btn-sm" type="button">稍后</button>
     <span class="spacer"></span>
@@ -1950,21 +1866,9 @@
   <i></i>新版工作台 <b class="build-tag">v20261127-workspace-audit</b>
 </div>
 
-<dialog class="registration" id="registration" closedby="none" aria-labelledby="registration-title">
-  <form class="edit-form" id="registration-form">
-    <h1 id="registration-title">创建本机资料</h1>
-    <p class="edit-hint" id="registration-hint">填写显示名称后即可进入工作台。资料保存在当前浏览器。</p>
-    <div class="edit-field">
-      <label for="registration-name">显示名称</label>
-      <input id="registration-name" maxlength="24" required autocomplete="nickname" autofocus>
-    </div>
-    <p class="edit-error" id="registration-error" role="alert" hidden></p>
-    <button class="btn btn-primary" type="submit">创建并进入工作台</button>
-  </form>
-</dialog>
-
 <script src="js/core.js"></script>
 <script src="js/command-core.js"></script>
+<script src="js/assistant-plan.js"></script>
 <script src="js/exam-plan.js?v=20261126-exam"></script>
 <script src="js/seed.js?v=20261127-themed-samples"></script>
 <script src="js/plugins/focus.js"></script>
@@ -1984,6 +1888,7 @@
 <script src="js/app/views/templates.js"></script>
 <script src="js/app/views/skill-application.js"></script>
 <script src="js/app/views/demo-membership.js"></script>
+<script src="js/app/views/watcha.js"></script>
 <script src="js/app/views/service-settings.js"></script>
 <script src="js/app/views/community.js"></script>
 <script src="js/app/views/profile.js"></script>
@@ -1995,10 +1900,19 @@
 <script src="js/app/shell-events.js"></script>
 <script src="js/app/palette.js"></script>
 <script src="js/app/assistant.js"></script>
+<script src="js/app/assistant-commands.js"></script>
 <script src="js/app/shortcuts.js"></script>
 <script src="js/app/object-rail.js"></script>
 <script src="js/app/entries.js"></script>
+<dialog class="command-dev-dialog" id="command-dev-dialog" aria-labelledby="command-dev-title">
+  <header><h2 id="command-dev-title">操作与命令</h2><form method="dialog"><button class="btn btn-ghost btn-sm">关闭</button></form></header>
+  <p class="edit-hint">点选命令可查看长参数和单字母缩写。最近操作仅在当前页面会话中保留。</p>
+  <section aria-labelledby="command-dev-recent-title"><h3 id="command-dev-recent-title">最近操作</h3><ul id="command-dev-recent"></ul></section>
+  <label for="command-dev-search">查找命令</label><input id="command-dev-search" type="search" placeholder="名称、命令或参数">
+  <div id="command-dev-catalog"></div>
+</dialog>
 <script src="js/app/commands.js"></script>
+<script src="js/app/command-dev.js"></script>
 <script src="js/app/object-form.js"></script>
 <script src="js/app/course-form.js"></script>
 <script src="js/app/course-editor.js"></script>

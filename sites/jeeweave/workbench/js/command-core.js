@@ -11,29 +11,37 @@
   'use strict';
 
   var PARAM_TYPES = ['string', 'date', 'time', 'id', 'enum', 'boolean', 'number'];
+  var SHORT_OPTIONS = { id: 'i', title: 't', text: 't', name: 'n', date: 'd', due: 'u', start: 's', end: 'e',
+    object: 'o', objects: 'o', kind: 'k', body: 'b', place: 'p', remark: 'r', amount: 'a', category: 'c',
+    time: 'm', contact: 'c', methods: 'm', source: 's', homework: 'h', done: 'f', on: 'x', from: 'v', until: 'w', remind: 'y' };
 
   function fail(message) { throw new Error(message); }
 
   // 只校验形状，不猜业务语义；业务校验交给各命令自己的 prepare。
-  function checkParams(spec, args) {
+  function checkParams(spec, args, partial) {
     var params = spec.params || [];
     var given = Object.keys(args || {});
     var known = Object.create(null);
     params.forEach(function (param) { known[param.name] = param; });
+    var normalized = Object.create(null);
 
     given.forEach(function (key) {
-      if (!known[key]) fail('未知选项 --' + key + '，可用：' + (params.map(function (p) { return '--' + p.name; }).join(' ') || '无'));
+      var param = key.charAt(0) === '-' ? params.find(function (p) { return p.short === key.slice(1); }) : known[key];
+      if (!param) fail('未知选项 ' + (key.charAt(0) === '-' ? key : '--' + key) + '，可用：' + (params.map(function (p) { return '--' + p.name + (p.short ? '/-' + p.short : ''); }).join(' ') || '无'));
+      if (Object.prototype.hasOwnProperty.call(normalized, param.name)) fail('选项 --' + param.name + ' 重复了。');
+      normalized[param.name] = args[key];
     });
 
     var result = Object.create(null);
     params.forEach(function (param) {
-      var has = Object.prototype.hasOwnProperty.call(args || {}, param.name);
+      var has = Object.prototype.hasOwnProperty.call(normalized, param.name);
       if (!has) {
+        if (partial) return;
         if (param.required) fail('缺少 --' + param.name + (param.label ? '（' + param.label + '）' : ''));
         if (Object.prototype.hasOwnProperty.call(param, 'fallback')) result[param.name] = param.fallback;
         return;
       }
-      var value = args[param.name];
+      var value = normalized[param.name];
       if (value === null || value === undefined || value === '') {
         if (param.required) fail('--' + param.name + ' 不能为空');
         result[param.name] = '';
@@ -47,6 +55,7 @@
   function coerce(param, value) {
     var type = param.type || 'string';
     if (PARAM_TYPES.indexOf(type) < 0) fail('命令参数类型无效：' + type);
+    if (value === true && type !== 'boolean') fail('请检查选项写法：--' + param.name + ' 需要一个值。');
     if (type === 'string' || type === 'id') {
       if (typeof value !== 'string') fail('--' + param.name + ' 需要文本');
       return value;
@@ -96,11 +105,22 @@
       if (!spec || !spec.owner) fail('命令需要声明 owner：' + id);
       if (spec.prepare && !spec.commit) fail('有 prepare 就必须有 commit：' + id);
       if (!spec.prepare && !spec.query) fail('命令至少要能做 prepare 或 query：' + id);
+      var assigned = new Set();
+      var reserved = new Set((spec.params || []).map(function (param) { return param.short; }).filter(Boolean));
+      var params = (spec.params || []).map(function (param) {
+        var short = param.short || SHORT_OPTIONS[param.name];
+        if (!param.short && (!short || assigned.has(short) || reserved.has(short))) {
+          short = Array.from('abcdefghijklmnopqrstuvwxyz').find(function (letter) { return !assigned.has(letter) && !reserved.has(letter); });
+        }
+        if (!/^[a-z]$/.test(short || '') || assigned.has(short)) fail('无效或重复的短选项：' + id + ' --' + param.name);
+        assigned.add(short);
+        return Object.assign({}, param, { short: short });
+      });
       var entry = {
         id: id, owner: spec.owner, label: spec.label || id,
         kind: spec.query && !spec.prepare ? 'query' : 'write',
         risk: spec.risk || 'normal',
-        params: (spec.params || []).slice(),
+        params: params, hidden: !!spec.hidden,
         prepare: spec.prepare || null,
         commit: spec.commit || null,
         query: spec.query || null
@@ -123,13 +143,13 @@
         id: entry.id, label: entry.label, owner: entry.owner, kind: entry.kind,
         risk: entry.risk, available: enabled(entry.owner),
         params: entry.params.map(function (param) {
-          return { name: param.name, type: param.type || 'string', required: !!param.required, label: param.label || '', values: param.values || null };
+          return { name: param.name, short: param.short, type: param.type || 'string', required: !!param.required, label: param.label || '', values: param.values || null };
         })
       };
     }
 
     function list() {
-      return Array.from(registry.keys()).map(describe).sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
+      return Array.from(registry.values()).filter(function (entry) { return !entry.hidden; }).map(function (entry) { return describe(entry.id); }).sort(function (a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; });
     }
 
     function prepare(id, args) {
@@ -161,9 +181,11 @@
 
     function discard(ticket) { tickets.delete(ticket); }
 
+    function parameters(id, args) { return checkParams(resolve(id), args, true); }
+
     function invalidate(owner) { generations.set(owner, generationOf(owner) + 1); }
 
-    return { register: register, describe: describe, list: list, prepare: prepare, confirm: confirm, query: query, discard: discard, invalidate: invalidate };
+    return { register: register, describe: describe, list: list, parameters: parameters, prepare: prepare, confirm: confirm, query: query, discard: discard, invalidate: invalidate };
   }
 
   /* ---------- 文本 <-> 参数 ---------- */
@@ -177,16 +199,24 @@
     var args = Object.create(null);
     var tail = input.slice(head[0].length).trim();
     while (tail) {
-      var pair = tail.match(/^--([a-zA-Z][a-zA-Z0-9]*)\s+("(?:[^"\\]|\\.)*"|[^\s"]+)(?=\s|$)/);
-      if (!pair) fail('请检查选项写法：--名称 值，含空格时用双引号。');
-      if (Object.prototype.hasOwnProperty.call(args, pair[1])) fail('选项 --' + pair[1] + ' 重复了。');
-      var raw = pair[2];
-      try {
-        args[pair[1]] = raw.charAt(0) === '"' ? JSON.parse(raw) : raw;
-      } catch (error) {
-        fail('双引号里的内容无法读取：--' + pair[1]);
+      var option = tail.match(/^(--[a-zA-Z][a-zA-Z0-9]*|-[a-z])(?=\s|$)/);
+      if (!option) fail('请检查选项写法：--名称 或 -字母，含空格的参数值用双引号。');
+      var key = option[1].startsWith('--') ? option[1].slice(2) : option[1];
+      if (Object.prototype.hasOwnProperty.call(args, key)) fail('选项 ' + option[1] + ' 重复了。');
+      tail = tail.slice(option[0].length).trim();
+      if (!tail || /^--?[a-z]/i.test(tail)) {
+        args[key] = true;
+        continue;
       }
-      tail = tail.slice(pair[0].length).trim();
+      var token = tail.match(/^("(?:[^"\\]|\\.)*"|[^\s"]+)(?=\s|$)/);
+      if (!token) fail('请检查选项写法：含空格的参数值用双引号。');
+      var raw = token[1];
+      try {
+        args[key] = raw.charAt(0) === '"' ? JSON.parse(raw) : raw;
+      } catch (error) {
+        fail('双引号里的内容无法读取：' + option[1]);
+      }
+      tail = tail.slice(token[0].length).trim();
     }
     return { id: id, args: args };
   }
@@ -194,10 +224,10 @@
   function format(id, args) {
     var keys = Object.keys(args || {}).filter(function (key) {
       var value = args[key];
-      return value !== undefined && value !== null && value !== '';
+      return value !== undefined && value !== null;
     });
     return '/' + id + keys.map(function (key) {
-      return ' --' + key + ' ' + JSON.stringify(String(args[key]));
+      return ' ' + (key.startsWith('-') ? key : '--' + key) + (args[key] === true ? '' : ' ' + JSON.stringify(String(args[key])));
     }).join('');
   }
 

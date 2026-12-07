@@ -127,6 +127,27 @@
       ['voice', '语音'], ['photo', '拍照'], ['note', '其他']
     ];
 
+    function prepareInbox(input) {
+      var text = input.text.trim();
+      if (!text || text.length > 400) throw Error('请填写 1 到 400 字的原文。');
+      var objectId = input.object || '';
+      if (objectId && !Object.hasOwn(api.OBJECTS, objectId)) throw Error('所属对象不存在。');
+      var source = input.source || 'note';
+      if (!SOURCE_OPTIONS.some(option => option[0] === source)) throw Error('收件来源无效。');
+      var remark = input.remark?.trim() || '';
+      if (remark.length > 120) throw Error('备注最多 120 字。');
+      return { source: source, text: text, meta: remark || '手动收进 · 今天', type: 'task', objectId: objectId };
+    }
+
+    function saveInbox(fields) {
+      if (fields.objectId && !Object.hasOwn(api.OBJECTS, fields.objectId)) throw Error('所属对象已不存在，请重新选择。');
+      var notice = Object.assign({ id: 'ib-' + crypto.randomUUID() }, fields);
+      if (!api.commit('inbox', function () { api.store.inbox = [notice].concat(api.store.inbox); })) throw Error(api.lastSaveError || '收件保存失败，原文仍在此处。');
+      api.renderInbox();
+      api.syncNavBadges();
+      return notice;
+    }
+
     function openNewInbox() {
       var drawerTitle = api.$('#drawer-title');
       var drawerSub = api.$('#drawer-sub');
@@ -149,6 +170,7 @@
           '<div class="edit-field"><label for="inbox-source">来源</label>' +
             '<select id="inbox-source">' + srcOptions + '</select></div>' +
           api.objectPicker('inbox-object', '关联对象', '') +
+          '<div class="edit-field"><label for="inbox-remark">备注</label><input id="inbox-remark" maxlength="120"></div>' +
           '<p class="edit-hint">原文先存入收件箱。整理时再选日程或提醒，并核对日期和时间。</p>' +
           '<p class="edit-error" id="inbox-error" hidden></p>' +
         '</form>';
@@ -185,21 +207,13 @@
         return;
       }
 
-      var notice = {
-        id: 'ib-' + crypto.randomUUID(),
-        source: srcEl.value || 'note',
-        text: text.slice(0, 400),
-        meta: '手动收进 · 今天',
-        type: 'task',
-        objectId: objEl.value || ''
-      };
-      if (!api.commit('inbox', function () { api.store.inbox = [notice].concat(api.store.inbox); })) {
-        errEl.textContent = api.lastSaveError || '收件保存失败，原文仍在此处。';
+      try {
+        saveInbox(prepareInbox({ text: text, source: srcEl.value, object: objEl.value, remark: api.$('#inbox-remark').value }));
+      } catch (error) {
+        errEl.textContent = error.message;
         errEl.hidden = false;
         return;
       }
-      api.renderInbox();
-      api.syncNavBadges();
       api.closeEditor();
       api.showToast('已收进收件箱');
     });
@@ -257,7 +271,7 @@
     });
 
 
-    return {};
+    return { openNewInbox: openNewInbox, prepareInbox: prepareInbox, saveInbox: saveInbox };
   }
 
   window.JWAppSettingsEvents = { install: install };

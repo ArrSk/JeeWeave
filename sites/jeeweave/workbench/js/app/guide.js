@@ -286,8 +286,8 @@
         { title: '工作台工具 · 查看功能全貌', view: 'map',
           hint: '点「说明」，查看功能栏、命令面板和对象等入口怎么切换。',
           event: '#map-help-button', success: '已到达切换方式说明。' },
-        { title: '工作台工具 · 从市场下载番茄钟', view: 'plugins',
-          hint: '在插件市场找到「番茄钟」并下载。',
+        { title: '工作台工具 · 从社区获取番茄钟', view: 'community',
+          hint: '在社区的插件区打开「番茄钟」详情，再点下载图标。',
           check: function () { return ['downloaded', 'opened'].includes(api.readState().installs?.focus); },
           success: '番茄钟已安装，可选「启动番茄钟」试用计时。' },
         { title: '工作台工具 · 启动番茄钟', view: 'focus',
@@ -299,7 +299,7 @@
           ...changeCount(function () { return api.readState().tools.references.length; }),
           success: '文献已添加。' },
         { title: '工作台设置 · 编辑本机资料', view: 'settings-account',
-          hint: '在账号页点「编辑资料」，改一个显示名称或头像配色，再点「保存资料」。',
+          hint: '登录后点「编辑资料」，修改显示名称或头像配色并保存。以访客身份体验时可跳过此步。',
           measure: function () { return api.readState().localProfile || {}; },
           check: function (before) {
             var profile = api.readState().localProfile;

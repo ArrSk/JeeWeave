@@ -13,7 +13,7 @@
        12. 键盘：Esc / / / N
        ============================================================ */
     document.addEventListener('keydown', function (e) {
-      if (e.defaultPrevented || $('#registration').open) return;
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') {
         if (palette.classList.contains('is-open')) { api.closePalette(); return; }
         if (drawer.classList.contains('is-open')) { api.closeDrawer(); return; }

@@ -183,6 +183,7 @@
       dueBelongings: dueBelongings,
       findBelonging: findBelonging,
       openBelongingDetail: openBelongingDetail,
+      openBelongingForm: openBelongingForm,
       prepareBelonging: prepareBelonging,
       saveBelonging: saveBelonging,
       completeBelonging: completeBelonging,

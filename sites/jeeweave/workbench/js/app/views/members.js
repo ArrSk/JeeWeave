@@ -114,7 +114,7 @@
       var expected = member && JSON.stringify(member);
       var methods = memberMethods(member);
       api.openFormDrawer(member ? '编辑联系人' : '添加联系人', '',
-        '<form class="edit-form" id="member-form">' +
+        '<form class="edit-form" id="member-form" data-command-record="' + api.esc(member?.id || '') + '">' +
           '<div class="edit-field"><label for="m-name">姓名</label>' +
             '<input id="m-name" type="text" maxlength="20" required placeholder="例如：王建国" value="' +
               api.esc(member ? member.name : '') + '"></div>' +
@@ -284,6 +284,7 @@
       findMember: findMember,
       memberMethods: memberMethods,
       openMemberDetail: openMemberDetail,
+      openMemberEditor: openMemberEditor,
       prepareMemberFields: prepareMemberFields,
       createMember: createMember,
       updateMember: updateMember,

@@ -80,7 +80,18 @@ test('describe reports availability and parameters for the palette', () => {
   assert.equal(notes.kind, 'query')
   const find = list.find(entry => entry.id === 'items.find')
   assert.equal(find.available, true)
-  assert.deepEqual(find.params, [{ name: 'title', type: 'string', required: true, label: '', values: null }])
+  assert.deepEqual(find.params, [{ name: 'title', short: 't', type: 'string', required: true, label: '', values: null }])
+})
+
+test('short and long switches share validation, including duplicate detection and empty text', () => {
+  const host = createHost()
+  host.register('notes.update', { owner: 'notes', params: [{ name: 'id', required: true }, { name: 'body' }], query: args => ({ ...args }) })
+  const run = text => { const parsed = parse(text); return host.query(parsed.id, parsed.args) }
+  assert.deepEqual(run('/notes.update -i n1 --body ""'), { id: 'n1', body: '' })
+  assert.deepEqual(run(format('notes.update', { id: 'n1', body: '' })), { id: 'n1', body: '' })
+  assert.throws(() => run('/notes.update -i n1 --id n2'), /重复/)
+  assert.throws(() => run('/notes.update -i -b text'), /写法/)
+  assert.throws(() => run('/notes.update -z n1'), /未知选项 -z/)
 })
 
 test('a query command refuses a write ticket and vice versa', () => {
@@ -89,4 +100,19 @@ test('a query command refuses a write ticket and vice versa', () => {
   host.register('items.save', { owner: 'tasks', prepare: () => ({}), commit: () => 1 })
   assert.throws(() => host.prepare('items.find', {}), /不需要确认/)
   assert.throws(() => host.query('items.save', {}), /需要预览和确认/)
+})
+
+test('boolean flags are value-free and cannot stand in for text or numbers', () => {
+  const host = createHost()
+  host.register('notes.new', { owner: 'notes', params: [
+    { name: 'direct', short: 'd', type: 'boolean' }, { name: 'title' }, { name: 'amount', type: 'number' }
+  ], query: args => ({ ...args }) })
+  const run = text => { const parsed = parse(text); return host.query(parsed.id, parsed.args) }
+  assert.deepEqual(run('/notes.new -d -t 标题'), { direct: true, title: '标题' })
+  assert.deepEqual(run('/notes.new -t 标题 --direct'), { direct: true, title: '标题' })
+  assert.deepEqual(run('/notes.new -t 标题'), { title: '标题' })
+  assert.equal(format('notes.new', { direct: true }), '/notes.new --direct')
+  assert.throws(() => run('/notes.new -d --direct'), /重复/)
+  assert.throws(() => run('/notes.new -d direct'), /true 或 false/)
+  assert.throws(() => run('/notes.new -a'), /需要一个值/)
 })
