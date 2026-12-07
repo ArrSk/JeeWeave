@@ -24,7 +24,9 @@
 
   function parse(content, catalog) {
     const value = JSON.parse(content.trim().replace(/^```(?:json)?\s*|\s*```$/gi, ''));
-    if (value?.kind === 'question' && typeof value.message === 'string' && value.message.trim() && value.message.length <= 300) return value;
+    if (value?.kind === 'question' && typeof value.message === 'string' && value.message.trim() && value.message.length <= 300) {
+      return { kind: 'question', message: value.message };
+    }
     if (value?.kind !== 'plan' || !Array.isArray(value.steps) || !value.steps.length || value.steps.length > 6) {
       throw Error('模型没有返回有效命令。请缩小本次操作范围后重试。');
     }
@@ -39,15 +41,21 @@
       checkParams({ params: entry.args.map(([name, type, required, values]) => ({ name, type, required, values })) }, args, true);
       return entry;
     }
-    for (const step of value.steps) {
+    // 只回传白名单字段。模型可能在本步塞入 candidates、results 或 record 之类的自带数据，
+    // 下游会把它们当成真实查询结果直接渲染成可点选目标，从而改到用户没选中的记录。
+    // 目标一律由工作区按 row/selected/lookup 重新绑定，模型无法自带记录编号或标题。
+    const steps = value.steps.map(step => {
       const target = step?.target;
       const partial = Number.isInteger(target?.row);
       check(step?.command, step?.args, Boolean(target), partial);
-      if (target === undefined) continue;
-      if (target?.selected === true || partial && target.row >= 1 && target.row <= 6) continue;
+      const clean = { command: step.command, args: { ...step.args } };
+      if (target === undefined) return clean;
+      if (target?.selected === true) return { ...clean, target: { selected: true } };
+      if (partial && target.row >= 1 && target.row <= 6) return { ...clean, target: { row: target.row } };
       if (!target?.lookup || check(target.lookup, target.args).kind !== 'query') throw Error('模型返回了无效的记录查询。');
-    }
-    return value;
+      return { ...clean, target: { lookup: target.lookup, args: { ...target.args } } };
+    });
+    return { kind: 'plan', steps };
   }
 
   const protocol = { instructions, parse };
