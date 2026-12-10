@@ -216,10 +216,8 @@ Write-Output "Remaining: $($owned.ProcessId -join ',')"; exit 3`;
   assert.equal(fs.readdirSync(path.join(first, 'data/captures/web-captures')).length, 1);
   await close();
   assert.ok(fs.existsSync(path.join(first, 'data/profile/Local Storage/leveldb')));
-  for (let attempt = 0; ; attempt++) {
-    try { fs.renameSync(first, relocated); break; }
-    catch (error) { if (!['EPERM','EACCES','EBUSY'].includes(error.code) || attempt >= 29) throw error; await delay(100); }
-  }
+  // Reopen a complete copy from a new absolute path, as users do when transferring the app.
+  copyTree(first, relocated);
   ({ run, waitFor } = await start(relocated));
   assert.equal(await run('localStorage.getItem("jiwei-theme")'), 'forest');
   await run('document.querySelector("[data-view=calendar]").click();true');
