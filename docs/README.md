@@ -9,6 +9,7 @@
 | 想知道什么 | 文档 |
 | --- | --- |
 | 本轮在做什么、上次验证到哪里 | [开发进度](PROGRESS.md) |
+| 终端优先开发、Harness 与新目录怎么分 | [仓库设计与终端开发](development/现行流程/仓库设计与终端开发.md) |
 | 接手当前工作，查最新真实验证范围 | [交接说明](HANDOVER.md) |
 | 下一个具体任务与验收 | [待完成任务库](待完成任务库/README.md) |
 | 目录、运行入口和数据保留规则 | [目录速查](开发目录说明.md) |
@@ -83,7 +84,7 @@
 
 ## 赛事档案
 
-[赛事索引](competition/README.md)记录当前参赛项目、交付类型和材料位置。每场比赛一个目录，只保留最终帖与索引；被取代的版本移入 [archive/competition](archive/competition/)。
+[赛事索引](competition/README.md)分别记录 2026 年 11 月 Qoder 创造力大赛和 2026 年 12 月 PAYATHON 的材料、交付及核验状态。被取代的版本可在 [archive/competition](archive/competition/) 查阅。
 
 ## 历史层
 
