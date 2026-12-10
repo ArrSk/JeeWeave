@@ -3,7 +3,7 @@
 几微是本地优先的学习与个人工作台。桌面端用于日常开发和体验，参赛工作台用于展示通知收录、课程事项、备考、模板和助手等流程。
 
 - **体验桌面**。使用 [桌面调试入口](apps/desktop/debug.cmd)，或查看 [Windows 已发布版本](https://github.com/ArrSk/JeeWeave/releases)。
-- **体验 Harness**。在 Windows 双击 [启动 Harness 终端](启动Harness终端.cmd)，输入 `/base.help` 查看命令。[终端示例](apps/cli/README.md) · [功能提炼进度](harness/plugins/payathon/README.md)
+- **体验 Harness**。在 Windows 双击 [启动 Harness 终端](apps/cli/启动Harness终端.cmd)，输入 `/base.help` 查看命令。[终端示例](apps/cli/README.md) · [功能提炼进度](harness/plugins/payathon/README.md)
 - **查看参赛站点**。[站点体验与部署](apps/demo/README.md) · [StudyHack 与 PAYATHON 赛事档案](showcases/README.md)
 - **接手开发**。[当前进度](docs/PROGRESS.md) · [仓库演进方案](docs/development/现行流程/仓库设计与终端开发.md) · [服务端架构与迁移](docs/development/现行流程/服务端架构与迁移.md)
 
@@ -152,7 +152,6 @@ JeeWeave/
 ├─ .github/workflows/       Web 检查与 Pages 部署
 ├─ package.json             工作区命令及桌面封装配置
 ├─ pnpm-workspace.yaml      工作区与安装设置
-├─ 启动Harness终端.cmd       Windows 双击启动终端示例
 └─ pnpm-lock.yaml           锁定依赖版本
 ```
 
