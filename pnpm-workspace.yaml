@@ -26,11 +26,12 @@ minimumReleaseAge: 0
 # 导致 `pnpm typecheck` / `pnpm test` 这类命令根本无法启动。依赖已确认完整，故关闭。
 verifyDepsBeforeRun: false
 
-# esbuild 需要执行 postinstall 才能提供本地二进制，Vite / Vitest 依赖它。
-# 显式放行这一个包；其余依赖保持 pnpm 11 的默认拦截，避免扩大攻击面。
-#
-# 注意：如果这里不设置，pnpm 会以非零码退出（ERR_PNPM_IGNORED_BUILDS），
-# 其报错文本会被误读成"安装失败"，实际依赖已经装好了。这是本次踩过的坑。
+# 保留 Electron 安装器和 esbuild 的安装脚本。
+# 站点从 transformers 读取预构建的浏览器 JS/WASM 文件，显式跳过其传递依赖的安装脚本。
+# 其他带构建脚本的新依赖仍须按需核对，pnpm 继续对未登记项报错。
 allowBuilds:
   electron-winstaller: true
   esbuild: true
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
