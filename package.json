@@ -163,8 +163,8 @@
       "desktop/prototype-modules.js",
       "desktop/workbench.css",
       "shared/packages/core/src/semester-calendar.mjs",
-      "shared/packages/workbench-base/src/workbench-host.mjs",
-      "shared/packages/workbench-base/src/plugin-runtime.mjs"
+      "harness/base/src/workbench-host.mjs",
+      "harness/base/src/plugin-runtime.mjs"
     ],
     "win": {
       "icon": "desktop/assets/app-icon.ico",

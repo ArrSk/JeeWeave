@@ -1,4 +1,5 @@
 packages:
+  - 'harness/base'
   - 'web'
   - 'shared/packages/*'
 

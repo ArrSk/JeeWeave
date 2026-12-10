@@ -6,7 +6,7 @@
 
 直接用浏览器打开 [离线验收页](acceptance/preview.html)。验收页只使用当前浏览器的独立演示工作区。
 
-修改源码后，在仓库根目录运行 `node shared/packages/workbench-base/acceptance/build-preview.mjs` 重新生成离线页。也可运行 `node shared/packages/workbench-base/acceptance/serve.mjs` 并打开 [本机验收页](http://127.0.0.1:5298/) 直接试用模块源码。
+修改源码后，在仓库根目录运行 `node harness/base/acceptance/build-preview.mjs` 重新生成离线页。也可运行 `node harness/base/acceptance/serve.mjs` 并打开 [本机验收页](http://127.0.0.1:5298/) 直接试用模块源码。
 
 | 操作 | 应看到的结果 |
 | --- | --- |
@@ -29,4 +29,4 @@
 - **平台提供存储。** `load()` 返回版本化快照，`save(snapshot)` 同步整体提交或抛错。原应用的真实资料格式由各端接入时适配。浏览器验收使用单标签页演示数据。
 - **本轮接入范围。** 桌面沿用原导入路径复用共享宿主和插件运行时。新的完整基座入口由验收页调用。正式 Web/PWA、Android 和参赛工作台的功能迁移另验。首版运行可信内置插件，写入范围为单个插件的同步资料。
 
-定向测试可运行 `node --test shared/packages/workbench-base/base.test.mjs desktop/workbench-host.test.mjs desktop/plugin-runtime.test.mjs`。
+定向测试可运行 `node --test harness/base/base.test.mjs desktop/workbench-host.test.mjs desktop/plugin-runtime.test.mjs`。
