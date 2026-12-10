@@ -29,4 +29,4 @@
 - **平台提供存储。** `load()` 返回版本化快照，`save(snapshot)` 同步整体提交或抛错。原应用的真实资料格式由各端接入时适配。浏览器验收使用单标签页演示数据。
 - **本轮接入范围。** 桌面沿用原导入路径复用共享宿主和插件运行时。新的完整基座入口由验收页调用。正式 Web/PWA、Android 和参赛工作台的功能迁移另验。首版运行可信内置插件，写入范围为单个插件的同步资料。
 
-定向测试可运行 `node --test harness/base/base.test.mjs desktop/workbench-host.test.mjs desktop/plugin-runtime.test.mjs`。
+定向测试可运行 `node --test harness/base/base.test.mjs apps/desktop/workbench-host.test.mjs apps/desktop/plugin-runtime.test.mjs`。

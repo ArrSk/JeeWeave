@@ -16,7 +16,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'web/**'
+      - 'apps/web/**'
       - 'shared/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -83,7 +83,7 @@ jobs:
       - name: 上传构建产物
         uses: actions/upload-pages-artifact@v3
         with:
-          path: web/dist
+          path: apps/web/dist
 
   deploy:
     name: 发布

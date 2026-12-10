@@ -1,6 +1,6 @@
 packages:
   - 'harness/base'
-  - 'web'
+  - 'apps/web'
   - 'shared/packages/*'
 
 # ─────────────────────────────────────────────────────────────

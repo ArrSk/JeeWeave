@@ -21,7 +21,7 @@
 | 对象范围 | 对象可进日/周/月及返回全部 | 已有相同范围与返回全部入口；来源关闭时明确报错 | 已有且可见，保留并回归，不重新建设查询 |
 | 编辑、保存、取消与返回 | 原编辑器、来源和课程入口 | 已接通原记录；既有回归覆盖未来周、滚动位置、保存及取消 | 已有且可用；新增浏览状态需补对应断言 |
 
-代码入口：`desktop/workbench-views.mjs`（today 分流及三组）、`desktop/prototype-modules.js`（其他事项面板）、`desktop/planning-ui.mjs`（原事项列表）、`desktop/loom-render.mjs`（独立事项/日历页）、`desktop/loom-pages.mjs`（行模型）、`desktop/loom-layouts.mjs`（四布局）、`desktop/calendar-ui.mjs`、`desktop/calendar-service.mjs`、`desktop/calendar.mjs`。
+代码入口：`apps/desktop/workbench-views.mjs`（today 分流及三组）、`apps/desktop/prototype-modules.js`（其他事项面板）、`apps/desktop/planning-ui.mjs`（原事项列表）、`apps/desktop/loom-render.mjs`（独立事项/日历页）、`apps/desktop/loom-pages.mjs`（行模型）、`apps/desktop/loom-layouts.mjs`（四布局）、`apps/desktop/calendar-ui.mjs`、`apps/desktop/calendar-service.mjs`、`apps/desktop/calendar.mjs`。
 
 ## 四种“未显示”分别处理
 
@@ -38,8 +38,8 @@
 
 ## 实际验证与边界
 
-- `node --test desktop/calendar.test.mjs desktop/calendar-service.test.mjs desktop/loom-render.test.mjs desktop/plugin-runtime.test.mjs`：56/56 通过。
-- `JEEWEAVE_TEST_NO_CAPTURE=1 node desktop/tests/skeleton-switch.cjs`：通过。既有真实 IPC 隔离样例覆盖独立骨架/旧版返回、四布局、未来周编辑与取消、截止/执行独立修改、对象范围日/周/月及返回全部。未修改原断言。
+- `node --test apps/desktop/calendar.test.mjs apps/desktop/calendar-service.test.mjs apps/desktop/loom-render.test.mjs apps/desktop/plugin-runtime.test.mjs`：56/56 通过。
+- `JEEWEAVE_TEST_NO_CAPTURE=1 node apps/desktop/tests/skeleton-switch.cjs`：通过。既有真实 IPC 隔离样例覆盖独立骨架/旧版返回、四布局、未来周编辑与取消、截止/执行独立修改、对象范围日/周/月及返回全部。未修改原断言。
 - Electron 受限启动曾立即以 2147483651 退出且无有效错误输出；直接 `--version` 同样退出。获准在限制外运行同一隔离回归后通过，不计前两次失败为产品通过。每次测试退出后均自动清理专用目录。
 - 用纯函数投影及行模型复核 11-12 日视图：11-10 至 11-15 的区间确实仍分在 11-10；18:30 截止正常保留。未产生文件或业务写入。
 - 本次是现状核对，未截图目测、未运行全仓库构建、未使用真实资料，也未覆盖真实中文输入法、读屏、持续使用或手机。没有打包、提交和推送。

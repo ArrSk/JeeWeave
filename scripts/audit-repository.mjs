@@ -57,7 +57,7 @@ for (const file of packageJson.build.files) {
   }
 }
 
-const bad = files.filter((file) => /(^|\/)(node_modules|\.cache|backups|release|dist|desktop\/data)(\/|$)|\.(?:exe|asar|db|key|pfx|pem)$/.test(file));
+const bad = files.filter((file) => /(^|\/)(node_modules|\.cache|backups|release|dist|desktop\/data|apps\/desktop\/data|accounts\.local)(\/|$)|\.(?:exe|asar|db|sqlite|key|pfx|pem)$/.test(file));
 if (bad.length) throw Error('Generated/private source candidates: ' + bad.join(', '));
 if (brokenLinks.length) throw Error('Broken local documentation links: ' + JSON.stringify(brokenLinks));
 

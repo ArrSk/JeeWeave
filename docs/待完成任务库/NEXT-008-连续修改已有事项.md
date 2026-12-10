@@ -14,4 +14,4 @@
 
 执行时段的自然语言连续修改、永久会话/撤销历史、跨重载“刚才”记忆不在本轮；重载或插件销毁后必须重新明确目标。同句“新建……改成……”仍按最终要求新建，未明确新建的修改表达找不到目标时不自动新增替代品。名称匹配只用于本地候选，不宣称语义定位已全面达标。
 
-验证入口：`node --test desktop/item-service.test.mjs desktop/assistant-platform.test.mjs desktop/plugin-runtime.test.mjs`；`node desktop/tests/assistant-check.mjs --live`（真实服务但仅虚构资料与隔离工作区，退出清理）。实际结果见最新交接。用户体验待验，未授权打包、提交、推送或发布。
+验证入口：`node --test apps/desktop/item-service.test.mjs apps/desktop/assistant-platform.test.mjs apps/desktop/plugin-runtime.test.mjs`；`node apps/desktop/tests/assistant-check.mjs --live`（真实服务但仅虚构资料与隔离工作区，退出清理）。实际结果见最新交接。用户体验待验，未授权打包、提交、推送或发布。

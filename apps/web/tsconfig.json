@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@jeeweave/core": ["../../shared/packages/core/src/index.ts"],
+      "@jeeweave/data": ["../../shared/packages/data/src/index.ts"],
+      "@jeeweave/ui": ["../../shared/packages/ui/src/index.ts"],
+      "@jeeweave/platform": ["../../shared/packages/platform/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts"]
+}

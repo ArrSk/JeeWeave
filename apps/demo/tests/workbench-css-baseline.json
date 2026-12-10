@@ -1,0 +1,18 @@
+{
+  "_comment": "样式静态检查基线。清理一条就从这里删一条；只允许缩小。生成命令：node apps/demo/tests/check-workbench-css.mjs --write-baseline",
+  "e1": [],
+  "e2": {},
+  "e3": [],
+  "e4": [],
+  "e5": [],
+  "w1": [],
+  "w2": {
+    "index.html": 0,
+    "js/app.js": 0,
+    "js/app/**": 0
+  },
+  "w3": {
+    "total": 106,
+    "nonResponsive": 0
+  }
+}

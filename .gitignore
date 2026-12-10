@@ -77,3 +77,23 @@ verify-report.txt
 /sheet.png
 /sites/jeeweave/tests/.verify-*.cjs
 /.impeccable/
+
+# Current source paths. Keep legacy paths ignored for existing checkouts.
+/apps/desktop/release/
+/apps/desktop/backups/
+/apps/web/backups/
+/apps/desktop/.cache/
+/apps/desktop/debug-data/
+/apps/desktop/data/
+/apps/web/.cache/
+/apps/mobile/.cache/
+/apps/mobile/dist/
+/apps/mobile/release/
+/apps/mobile/.signing/
+/apps/demo/dist/
+/apps/demo/dist-stale-*/
+/apps/demo/archive/functions/vendor/
+/apps/demo/.JeeWeave 几微.qoder.site
+/apps/demo/tests/.verify-*.cjs
+/apps/demo/accounts.local/
+/apps/server/accounts.local/
