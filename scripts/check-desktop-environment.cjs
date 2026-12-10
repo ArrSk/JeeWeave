@@ -8,9 +8,9 @@ function checkEnvironment() {
   const electron = require('electron');
   if (!fs.existsSync(electron)) throw new Error('Electron binary missing. Run pnpm exec install-electron.');
 
-  const output = path.join(root, 'desktop', '.cache', 'verification');
+  const output = path.join(root, 'apps', 'desktop', '.cache', 'verification');
   fs.mkdirSync(output, { recursive: true });
-  const expected = path.join(fs.realpathSync(root), 'desktop', '.cache', 'verification');
+  const expected = path.join(fs.realpathSync(root), 'apps', 'desktop', '.cache', 'verification');
   if (fs.realpathSync(output) !== expected) throw new Error('Verification directory resolves outside its expected path.');
   const isolatedData = fs.mkdtempSync(path.join(output, 'environment-'));
   try {
@@ -30,7 +30,7 @@ function checkEnvironment() {
 function checkDesktop() {
   const { app } = require('electron');
   const data = process.env.JEEWEAVE_DATA_DIR;
-  const output = path.join(root, 'desktop', '.cache', 'verification');
+  const output = path.join(root, 'apps', 'desktop', '.cache', 'verification');
   if (!data || path.dirname(data) !== output || !path.basename(data).startsWith('environment-') || !fs.existsSync(data)) {
     throw new Error('Run this check with Node to create an isolated data directory.');
   }
@@ -66,7 +66,7 @@ function checkDesktop() {
       }
     });
   });
-  require('../desktop/main.cjs');
+  require('../apps/desktop/main.cjs');
 }
 
 if (process.versions.electron) checkDesktop();

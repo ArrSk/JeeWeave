@@ -2,10 +2,10 @@
  * Assemble the static Qoder Sites bundle for the competition edition.
  *
  * Entry layout (2026-11-24 起):
- *   /            → 新版工作台（sites/jeeweave/workbench/）
- *   /classic/    → 旧版参赛页（sites/jeeweave/concept/），保留用于对照与回退
- *   /about/      → 设计说明（sites/jeeweave/demo/）
- *   /teacher/    → 教师体验页（sites/jeeweave/teacher/）
+ *   /            → 新版工作台（apps/demo/workbench/）
+ *   /classic/    → 旧版参赛页（apps/demo/concept/），保留用于对照与回退
+ *   /about/      → 设计说明（apps/demo/demo/）
+ *   /teacher/    → 教师体验页（apps/demo/teacher/）
  *
  * Source of truth 分别在 workbench/、concept/、demo/ 和 teacher/。
  * 生成目录 dist/ 不保留手改，改源码后重新构建。
@@ -18,7 +18,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
-const SITE = path.join(ROOT, 'sites', 'jeeweave')
+const SITE = path.join(ROOT, 'apps', 'demo')
 const WORKBENCH = path.join(SITE, 'workbench')
 const CLASSIC = path.join(SITE, 'concept')
 const DEMO = path.join(SITE, 'demo')

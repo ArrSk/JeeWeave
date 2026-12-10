@@ -85,7 +85,7 @@ executionSlots 继续内嵌。阶段可选 phaseId，时段限制在阶段/计�
 
 对象关系增加 journalEntry 引用，原文保留在原笔记。选文提炼先保存 journal.actionDrafts，确认时由 items 提供者一次写入事项、主归属和确认状态；以原笔记 ID + 草稿 ID 去重。取消不创建，失败保留输入和草稿；原文修订变化需重新核对。关闭模块不给私有存储回退，旧引用保留。已创建事项通过 sourceRef/sourceActionId/evidence 返回原笔记，完成状态不写回笔记；永久删除笔记不删除已创建事项，只移除尚未确认的提炼草稿。
 
-近期多段安排选择原 task/plan.executionSlots 可选数组，避免独立集合的额外身份和迁移；时段不改截止，不创建第二份事项，完成状态只在原事项。首版只接普通非重复/无阶段事项，结束在午夜不占次日。今天按原事项列出当天各段与对象，日历按时段 ID 和独立截止点投影，均返回同一编辑器；复杂事项、跳过状态和时区管理仍按长期设计另行推进。格式与删除/恢复边界见[数据说明](../desktop/DATA_FORMAT.md)，实际检查见[交接](HANDOVER.md)。
+近期多段安排选择原 task/plan.executionSlots 可选数组，避免独立集合的额外身份和迁移；时段不改截止，不创建第二份事项，完成状态只在原事项。首版只接普通非重复/无阶段事项，结束在午夜不占次日。今天按原事项列出当天各段与对象，日历按时段 ID 和独立截止点投影，均返回同一编辑器；复杂事项、跳过状态和时区管理仍按长期设计另行推进。格式与删除/恢复边界见[数据说明](../apps/desktop/DATA_FORMAT.md)，实际检查见[交接](HANDOVER.md)。
 
 ## ADR-020 · 笔记命名与可选用途分类
 
@@ -371,7 +371,7 @@ ADR-003 选择了 IndexedDB，并明确将来可能迁移到 SQLite。若业务�
 
 ### 决策
 1. **模块化外壳**：每个功能是一个自注册的 `FeatureModule`（id / title / icon / routes / widgets / setup）；
-   `web/src/modules.ts` 静态导入全部模块，外壳据此生成导航与首页 widget 网格。
+   `apps/web/src/modules.ts` 静态导入全部模块，外壳据此生成导航与首页 widget 网格。
 2. **feature 之间禁止互相 import**：跨模块协作走 `@jeeweave/core` 类型与 `@jeeweave/data` 仓储。
 3. **`shared/packages/platform` 能力适配层**：暴露 `capabilities = { canAlarm, canBackgroundPush, canVibrate, canBadge, canFilesystem }`
    与 `notifications` / `alarm` / `storage` / `files` 接口；**业务代码禁止直接调用 Web API**（如 `new Notification()`）。
@@ -519,7 +519,7 @@ Web Push 既无时序保证也无法"响铃/震动/绕过静音"，系统级闹�
 
 用户要求单击 exe 使用并让数据集中在同一文件夹，采用完整 Electron 免安装文件夹版。避免单文件自解压带来的临时运行目录；profile、缓存、原文及日志分开，profile 不能当缓存删除。每次打包生成新目录以保护旧版 data，开发数据不自动混入成品。关闭后搬动整包的实际 exe 恢复验证已通过；跨电脑 Cookie 解密不在保证范围。
 
-补充：首次原交付目录启动失败、其他目录同字节副本成功后，将输出改到 `desktop/release`，并加入最终目录普通启动门槛；不通过修改 Windows/沙箱安全设置解决环境问题。代码签名仍需真实可信的签名身份，未通过自签名和本机安装信任证书掩盖 Windows 提示。
+补充：首次原交付目录启动失败、其他目录同字节副本成功后，将输出改到 `apps/desktop/release`，并加入最终目录普通启动门槛；不通过修改 Windows/沙箱安全设置解决环境问题。代码签名仍需真实可信的签名身份，未通过自签名和本机安装信任证书掩盖 Windows 提示。
 
 ### 2026-10-17 执行安排与完成期限分开，桌面业务用可迁移 JSON
 

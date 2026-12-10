@@ -8,12 +8,12 @@
 
 | 版本 | 界面与运行时 | 业务数据 | 源码与说明 |
 | --- | --- | --- | --- |
-| Windows 桌面 | Electron，主进程使用 Node.js，渲染层使用原生 HTML、CSS 和 JavaScript ES Modules。通过 preload 和 IPC 调用文件、教务导入与系统提醒等能力。 | 主进程维护版本化 workspace.json，使用原子替换。渲染层 localStorage 用于兼容。 | [桌面技术框架](../desktop/README.md#技术框架) |
-| 正式 Web/PWA | React 19、TypeScript、Vite、Tailwind CSS，Zustand 管界面状态，PWA 由 service worker 支持。 | IndexedDB，通过 Dexie 和共享 data 仓储访问。 | [Web 说明](../web/README.md) · [Web 依赖](../web/package.json) |
-| 参赛工作台 Demo | 静态 HTML、CSS 和 JavaScript，由 Node.js 脚本构建。本机模型路径按需用 Web Worker 和 Transformers.js 运行固定版本的 Qwen3-0.6B ONNX 模型，依赖设备的 WebGPU 支持。 | 浏览器 localStorage 保存演示工作区，JSON 用于备份。 | [参赛站点说明](../sites/README.md) |
-| Android Beta | Java Activity 加系统 WebView。构建复用桌面白名单内的渲染资源和业务模块，用原生桥提供存储等系统能力。 | 应用私有目录中的 workspace.json 由 Android AtomicFile 保存。 | [Android 说明](../mobile/README.md) |
+| Windows 桌面 | Electron，主进程使用 Node.js，渲染层使用原生 HTML、CSS 和 JavaScript ES Modules。通过 preload 和 IPC 调用文件、教务导入与系统提醒等能力。 | 主进程维护版本化 workspace.json，使用原子替换。渲染层 localStorage 用于兼容。 | [桌面技术框架](../apps/desktop/README.md#技术框架) |
+| 正式 Web/PWA | React 19、TypeScript、Vite、Tailwind CSS，Zustand 管界面状态，PWA 由 service worker 支持。 | IndexedDB，通过 Dexie 和共享 data 仓储访问。 | [Web 说明](../apps/web/README.md) · [Web 依赖](../apps/web/package.json) |
+| 参赛工作台 Demo | 静态 HTML、CSS 和 JavaScript，由 Node.js 脚本构建。本机模型路径按需用 Web Worker 和 Transformers.js 运行固定版本的 Qwen3-0.6B ONNX 模型，依赖设备的 WebGPU 支持。 | 浏览器 localStorage 保存演示工作区，JSON 用于备份。 | [参赛站点说明](../apps/demo/README.md) |
+| Android Beta | Java Activity 加系统 WebView。构建复用桌面白名单内的渲染资源和业务模块，用原生桥提供存储等系统能力。 | 应用私有目录中的 workspace.json 由 Android AtomicFile 保存。 | [Android 说明](../apps/mobile/README.md) |
 
-共享工作区通过 pnpm 管理，由 TypeScript 编写的 core、data、ui、platform 包提供模型、仓储和公共能力。端之间按已有边界复用代码，实际共享范围见下方「已有模型的职责」。Node、pnpm 和依赖版本以仓库[根配置](../package.json)、[Web 配置](../web/package.json)和[锁文件](../pnpm-lock.yaml)为准。
+共享工作区通过 pnpm 管理，由 TypeScript 编写的 core、data、ui、platform 包提供模型、仓储和公共能力。端之间按已有边界复用代码，实际共享范围见下方「已有模型的职责」。Node、pnpm 和依赖版本以仓库[根配置](../package.json)、[Web 配置](../apps/web/package.json)和[锁文件](../pnpm-lock.yaml)为准。
 
 账户系统、自选网盘或 iCloud 同步、官方云端和社区服务属于后续方案，服务端框架、数据库与部署方式待定。参赛 Demo 的现有本机模型与规划中的会员官方语义模型是两项独立能力。iOS 风交互描述的是体验方向。
 
@@ -61,7 +61,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 | 时间规则 | 复用 core 的上海日期/教学周模块，桌面 planning/calendar 纯规则 | core Block/Occurrence 与 data 展开 |
 | 平台能力 | preload 受限 IPC、教务视图、文件和窗口 | shared platform 当前 Web 实现 |
 
-两端目前各自保存业务数据，不能互相恢复备份；Desktop 尚未统一迁入 React/Dexie。技术栈、IPC、图标、标题栏和验证入口以 [Desktop README](../desktop/README.md)、[Web README](../web/README.md)为准。
+两端目前各自保存业务数据，不能互相恢复备份；Desktop 尚未统一迁入 React/Dexie。技术栈、IPC、图标、标题栏和验证入口以 [Desktop README](../apps/desktop/README.md)、[Web README](../apps/web/README.md)为准。
 
 ## Desktop 助手边界（2026-10-29）
 
@@ -75,7 +75,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 
 ## 已有模型的职责
 
-2026-10-25 增加 `mobile/` Android Beta 宿主，具体见 [手机版说明](../mobile/README.md)。构建时按 Desktop 运行白名单复制纯渲染资源和轻量 core 日期模块；`mobile-entry` 在启动前注入原存储桥契约，然后加载同一插件运行时。手机只替换布局与平台边界，不复制任务、笔记或对象模型，不依赖 Electron 或 React/Web 数据库。Java Activity 只服务包内 HTTPS 虚拟源资产，同步保存由 AtomicFile 完成并检查 revision；文件导入在 JS 中复用原完整校验、预览与确认。本地缓存仍非权威。CSP 禁远程脚本/iframe，主工作区 WebView 拒绝网络请求；beta.2 在无本地桥的独立 PortalPage 承载 HTTPS 教务登录与抓取，APK 仅为该页面增加 Internet 权限。公开网页在线抓取仍未移植。shared/packages/platform 目前仍只有 Web 实现，不能把独立的 Android 原生宿主写成该包已经完成适配。
+2026-10-25 增加 `apps/mobile/` Android Beta 宿主，具体见 [手机版说明](../apps/mobile/README.md)。构建时按 Desktop 运行白名单复制纯渲染资源和轻量 core 日期模块；`mobile-entry` 在启动前注入原存储桥契约，然后加载同一插件运行时。手机只替换布局与平台边界，不复制任务、笔记或对象模型，不依赖 Electron 或 React/Web 数据库。Java Activity 只服务包内 HTTPS 虚拟源资产，同步保存由 AtomicFile 完成并检查 revision；文件导入在 JS 中复用原完整校验、预览与确认。本地缓存仍非权威。CSP 禁远程脚本/iframe，主工作区 WebView 拒绝网络请求；beta.2 在无本地桥的独立 PortalPage 承载 HTTPS 教务登录与抓取，APK 仅为该页面增加 Internet 权限。公开网页在线抓取仍未移植。shared/packages/platform 目前仍只有 Web 实现，不能把独立的 Android 原生宿主写成该包已经完成适配。
 
 - Desktop `courses[]` 是一项排课安排，同一门课可能有多项；`unplacedCourses[]` 保存无明确星期/节次的教务记录，不生成假时间。
 - Desktop task/plan 共用 planning 规则和“事项”界面，仍分别存在 tasks/plans 集合中以兼容来源和 ID；kind 不限制时间类型。事件/考试共用一个选项，兼容旧考试标签，不另建事件库；分类按 anchor，事件/考试、截止、区间、重复和阶段共用编辑。
@@ -84,7 +84,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 - Desktop calendar 从既有事项及课表有效课次/调停课标记派生，不另存课程或完成状态。课表可选 adjustments 以课程 ID 与原日期建立身份，修改调入时间不重编号；今天和 ICS 同源。
 - Desktop journal 以可选子版本保存文字、日期、分类、标签、修订、编辑/提炼草稿；稳定身份、归档/回收站与对象引用保留。确认提炼由 items 服务原子提交原事项、主归属及确认状态，不在笔记内复制事项。停用释放资源并保留数据。
 - Web Block 表示时间模板，Occurrence 可重建；Note 等类型的存在不代表两端已有完整知识库、记账或提醒功能。
-- data、会话、原文、导出和备份统一在桌面 data 目录，格式与兼容边界见[数据格式](../desktop/DATA_FORMAT.md)。
+- data、会话、原文、导出和备份统一在桌面 data 目录，格式与兼容边界见[数据格式](../apps/desktop/DATA_FORMAT.md)。
 - Desktop 迁移包由主进程 workspace-transfer 负责选取后的读取、校验和原文落盘；渲染层只发起预览/确认，业务提交复用 prepareWorkspaceRestore 与 workspace-file 原子备份，成功后 adopt 已保存快照。应用版本不等于存储格式版本；未知新格式拒绝，旧格式集中转换。
 
 ## 本轮设计的改变：增加组织上下文
@@ -134,7 +134,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 
 workspace-transfer继续组织业务及附件；reminder-transfer只负责可迁移字段、摘要/指纹和文件恢复日志，reminder-platform负责串行替换与目标设备系统任务。迁移包升到v2，工作区和提醒字段版本均保持1，v1读取兼容且缺少提醒时保留本机记录。主进程锁住迁移期间写入，启动先恢复日志再加载工作区，避免缓存读取半迁移资料；日志清理失败保留写锁到重启。
 
-含提醒时先保存完整旧.jiwei，业务提交前失败恢复文件，提交后系统任务失败返回可见警告。原生OS不是跨文件事务参与方，不保证迁移中的提醒投递时效。密钥和登录隔离不变，Web与手机本轮不改；现有旧客户端拒绝v2。格式与备份位置见[数据说明](../desktop/DATA_FORMAT.md)。
+含提醒时先保存完整旧.jiwei，业务提交前失败恢复文件，提交后系统任务失败返回可见警告。原生OS不是跨文件事务参与方，不保证迁移中的提醒投递时效。密钥和登录隔离不变，Web与手机本轮不改；现有旧客户端拒绝v2。格式与备份位置见[数据说明](../apps/desktop/DATA_FORMAT.md)。
 
 ## 2026-10-30 · 对象到笔记、今天到事项
 

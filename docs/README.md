@@ -61,7 +61,7 @@
 | 同一事情怎样关联多模块、多段时间 | [对象关联与迁移](design/对象关联与迁移.md) |
 | 底层如何让业务插件互通 | [插件化底座与迁移流程](design/插件化底座与迁移流程.md) |
 | 参赛版实际踩到的问题与可复用检查手段 | [开发问题与经验记录](design/开发问题与经验记录.md) |
-| 桌面共用样式与组件 | [桌面设计系统](../desktop/DESIGN.md) |
+| 桌面共用样式与组件 | [桌面设计系统](../apps/desktop/DESIGN.md) |
 
 ## 数据与架构
 
@@ -76,15 +76,15 @@
 
 | 目的 | 文档 |
 | --- | --- |
-| 使用 Desktop、教务导入和备份 | [Desktop README](../desktop/README.md) |
-| 使用 Web/PWA 与本地运行 | [使用说明](guides/使用说明.md)、[Web README](../web/README.md) |
-| 安装 Android Beta、手机数据迁移与构建边界 | [Android README](../mobile/README.md) |
+| 使用 Desktop、教务导入和备份 | [Desktop README](../apps/desktop/README.md) |
+| 使用 Web/PWA 与本地运行 | [使用说明](guides/使用说明.md)、[Web README](../apps/web/README.md) |
+| 安装 Android Beta、手机数据迁移与构建边界 | [Android README](../apps/mobile/README.md) |
 | 不懂编程，想知道各部分怎样配合 | [外行人技术说明](guides/外行人技术与项目架构说明.md) |
-| 迁移 data、恢复 JSON、判断哪些资料需保留 | [数据格式](../desktop/DATA_FORMAT.md)、[目录速查](开发目录说明.md) |
+| 迁移 data、恢复 JSON、判断哪些资料需保留 | [数据格式](../apps/desktop/DATA_FORMAT.md)、[目录速查](开发目录说明.md) |
 
 ## 赛事档案
 
-[赛事索引](competition/README.md)分别记录 2026 年 11 月 Qoder 创造力大赛和 2026 年 12 月 PAYATHON 的材料、交付及核验状态。被取代的版本可在 [archive/competition](archive/competition/) 查阅。
+[赛事索引](../showcases/README.md)分别记录 2026 年 11 月 Qoder 创造力大赛和 2026 年 12 月 PAYATHON 的材料、交付及核验状态。被取代的版本可在 [archive/competition](archive/competition/) 查阅。
 
 ## 历史层
 

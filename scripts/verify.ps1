@@ -27,16 +27,16 @@ function Invoke-Step {
 foreach ($pkg in @('core', 'ui', 'platform', 'data')) {
   Invoke-Step "typecheck:$pkg" "$root\shared\packages\$pkg\node_modules\.bin\tsc.CMD" @('--noEmit') "$root\shared\packages\$pkg"
 }
-Invoke-Step "typecheck:web" "$root\web\node_modules\.bin\tsc.CMD" @('--noEmit') "$root\web"
+Invoke-Step "typecheck:web" "$root\apps\web\node_modules\.bin\tsc.CMD" @('--noEmit') "$root\apps\web"
 
 # 2) 单元测试（需 esbuild 服务子进程 → 需要不受限环境）
 foreach ($pkg in @('core', 'data')) {
   Invoke-Step "test:$pkg" "$root\shared\packages\$pkg\node_modules\.bin\vitest.CMD" @('run', '--reporter=default') "$root\shared\packages\$pkg"
 }
-Invoke-Step "test:web" "$root\web\node_modules\.bin\vitest.CMD" @('run', '--reporter=default') "$root\web"
+Invoke-Step "test:web" "$root\apps\web\node_modules\.bin\vitest.CMD" @('run', '--reporter=default') "$root\apps\web"
 
 # 3) 生产构建（Vite + PWA）
-Invoke-Step "build:web" "$root\web\node_modules\.bin\vite.CMD" @('build') "$root\web"
+Invoke-Step "build:web" "$root\apps\web\node_modules\.bin\vite.CMD" @('build') "$root\apps\web"
 
 # 4) 构建后冒烟检查（验证静态资源和关键入口）
 Invoke-Step "smoke" "node" @('scripts/smoke.mjs') "$root"

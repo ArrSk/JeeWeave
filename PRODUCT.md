@@ -50,11 +50,11 @@ desktop（主线）+ web（参赛站与 PWA）
 - 设计原则（体验 / 信息结构 / AI / 工程四层）：`docs/product/整体设计/设计原则.md`
 - App 特色与卖点（用户特色、底层特色和替代方式对照）：`docs/product/App特色与卖点.md`
 - 营收模式（收费能力、成本和付费验证）：`docs/product/营收模式.md`
-- 商业计划书：`docs/competition/2026-11-12_OPC报名/几微JeeWeave-微型商业计划书-2026-11-12.md`
-- Qoder 作品帖：`docs/competition/2026-11-12_Qoder作品帖/几微JeeWeave-天池作品帖.md`
-- 现有工作台实拍：`docs/competition/2026-11-12_Qoder作品帖/assets/fig-1-today.png` 至 `fig-4-data.png`
-- 现有桌面源码与设计系统：`desktop/`、`desktop/DESIGN.md`
-- 现有站点构建：`scripts/build-site.mjs`、`sites/jeeweave/`
+- 商业计划书：`showcases/2026-11-12_OPC报名/几微JeeWeave-微型商业计划书-2026-11-12.md`
+- Qoder 作品帖：`showcases/2026-11-12_Qoder作品帖/几微JeeWeave-天池作品帖.md`
+- 现有工作台实拍：`showcases/2026-11-12_Qoder作品帖/assets/fig-1-today.png` 至 `fig-4-data.png`
+- 现有桌面源码与设计系统：`apps/desktop/`、`apps/desktop/DESIGN.md`
+- 现有站点构建：`scripts/build-site.mjs`、`apps/demo/`
 - 公开站点：https://jeeweave-jvcwncypndb.qoder.zone
 
 ## Product Principles
