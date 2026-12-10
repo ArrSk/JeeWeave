@@ -42,6 +42,11 @@ if (!process.versions.electron) {
     win.webContents.on('console-message', event => { if (event.level === 'error') errors.push(event.message); });
     const run = code => win.webContents.executeJavaScript(code).catch(error=>{throw Error(error.message+'; step: '+code.slice(0,700));});
     const click = selector => run(`document.querySelector(${JSON.stringify(selector)}).click();true`);
+    const closeAssistantAndWait = () => run(`new Promise(resolve => {
+      const dialog = document.querySelector('#desktop-assistant-dialog');
+      dialog.addEventListener('close', () => resolve(true), { once: true });
+      dialog.querySelector('[data-close]').click();
+    })`);
     const state = () => run('document.documentElement.dataset.workspaceSkeleton');
     const disk = () => JSON.parse(fs.readFileSync(path.join(dir, 'data/workspace.json'), 'utf8'));
     const business = () => { const data = disk().data; delete data.preferences; delete data.extensions['jiwei-desktop-skeleton-v1']; return JSON.stringify(data); };
@@ -763,12 +768,12 @@ if (!process.versions.electron) {
       const assistantViaBand = await bandGo('assistant');
       if(assistantViaBand!==true) await paletteGo('assistant');
       assert.equal(await run('document.querySelector("#desktop-assistant-dialog").open'),true,name+' 可以打开全局助手');
-      await click('#desktop-assistant-dialog [data-close]');
+      await closeAssistantAndWait();
       await run('document.querySelector("[data-loom-assistant]").focus();true');
       assert.equal(await run('!!document.querySelector("[data-loom-assistant] svg[aria-hidden=true]")'),true);
       await click('[data-loom-assistant]');
       assert.equal(await run('document.querySelector("#desktop-assistant-dialog").open'),true,'shared heading opens the existing assistant');
-      await click('#desktop-assistant-dialog [data-close]');
+      await closeAssistantAndWait();
       assert.equal(await run('document.activeElement.hasAttribute("data-loom-assistant")'),true,'closing returns keyboard focus to the visible heading entry');
       if(name==='jingwei') {
         await click('#desktop-module-assistant');
