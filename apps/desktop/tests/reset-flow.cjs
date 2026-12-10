@@ -3,7 +3,7 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 const output=path.resolve(__dirname,`../.cache/verification/reset-flow-${Date.now()}`),root=path.join(output,'data');fs.mkdirSync(root,{recursive:true});
 const env={...process.env,JEEWEAVE_DATA_DIR:root,JEEWEAVE_RESET_EVIDENCE:output};delete env.ELECTRON_RUN_AS_NODE;
-const child=spawn(process.execPath,[path.resolve(__dirname,'../../node_modules/electron/cli.js'),path.join(__dirname,'fixtures/reset-main.cjs')],{env,windowsHide:true,stdio:['ignore','pipe','pipe']});
+const child=spawn(process.execPath,[require.resolve('electron/cli.js'),path.join(__dirname,'fixtures/reset-main.cjs')],{env,windowsHide:true,stdio:['ignore','pipe','pipe']});
 child.stdout.on('data',chunk=>process.stdout.write(chunk));child.stderr.on('data',chunk=>process.stderr.write(chunk));
 let ended=false;child.on('error',error=>{console.error(error);ended=true;});
 child.on('exit',code=>{if(code!==0)ended=true;});

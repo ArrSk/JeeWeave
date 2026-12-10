@@ -30,7 +30,7 @@ if(!process.versions.electron){
     const key=(selector,key,extra={})=>run('document.querySelector('+JSON.stringify(selector)+').dispatchEvent(new KeyboardEvent("keydown",'+JSON.stringify({key,bubbles:true,cancelable:true,...extra})+'));true');
     const fill=(selector,values)=>run('(()=>{const f=document.querySelector('+JSON.stringify(selector)+');for(const[k,v]of Object.entries('+JSON.stringify(values)+'))f.elements[k].value=v;f.requestSubmit();return true})()');
     const capture=async name=>{if(process.env.JEEWEAVE_SPEC_REVIEW!=='1')return;win.removeListener('show',win.__diagnosticHide);win.showInactive();await sleep(450);for(let i=0;i<3;i++){try{fs.writeFileSync(path.join(output,name+'.png'),(await win.webContents.capturePage()).toPNG());return;}catch(e){if(i===2)throw e;await sleep(150);}}};
-    const day=await run('(async()=>{const m=await import("../shared/packages/core/src/semester-calendar.mjs");return m.today()})()');
+    const day=await run('(async()=>{const m=await import("../../shared/packages/core/src/semester-calendar.mjs");return m.today()})()');
     await click('.nav [data-view=settings]');await click('[data-theme=studio-linen]');
     assert.equal(await run('document.querySelector(".desktop-settings-subnav").children.length>3'),true);
     await click('.nav [data-view=plans]');await click('#desktop-add-plan');await sleep(80);

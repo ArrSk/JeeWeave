@@ -229,7 +229,7 @@ if (!process.versions.electron) {
     const exported=await call('workspace.export');assert.ok(exported);
 
     // Repair brief: real same-time items, read-only count, geometry and original actions.
-    const day=await run(`(async()=>{const c=await import('../shared/packages/core/src/semester-calendar.mjs');return c.today()})()`);
+    const day=await run(`(async()=>{const c=await import('../../shared/packages/core/src/semester-calendar.mjs');return c.today()})()`);
     for(let i=0;i<3;i++)await call('items.save',{kind:'task',type:'event',title:'经纬同刻事项'+i,date:day,startTime:'10:30',endTime:'11:00',timed:true,note:'只在隔离测试中存在的真实事项，用于核对纸条和批注。'});
     await go('today');await sleep(150);
     const todayModel=await call('today.query',day,'10:30');

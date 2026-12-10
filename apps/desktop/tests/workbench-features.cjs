@@ -118,7 +118,7 @@ app.whenReady().then(async()=>{
   const overviewBefore=await overviewCount();assert.equal(typeof overviewBefore,'number');
   const originalPlanCount=JSON.parse(todayBackup['jiwei-desktop-plans']||'[]').filter(item=>!item.done).length;
   try {
-    await run(`(async()=>{const{today}=await import('../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./calendar.mjs');const day=today();
+    await run(`(async()=>{const{today}=await import('../../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./calendar.mjs');const day=today();
       const tasks=JSON.parse(localStorage.getItem('jiwei-desktop-tasks')||'[]');tasks.push(
         {id:'today-service-same',title:'今日接口·待办',date:day},
         {id:'today-service-overdue',title:'今日接口·逾期',date:addDays(day,-1)},
@@ -151,7 +151,7 @@ app.whenReady().then(async()=>{
     await reloadToday();text=await todayText();assert.ok(text.includes('今日接口·逾期'));assert.equal(text.includes('今日接口·隐藏示例'),false);
     assert.equal(await overviewCount(),5,'ordinary mode counts the five unfinished real records and hides every imported example');
     // Exercise the course consumer with the same isolated cache and restore below.
-    const courseFixture=await run(`(async()=>{const{today,weekdayOf,mondayOf}=await import('../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./calendar.mjs');const{createTimetableStore}=await import('./timetable-store.mjs');const{changeOccurrence}=await import('./course-occurrences.mjs');const day=today(),startDate=mondayOf(day),future=addDays(day,7),store=createTimetableStore(localStorage),first=store.current().id;
+    const courseFixture=await run(`(async()=>{const{today,weekdayOf,mondayOf}=await import('../../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./calendar.mjs');const{createTimetableStore}=await import('./timetable-store.mjs');const{changeOccurrence}=await import('./course-occurrences.mjs');const day=today(),startDate=mondayOf(day),future=addDays(day,7),store=createTimetableStore(localStorage),first=store.current().id;
       store.update({name:'今日课程接口',startDate,totalWeeks:4,adjustments:[],courses:[
         {id:'today-course-out',title:'今日课程·调出',weekday:weekdayOf(day),periodStart:1,periodEnd:2,weeks:[1]},
         {id:'today-course-cancel',title:'今日课程·停课',weekday:weekdayOf(day),periodStart:3,periodEnd:4,weeks:[1]},
@@ -180,7 +180,7 @@ app.whenReady().then(async()=>{
     } finally {await run('Storage.prototype.getItem=window.__todayGetItem;delete window.__todayGetItem;delete window.__todayCourseReads;true');}
     await click('[data-view="plans"]');await click('[data-view="today"]');assert.ok((await todayText()).includes('今日课程·调入'));
     // An old button must not open a course with the same ID in a newly selected table.
-    await run(`(async()=>{const{createTimetableStore}=await import('./timetable-store.mjs');window.__oldTodayCourse=document.querySelector('[data-today-adjust="today-course-in"]');const store=createTimetableStore(localStorage);store.create({name:'同编号另一表',startDate:${JSON.stringify(courseFixture.startDate)},totalWeeks:4});store.update({courses:[{id:'today-course-in',title:'另一表同编号课程',weekday:(await import('../shared/packages/core/src/semester-calendar.mjs')).weekdayOf(${JSON.stringify(courseFixture.day)}),periodStart:1,periodEnd:2,weeks:[]}]});return true})()`);
+    await run(`(async()=>{const{createTimetableStore}=await import('./timetable-store.mjs');window.__oldTodayCourse=document.querySelector('[data-today-adjust="today-course-in"]');const store=createTimetableStore(localStorage);store.create({name:'同编号另一表',startDate:${JSON.stringify(courseFixture.startDate)},totalWeeks:4});store.update({courses:[{id:'today-course-in',title:'另一表同编号课程',weekday:(await import('../../shared/packages/core/src/semester-calendar.mjs')).weekdayOf(${JSON.stringify(courseFixture.day)}),periodStart:1,periodEnd:2,weeks:[]}]});return true})()`);
     const switched=await run('localStorage.getItem("jiwei-desktop-timetables-v1")');
     await run('window.__oldTodayCourse.click();delete window.__oldTodayCourse;true');
     assert.equal(await run('document.querySelector(".main").dataset.activeView'),'today');assert.ok((await todayText()).includes('另一表同编号课程'));

@@ -18,7 +18,10 @@ app.whenReady().then(async () => {
   await source.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(html));
   const captured=JSON.parse(await source.webContents.executeJavaScript(fs.readFileSync(path.join(__dirname,'dist/portal-reader.js'),'utf8')));
   assert.equal(captured.ok,true);assert.equal(captured.cards.length,2);source.destroy();
-  const run = code=>win.webContents.executeJavaScript(code), click=selector=>run(`document.querySelector(${JSON.stringify(selector)}).click();true`);
+  const run = async code => {
+    try { return await win.webContents.executeJavaScript(code); }
+    catch (error) { throw Error('Mobile test browser expression failed: ' + code.slice(0, 180), { cause: error }); }
+  }, click=selector=>run(`document.querySelector(${JSON.stringify(selector)}).click();true`);
   const wait=()=>new Promise(r=>setTimeout(r,180));
   const checkWidth=async()=>assert.ok(await run('document.documentElement.scrollWidth<=innerWidth'),JSON.stringify(await run('({width:innerWidth,scroll:document.documentElement.scrollWidth})')));
   const capture=async name=>{if(process.env.JEEWEAVE_SKIP_SHOTS==='1')return;await wait();for(let i=0;i<3;i++){try{fs.writeFileSync(path.join(output,name),(await win.webContents.capturePage()).toPNG());return;}catch(e){if(!e.message.includes('UnknownVizError')||i===2)throw e;await wait();}}};

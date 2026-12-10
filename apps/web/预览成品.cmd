@@ -53,7 +53,7 @@ if not exist "node_modules\.bin\vite.cmd" echo.
 if not exist "node_modules\.bin\vite.cmd" echo         Connect your proxy first, then open PowerShell in this folder and run:
 if not exist "node_modules\.bin\vite.cmd" echo             pnpm install
 if not exist "node_modules\.bin\vite.cmd" echo         or, if the network is unstable:
-if not exist "node_modules\.bin\vite.cmd" echo             node ..\scripts\install-retry.mjs 12
+if not exist "node_modules\.bin\vite.cmd" echo             node ..\..\scripts\install-retry.mjs 12
 if not exist "node_modules\.bin\vite.cmd" pause
 if not exist "node_modules\.bin\vite.cmd" exit /b 1
 
