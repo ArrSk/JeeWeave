@@ -570,7 +570,8 @@ if (!process.versions.electron) {
     await click('[data-loom-cal-view="month"]');await click('[data-loom-cal-today]');await go('settings');
     assert.equal(await run('(()=>{const b=document.querySelector(\'.loom-content>[data-page="settings"] [data-loom-skeleton="loom"]\');return !!b&&b.getAttribute("aria-pressed")==="true"})()'),true,'settings shows the active skeleton without duplicating the workbench panel');
     assert.equal(await run('document.querySelectorAll(".loom-content>[data-page=settings] [data-loom-theme]").length>0'),true);
-    assert.equal(await run('document.querySelectorAll(".loom-content>[data-page=settings] [data-loom-action]").length'),4,'developer mode puts 示例导入 and 清空数据 into the loom settings page');
+    const developerActions = () => run('[...document.querySelectorAll(".loom-content>[data-page=settings] :is([data-loom-action=examples], [data-loom-action=reset])")].map(button => button.dataset.loomAction)');
+    assert.deepEqual(await developerActions(), ['examples', 'reset'], 'developer mode puts 示例导入 and 清空数据 into the loom settings page');
     assert.equal(await run('document.querySelector(".loom-content>[data-page=settings] [data-loom-skeleton=workbench]").getAttribute("aria-pressed")'),'false');
     await click('.loom-content>[data-page=settings] [data-loom-theme=paper]');
     assert.equal(await run('document.querySelector(".loom-content>[data-page=settings] [data-loom-theme=paper]").getAttribute("aria-pressed")'),'true','loom swatches drive the real theme preference');
@@ -581,7 +582,7 @@ if (!process.versions.electron) {
     await click('.loom-content>[data-page=settings] [data-loom-developer]');
     assert.match(await run('document.querySelector(".loom-content>[data-page=settings] [data-loom-developer]").textContent'),/已关闭/);
     assert.equal(await run('document.querySelector("#desktop-developer-mode").checked'),false,'the loom switch drives the real setting');
-    assert.equal(await run('document.querySelectorAll(".loom-content>[data-page=settings] [data-loom-action]").length'),2,'关闭开发者模式后示例导入与清空数据一起消失');
+    assert.deepEqual(await developerActions(), [], '关闭开发者模式后示例导入与清空数据一起消失');
     assert.equal(await run('[...document.querySelectorAll(".loom-content>[data-page=settings] .loom-group-title")].some(n=>n.textContent.includes("开发者"))'),false,'the developer group disappears instead of staying disabled');
     await click('.loom-content>[data-page=settings] [data-loom-developer]');
     assert.equal(await run('document.querySelector("#desktop-developer-mode").checked'),true);
