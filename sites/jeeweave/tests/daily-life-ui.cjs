@@ -1,0 +1,63 @@
+// The parent removes only this test's isolated profile and captures after exit.
+if (!process.versions.electron) {
+  const fs=require('node:fs'),path=require('node:path'),out=path.resolve(__dirname,'.tmp-daily-life');let status=1
+  try {status=require('node:child_process').spawnSync(require('electron'),[__filename,...process.argv.slice(2)],{stdio:'inherit',windowsHide:true,timeout:60000}).status??1}
+  finally {if(out.startsWith(path.resolve(__dirname)+path.sep))fs.rmSync(out,{recursive:true,force:true,maxRetries:5,retryDelay:200})}
+  process.exit(status)
+}
+const {app,BrowserWindow}=require('electron'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const out=path.resolve(__dirname,'.tmp-daily-life');fs.mkdirSync(out,{recursive:true});app.setPath('userData',path.join(out,'profile'));app.disableHardwareAcceleration()
+let w,n=0;const timer=setTimeout(()=>app.exit(1),45000)
+app.whenReady().then(async()=>{
+  w=new BrowserWindow({show:false,width:1440,height:950,webPreferences:{sandbox:true,offscreen:true,backgroundThrottling:false}})
+  const errors=[];w.webContents.on('console-message',e=>{if(e.level==='error'){errors.push(e.message);console.error(e.message)}})
+  await w.loadFile(path.resolve(__dirname,'../concept/index.html'))
+  const run=c=>w.webContents.executeJavaScript(c),pause=()=>new Promise(r=>setTimeout(r,280)),click=async s=>{await run(`document.querySelector(${JSON.stringify(s)}).click();true`);await pause()},check=async(c,label)=>{assert.ok(await run(c),label);n++}
+  const search=async text=>{await run(`document.querySelector('#record-search').value=${JSON.stringify(text)};document.querySelector('#record-search').dispatchEvent(new Event('input',{bubbles:true}));true`)}
+  await click('[data-collection="tasks"]');await click('[data-record-new]')
+  await run(`(()=>{const f=document.querySelector('#item-form');f.elements.title.value='补办证件测试';f.elements.date.value='';f.elements.lifeStatus.value='clarify';f.elements.lifeQuestions.value='需要哪些材料？';f.elements.object.value='contest';f.requestSubmit();return true})()`);await pause()
+  await search('补办证件测试')
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===1`,'undated linked item appears once')
+  await check(`document.querySelector('#feature-page-tasks').textContent.includes('未定日期')&&document.querySelector('#feature-page-tasks').textContent.includes('待问清：需要哪些材料？')`,'uncertainty retained without invented schedule')
+  await click('[data-record-edit]')
+  await check(`document.querySelector('#item-form').elements.date.value===''`,'editing preserves undated')
+  await run(`(()=>{const f=document.querySelector('#item-form');f.elements.lifeStatus.value='waiting';f.elements.waitingFor.value='等老师确认';f.elements.followUpDate.value='2026-11-12';f.elements.followUpTime.value='15:00';f.elements.completionRule.value='收到受理确认';f.querySelector('[data-life-template]').value='errand';f.querySelector('[data-life-template]').dispatchEvent(new Event('change',{bubbles:true}));return true})()`)
+  await check(`document.querySelector('#item-form').elements.checklistText.value.split('\\n').length===4`,'template fills editable steps')
+  await run(`document.querySelector('#item-form').requestSubmit();true`);await pause()
+  await click('[data-record-done]')
+  await check(`document.querySelector('[data-record-done]').getAttribute('aria-pressed')==='false'`,'incomplete checklist prevents completion')
+  await run(`document.querySelector('#record-status').value='clarify';document.querySelector('#record-status').dispatchEvent(new Event('change',{bubbles:true}));true`)
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===0`,'clarification filter excludes waiting item')
+  await run(`document.querySelector('#record-status').value='waiting';document.querySelector('#record-status').dispatchEvent(new Event('change',{bubbles:true}));true`)
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===1`,'waiting filter finds same item')
+  await click('.fn-bottom [data-open="settings"]');await click('[data-system-toggle="sound"]');await click('[data-system-action="advance-clock"]')
+  await check(`!document.querySelector('#system-reminder').hidden&&document.querySelector('#system-reminder').textContent.includes('跟进：补办证件测试')`,'existing clock triggers followup')
+  await click('[data-system-action="dismiss-reminder"]');await click('#drawer-settings [data-close]')
+  await run(`document.querySelector('.life-summary details').open=true;true`)
+  for(const width of [1440,390]){w.setSize(width,900);await pause();await check(`document.documentElement.scrollWidth<=innerWidth`,'layout fits '+width);if(process.argv.includes('--capture'))fs.writeFileSync(path.join(out,'daily-'+width+'.png'),(await w.webContents.capturePage()).toPNG())}
+  await run(`(()=>{document.querySelectorAll('[data-life-check]').forEach(c=>{c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}))});return true})()`)
+  // Rendering replaces controls: finish the remaining steps through fresh nodes.
+  for(let i=0;i<4;i++)await run(`(()=>{const c=document.querySelectorAll('[data-life-check]')[${i}];c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));return true})()`)
+  await run(`window.confirm=()=>false;true`);await click('[data-record-done]')
+  await check(`document.querySelector('[data-record-done]').getAttribute('aria-pressed')==='false'`,'completion condition can be declined')
+  await run(`window.confirm=()=>true;true`);await click('[data-record-done]')
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===0`,'completed item leaves pending waiting filter')
+  await run(`document.querySelector('#record-status').value='done';document.querySelector('#record-status').dispatchEvent(new Event('change',{bubbles:true}));true`)
+  await click('[data-record-edit]')
+  await check(`document.querySelector('#item-form').elements.checklistText.value.split('\\n').length===4`,'saved checklist reloads')
+  await run(`document.querySelector('#item-form').elements.note.value='更新备注';document.querySelector('#item-form').requestSubmit();true`);await pause()
+  await check(`document.querySelector('[data-record-done]').getAttribute('aria-pressed')==='true'&&document.querySelector('.life-summary summary').textContent.includes('4/4')`,'editing preserves completion and checked steps')
+  await click('[data-record-edit]');await click('[data-item-delete]')
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===0`,'undated item deletion removes record')
+  await click('.toast:last-child button')
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===1`,'deletion undo restores undated record')
+  await run(`document.querySelector('#record-status').value='all';document.querySelector('#record-status').dispatchEvent(new Event('change',{bubbles:true}));true`)
+  await click('[data-record-edit]')
+  await run(`(()=>{const f=document.querySelector('#item-form');f.elements.date.value='2026-11-13';f.elements.start.value='10:00';f.elements.end.value='11:00';f.requestSubmit();return true})()`);await pause()
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===1&&!document.querySelector('#feature-page-tasks .record-entry').textContent.includes('未定日期')`,'scheduling moves the same item without duplicate')
+  await click('[data-record-edit]')
+  await check(`document.querySelector('#item-form').elements.date.value==='2026-11-13'`,'confirmed execution date reloads')
+  await click('#drawer-item [data-close]');await click('[data-record-delete]')
+  await check(`document.querySelectorAll('#feature-page-tasks .record-entry').length===0`,'scheduled deletion removes project mirror')
+  assert.deepEqual(errors,[]);n++;console.log(JSON.stringify({checks:n,errors:errors.length}));clearTimeout(timer);w.destroy();app.quit()
+}).catch(e=>{console.error(e);clearTimeout(timer);if(w)w.destroy();app.exit(1)})

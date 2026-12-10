@@ -1,0 +1,485 @@
+[
+  {
+    "file": "index.html",
+    "line": 187,
+    "dyn": false,
+    "style": "font-size:9px;letter-spacing:.02em",
+    "props": "font-size,letter-spacing"
+  },
+  {
+    "file": "index.html",
+    "line": 370,
+    "dyn": false,
+    "style": "padding:0 0 8px;border:0",
+    "props": "padding,border"
+  },
+  {
+    "file": "index.html",
+    "line": 371,
+    "dyn": false,
+    "style": "color:var(--accent-ink)",
+    "props": "color"
+  },
+  {
+    "file": "index.html",
+    "line": 427,
+    "dyn": false,
+    "style": "font-size:10px",
+    "props": "font-size"
+  },
+  {
+    "file": "index.html",
+    "line": 527,
+    "dyn": false,
+    "style": "font-size:10px",
+    "props": "font-size"
+  },
+  {
+    "file": "index.html",
+    "line": 764,
+    "dyn": false,
+    "style": "font-size:12.5px;line-height:1.65",
+    "props": "font-size,line-height"
+  },
+  {
+    "file": "index.html",
+    "line": 765,
+    "dyn": false,
+    "style": "margin-top:10px",
+    "props": "margin-top"
+  },
+  {
+    "file": "index.html",
+    "line": 772,
+    "dyn": false,
+    "style": "font-size:12.5px;line-height:1.65",
+    "props": "font-size,line-height"
+  },
+  {
+    "file": "index.html",
+    "line": 773,
+    "dyn": false,
+    "style": "margin-top:10px",
+    "props": "margin-top"
+  },
+  {
+    "file": "index.html",
+    "line": 780,
+    "dyn": false,
+    "style": "font-size:12.5px;line-height:1.65",
+    "props": "font-size,line-height"
+  },
+  {
+    "file": "index.html",
+    "line": 781,
+    "dyn": false,
+    "style": "margin-top:10px",
+    "props": "margin-top"
+  },
+  {
+    "file": "index.html",
+    "line": 839,
+    "dyn": false,
+    "style": "color:var(--ok)",
+    "props": "color"
+  },
+  {
+    "file": "index.html",
+    "line": 848,
+    "dyn": false,
+    "style": "grid-template-columns:repeat(2,1fr)",
+    "props": "grid-template-columns"
+  },
+  {
+    "file": "index.html",
+    "line": 852,
+    "dyn": false,
+    "style": "margin-top:14px",
+    "props": "margin-top"
+  },
+  {
+    "file": "index.html",
+    "line": 900,
+    "dyn": false,
+    "style": "margin-bottom:16px",
+    "props": "margin-bottom"
+  },
+  {
+    "file": "index.html",
+    "line": 1294,
+    "dyn": false,
+    "style": "margin-top:12px",
+    "props": "margin-top"
+  },
+  {
+    "file": "index.html",
+    "line": 1372,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1376,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1380,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1384,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1388,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1400,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1404,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1416,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1420,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1424,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1428,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1432,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1436,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1440,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1452,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1456,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1468,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1472,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "index.html",
+    "line": 1476,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "js/app.js",
+    "line": 1146,
+    "dyn": false,
+    "style": "font-size:18px;font-weight:600;letter-spacing:-.02em",
+    "props": "font-size,letter-spacing"
+  },
+  {
+    "file": "js/app.js",
+    "line": 1811,
+    "dyn": false,
+    "style": "margin-left:auto",
+    "props": "margin-left"
+  },
+  {
+    "file": "js/app.js",
+    "line": 2861,
+    "dyn": false,
+    "style": "color:var(--danger)",
+    "props": "color"
+  },
+  {
+    "file": "js/app/views/calendar.js",
+    "line": 173,
+    "dyn": false,
+    "style": "padding:8px 12px",
+    "props": "padding"
+  },
+  {
+    "file": "js/app/views/calendar.js",
+    "line": 191,
+    "dyn": false,
+    "style": "padding:8px 12px",
+    "props": "padding"
+  },
+  {
+    "file": "js/app/views/costs.js",
+    "line": 28,
+    "dyn": false,
+    "style": "padding:30px 12px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/costs.js",
+    "line": 43,
+    "dyn": true,
+    "style": "color:' + (c.amount >= 0 ? 'var(--ok)' : 'inherit') + '",
+    "props": "color"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 69,
+    "dyn": false,
+    "style": "display:flex;gap:7px",
+    "props": "display,gap"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 70,
+    "dyn": false,
+    "style": "flex:1",
+    "props": "flex"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 82,
+    "dyn": false,
+    "style": "display:flex;gap:7px;margin-top:4px",
+    "props": "display,gap,margin-top"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 84,
+    "dyn": false,
+    "style": "flex:1",
+    "props": "flex"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 85,
+    "dyn": false,
+    "style": "color:var(--danger)",
+    "props": "color"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 124,
+    "dyn": false,
+    "style": "width:100%",
+    "props": "width"
+  },
+  {
+    "file": "js/app/views/course-settings.js",
+    "line": 144,
+    "dyn": false,
+    "style": "margin-top:8px",
+    "props": "margin-top"
+  },
+  {
+    "file": "js/app/views/courses.js",
+    "line": 74,
+    "dyn": true,
+    "style": "grid-row:' + row + ';grid-column:1",
+    "props": "grid-row,grid-column"
+  },
+  {
+    "file": "js/app/views/courses.js",
+    "line": 92,
+    "dyn": true,
+    "style": "grid-row:' + row + ' / span ' + span +\n                ';grid-column:' + (d + 2) + ';grid-template-columns:repeat(' + hit.laneCount + ',minmax(0,1fr))",
+    "props": "grid-row,grid-column,grid-template-columns"
+  },
+  {
+    "file": "js/app/views/courses.js",
+    "line": 100,
+    "dyn": true,
+    "style": "grid-row:' + (item.start - hit.start + 1) + ' / span ' +\n                  (last - item.start + 1) + ';grid-column:' + (item.lane + 1) + '",
+    "props": "grid-row,grid-column"
+  },
+  {
+    "file": "js/app/views/courses.js",
+    "line": 111,
+    "dyn": true,
+    "style": "grid-row:' + row +\n                ';grid-column:' + (d + 2) + '",
+    "props": "grid-row,grid-column"
+  },
+  {
+    "file": "js/app/views/courses.js",
+    "line": 425,
+    "dyn": true,
+    "style": "width:' +\n            Math.min(100, Math.round(week / totalWeeks * 100)) + '%",
+    "props": "width"
+  },
+  {
+    "file": "js/app/views/courses.js",
+    "line": 468,
+    "dyn": true,
+    "style": "width:' + pct + '%",
+    "props": "width"
+  },
+  {
+    "file": "js/app/views/files.js",
+    "line": 46,
+    "dyn": false,
+    "style": "padding:34px 16px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/inbox.js",
+    "line": 351,
+    "dyn": false,
+    "style": "padding:30px 12px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/inbox.js",
+    "line": 403,
+    "dyn": false,
+    "style": "background:var(--surface-2);border:1px solid var(--line-soft);padding:10px 12px;border-radius:var(--r-sm);font-size:12.5px;color:var(--ink-2);line-height:1.6",
+    "props": "background,border,padding,border-radius,font-size,color,line-height"
+  },
+  {
+    "file": "js/app/views/members.js",
+    "line": 203,
+    "dyn": false,
+    "style": "padding:34px 16px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/notes.js",
+    "line": 20,
+    "dyn": false,
+    "style": "padding:32px 16px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/notes.js",
+    "line": 27,
+    "dyn": false,
+    "style": "cursor:pointer",
+    "props": "cursor"
+  },
+  {
+    "file": "js/app/views/notes.js",
+    "line": 33,
+    "dyn": false,
+    "style": "font-size:12.5px;line-height:1.65",
+    "props": "font-size,line-height"
+  },
+  {
+    "file": "js/app/views/notes.js",
+    "line": 34,
+    "dyn": false,
+    "style": "margin-top:10px",
+    "props": "margin-top"
+  },
+  {
+    "file": "js/app/views/objects.js",
+    "line": 52,
+    "dyn": false,
+    "style": "grid-column:1/-1;padding:32px 16px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "grid-column,padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/tasks.js",
+    "line": 66,
+    "dyn": false,
+    "style": "padding:34px 16px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/tasks.js",
+    "line": 101,
+    "dyn": false,
+    "style": "color:var(--danger)",
+    "props": "color"
+  },
+  {
+    "file": "js/app/views/tasks.js",
+    "line": 142,
+    "dyn": false,
+    "style": "padding:18px 12px;text-align:center;font-size:12px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/today.js",
+    "line": 30,
+    "dyn": false,
+    "style": "padding:32px 16px;text-align:center;font-size:12.5px;color:var(--ink-4)",
+    "props": "padding,text-align,font-size,color"
+  },
+  {
+    "file": "js/app/views/today.js",
+    "line": 93,
+    "dyn": false,
+    "style": "transform:rotate(-90deg)",
+    "props": "transform"
+  }
+]

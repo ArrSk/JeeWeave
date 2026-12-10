@@ -514,6 +514,18 @@ textarea:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
 .desktop-item-group { padding-top: 8px; }
 .desktop-item-group .desktop-list-heading { margin-top: 16px; margin-bottom: 6px; }
 .desktop-planning-item { border-bottom: 1px solid var(--line); }
+.desktop-item-browse { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; }
+.desktop-item-browse [aria-pressed="true"] { background:var(--surface); color:var(--blue); border-color:var(--blue); }
+.desktop-item-open { display:inline-block; border:0; padding:0; background:transparent; color:inherit; text-align:left; font:inherit; text-decoration:none; }
+.desktop-item-open:hover { color:var(--blue); }
+.desktop-completed-toggle { margin-block:12px; }
+#desktop-plan-list.is-compact .desktop-list-item { padding-block:9px; align-items:center; }
+#desktop-plan-list.is-compact .desktop-item-note,
+#desktop-plan-list.is-compact .desktop-execution-summary,
+#desktop-plan-list.is-compact .desktop-item-phases,
+#desktop-plan-list.is-compact .desktop-inline-delete,
+#desktop-plan-list.is-compact .desktop-list-item > [data-item-action="edit"] { display:none; }
+#desktop-plan-list.is-compact .desktop-object-context { margin-top:2px; padding-block:0; }
 .desktop-planning-item .desktop-list-item { border-bottom: 0; align-items: start; padding-block: 16px; }
 .desktop-planning-item .desktop-check { margin-top: 2px; }
 .desktop-item-title { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }

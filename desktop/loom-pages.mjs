@@ -10,6 +10,38 @@
 
 import { today } from '../shared/packages/core/src/semester-calendar.mjs';
 import { escapeHtml as esc } from './ui-text.mjs';
+import { describeItem, isComplete, isOnDate } from './planning.mjs';
+
+export function loomItemBrowser(items, date, { grouping = 'time', completed = false } = {}) {
+  const done = items.filter(item => isComplete(item, date));
+  const active = items.filter(item => !isComplete(item, date));
+  const sections = records => {
+    const groups = new Map();
+    for (const item of records) {
+      const title = grouping === 'owner' ? item.ownerTitle || '无归属'
+        : item.executionSlots?.length || ['absolute', 'weekly', 'allDay', 'range'].includes(item.anchor?.type) ? '已有安排'
+        : item.anchor?.type === 'deadline' || item.deadline ? '只有截止' : '未定日期';
+      const key = grouping === 'owner' ? item.ownerId || '' : title;
+      if (!groups.has(key)) groups.set(key, { title, items: [] });
+      groups.get(key).items.push(item);
+    }
+    return [...groups.values()].map(group => `<section class="loom-item-group"><h2>${esc(group.title)} <span>${group.items.length}</span></h2><ul>` + group.items.map(item => {
+      const checked = isComplete(item, date), repeating = item.anchor?.type === 'weekly';
+      const canToggle = !repeating || isOnDate(item, date) || checked;
+      return `<li class="loom-item-brief${checked ? ' is-done' : ''}" data-loom-row="${esc(item.id)}">` +
+        `<button type="button" class="loom-item-check" data-loom-item-toggle="${esc(item.id)}" data-kind="${esc(item.kind)}" aria-label="${esc((checked ? '恢复' : '完成') + item.title + (repeating ? '（今天这次）' : ''))}" aria-pressed="${checked}" ${canToggle ? '' : 'disabled title="请在原定重复日期完成本次，或打开事项修改安排"'}>${checked ? '已完成' : '完成'}</button>` +
+        `<div><h3>${rowEntry({ ...item, action: true, collection: item.kind })}</h3><p>${esc(describeItem(item))}${item.executionSlots?.length ? ` · ${esc(item.executionSlots[0].start.slice(0,16).replace('T',' '))} 起 · ${item.executionSlots.length} 段执行` : ''}</p></div>` +
+        (grouping==='owner'?'':`<span class="loom-item-owner">${esc(item.ownerTitle || '无归属')}</span>`)+'</li>';
+    }).join('') + '</ul></section>').join('');
+  };
+  return `<div class="loom-item-browser${grouping==='owner'?' is-by-owner':''}"><div class="loom-item-toolbar" aria-label="事项浏览方式">` +
+    `<button type="button" data-loom-item-group="time" aria-pressed="${grouping === 'time'}">按时间</button>` +
+    `<button type="button" data-loom-item-group="owner" aria-pressed="${grouping === 'owner'}">按归属</button>` +
+    `<span>${active.length} 件未完成 · ${done.length} 件已完成</span></div>` +
+    (sections(active) || '<p class="loom-empty">没有未完成事项。</p>') +
+    `<div class="loom-completed-bar"><span>已完成 <b>${done.length}</b></span><button type="button" class="loom-item-completed" data-loom-item-completed aria-expanded="${completed}" aria-label="${completed ? '收起' : '展开'}已完成事项">${completed ? '收起' : '展开'}</button></div>` +
+    (completed ? sections(done) || '<p class="loom-empty">还没有已完成事项。</p>' : '') + '</div>';
+}
 
 const hm = minute => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
 const kindName = kind => ({ task: '待办', plan: '计划', event: '事件', exam: '考试', weekly: '每周' }[kind] || '事项');
@@ -67,7 +99,7 @@ function thread(groups, options = {}) {
    四种摆位共用这一条判定，布局只改外观，不改去处。 */
 export function rowEntry(item) {
   return item.course
-    ? `<button type="button" data-loom-open-course="${esc(item.course.id)}" data-loom-course-table="${esc(item.course.table || '')}">${esc(item.title)}</button>`
+    ? `<button type="button" data-loom-open-course="${esc(item.course.id)}" data-loom-course-table="${esc(item.course.table || '')}" data-loom-course-date="${esc(item.course.date || '')}">${esc(item.title)}</button>`
     : item.captureSelect
     ? `<button type="button" data-loom-capture-select="${esc(item.captureSelect)}">${esc(item.title)}</button>`
     : item.goto
@@ -283,7 +315,7 @@ export function loomModuleRows(list) {
 }
 
 /* ── 日历：一个月是一段刻度，日是小结 ─────────────────────────── */
-export function loomCalendarRows(model, date) {
+export function loomCalendarRows(model, date, range = null) {
   const groups = new Map();
   const push = (day, item) => { if (!groups.has(day)) groups.set(day, []); groups.get(day).push(item); };
   for (const entry of model.entries || []) {
@@ -291,7 +323,9 @@ export function loomCalendarRows(model, date) {
     const course = entry.course ? { id: entry.course.courseId, date: entry.course.originalDate, table: entry.containerId || '' } : null;
     const kind = entry.type === 'deadline' ? '截止' : entry.type === 'execution' ? '执行' : entry.type === 'phase' ? '阶段' : course ? '课程' : '安排';
     const time = entry.allDay ? '' : `${entry.startTime || ''}${entry.endTime && entry.endTime !== entry.startTime ? '–' + entry.endTime : ''}`;
-    push(entry.start, {
+    const visibleStart = range && entry.start < range.start ? range.start : entry.start;
+    const courseStatus = course ? entry.course.status === 'cancelled' ? '停课' : entry.course.status === 'moved' ? '调出' : entry.course.isMovedIn ? '调入' : '正常上课' : '';
+    push(visibleStart, {
       id: entry.id,
       openId: entry.itemId || entry.id,
       kind,
@@ -301,8 +335,8 @@ export function loomCalendarRows(model, date) {
       course,
       done: entry.done,
       past: entry.start < date,
-      lines: [time, entry.slotLabel, entry.parentTitle].filter(Boolean),
-      margin: [course ? '课程' : entry.done ? '已完成' : entry.end !== entry.start ? `到 ${entry.end}` : '']
+      lines: [time, entry.end !== entry.start ? `${visibleStart > entry.start ? '持续中 · ' : ''}${entry.start} — ${entry.end}` : '', entry.slotLabel, entry.parentTitle].filter(Boolean),
+      margin: [course ? courseStatus : entry.done ? '已完成' : entry.end !== entry.start ? `到 ${entry.end}` : '']
     });
   }
   const rows = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([day, items]) => ({

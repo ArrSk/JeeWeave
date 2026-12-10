@@ -18,7 +18,9 @@ const quote=value=>"'"+value.replaceAll("'","''")+"'";
 let passed=false;
 (async()=>{
   try{
-    const extract=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',`$ErrorActionPreference='Stop';Expand-Archive -LiteralPath ${quote(archive)} -DestinationPath ${quote(path.join(root,'extracted'))}`],{stdio:'inherit',windowsHide:true,timeout:120000});
+    // Use the .NET Framework overload available to Windows PowerShell on the runner.
+    const extractCommand=`$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory(${quote(archive)}, ${quote(path.join(root,'extracted'))})`;
+    const extract=spawnSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',extractCommand],{stdio:'inherit',windowsHide:true,timeout:120000});
     if(extract.error)throw extract.error;assert.equal(extract.status,0,'ZIP extraction failed');
     const input=path.join(root,'extracted',path.basename(destination));
     const env={...process.env,JEEWEAVE_PACKAGE_TEST_ROOT:root};

@@ -12,7 +12,7 @@ function createAssistantPlatform({root,safeStorage,fetcher=fetch,platform=proces
       if(!c.textModel||['deepseek-v4-pro','deepseek-flash','deepseek-v4-flash','deepseek-chat','deepseek-reasoner','flash-1017'].includes(c.textModel))c.textModel='deepseek-flash';
       c.draftModelVersion=3;
     }
-    if(c.textModel==='flash-1017')c.textModel='deepseek-flash';
+    if(['flash-1017','deepseek-v4-flash-1017'].includes(c.textModel))c.textModel='deepseek-flash';
     return c;
   };
   const endpoint=value=>{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.hash)throw Error('API 地址须为无账号密码的 HTTPS 地址');return u.href;};
@@ -22,12 +22,12 @@ function createAssistantPlatform({root,safeStorage,fetcher=fetch,platform=proces
   async function handle(action,p={}){
     assertEnabled('assistant');
     if(action==='settings-get'){const c=await config();return {ok:true,textModel:c.textModel,visionUrl:c.visionUrl,visionModel:c.visionModel,textKeySaved:Boolean(c.textKey),visionKeySaved:Boolean(c.visionKey)};}
-    if(action==='settings-save')return serial(async()=>{const c=await config();for(const k of ['textModel','textKey','visionUrl','visionModel','visionKey']){if(typeof p[k]!=='string'||p[k].length>4000)throw Error('设置字段无效');if(!k.endsWith('Key')||p[k].trim())c[k]=p[k].trim();}if(!c.textModel)throw Error('请填写文本模型');if(c.textModel==='flash-1017')c.textModel='deepseek-flash';if(c.visionUrl)c.visionUrl=endpoint(c.visionUrl);atomic(configFile,await encrypt(JSON.stringify(c)));return {ok:true};});
+    if(action==='settings-save')return serial(async()=>{const c=await config();for(const k of ['textModel','textKey','visionUrl','visionModel','visionKey']){if(typeof p[k]!=='string'||p[k].length>4000)throw Error('设置字段无效');if(!k.endsWith('Key')||p[k].trim())c[k]=p[k].trim();}if(!c.textModel)throw Error('请填写文本模型');if(['flash-1017','deepseek-v4-flash-1017'].includes(c.textModel))c.textModel='deepseek-flash';if(c.visionUrl)c.visionUrl=endpoint(c.visionUrl);atomic(configFile,await encrypt(JSON.stringify(c)));return {ok:true};});
     if(action==='settings-clear')return serial(async()=>{if(fs.existsSync(configFile))fs.unlinkSync(configFile);return {ok:true};});
     if(action==='parse'){
       if(parsing)throw Error('上一条输入仍在处理');parsing=true;
       try {
-        const {intentRequest,normalizeDraft,parseDraftContent,fallbackDraft}=await import('./assistant-core.mjs');
+        const {intentRequest,normalizeDraft,parseDraftContent}=await import('./assistant-core.mjs');
         if(typeof p.text!=='string'||p.text.length>4000||p.image&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.image)||p.image.length>1024*1024))throw Error('输入格式或图片大小无效');
         const c=await config(),vision=Boolean(p.image),key=c[vision?'visionKey':'textKey'],model=c[vision?'visionModel':'textModel'];
         if(!key||!model)throw Error(vision?'请配置视觉模型和密钥':'请先配置 DeepSeek 密钥');
@@ -59,7 +59,7 @@ function createAssistantPlatform({root,safeStorage,fetcher=fetch,platform=proces
             reply=await request({...body,max_tokens:3072,messages:[...body.messages,{role:'assistant',content:reply.content.slice(0,16000)},{role:'user',content:'程序校验未通过：'+problem+'。请仅修复返回格式，保持原需求、已知编号和关联目标不变。使用系统定义的draft/steps，公共命令必须action=call、name为目录名、args为数组；只能使用已注册命令。不要把原需求改写成笔记，不增加额外事项。只输出完整JSON。'}]});
           }
         }
-        if(!intent){intent=fallbackDraft(p.text);notice='草稿校验未通过：'+problem+'。原输入已保留，未执行任何操作。';}
+        if(!intent)throw Error('草稿校验未通过：'+problem+'。原输入已保留，未执行任何操作');
         else if(repaired)notice='已自动修正模型返回格式，请核对草稿后确认。';
         return {ok:true,intent,notice,model,repaired,tokens:usageKnown?tokens:null};
       }catch(error){assertEnabled('assistant');if(error.name==='TimeoutError'||error.name==='AbortError')throw Error('API 请求超时，请稍后再试');throw error;}finally{parsing=false;activeRequest=null;}

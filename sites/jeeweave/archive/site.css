@@ -1,0 +1,58 @@
+/*
+ * Qoder Sites design layer: exposes the workbench tokens as site variables so
+ * Nudge edits reach the real UI. Defaults reproduce the original look.
+ */
+:root {
+  --site-bg: #f5f7fb;
+  --site-fg: #202a3c;
+  --site-accent: #315efb;
+  --site-on-accent: #ffffff;
+  --site-surface: #fdfdfe;
+  --site-muted: #676e7a;
+  --site-border: #dedfe3;
+  --site-font: "Segoe UI Variable Text", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --site-radius: 8px;
+  --site-space: 1;
+  --site-type: 1;
+  --site-motion: 1;
+
+  font-family: var(--site-font);
+  font-size: calc(13px * var(--site-type));
+  --radius: var(--site-radius);
+  --radius-xs: calc(var(--site-radius) * .75);
+  --radius-sm: var(--site-radius);
+  --radius-md: calc(var(--site-radius) * 1.25);
+  --radius-lg: calc(var(--site-radius) * 1.75);
+  --radius-xl: calc(var(--site-radius) * 2.25);
+  --space-2: calc(8px * var(--site-space));
+  --space-4: calc(16px * var(--site-space));
+  --space-6: calc(24px * var(--site-space));
+  --text-display: calc(34px * var(--site-type));
+  --text-title: calc(26px * var(--site-type));
+  --text-section: calc(17px * var(--site-type));
+  --text-body: calc(13px * var(--site-type));
+  --text-meta: calc(12px * var(--site-type));
+  --text-label: calc(11px * var(--site-type));
+  --dur-1: calc(90ms * var(--site-motion));
+  --dur-2: calc(160ms * var(--site-motion));
+  --dur-3: calc(240ms * var(--site-motion));
+  --dur-4: calc(380ms * var(--site-motion));
+  --dur-5: calc(620ms * var(--site-motion));
+}
+
+/* The browser has no native window chrome, so reclaim the drag strip. */
+.desktop-titlebar { display: none; }
+.shell { min-height: 100vh; }
+.main, .sidebar { height: 100vh; }
+
+/* Browser build: no OS folder picker, no Windows key storage, no app restart. */
+html[data-jiwei-web] #desktop-open-data-folder { display: none !important; }
+html[data-jiwei-web] #desktop-ai-settings [data-config-form],
+html[data-jiwei-web] #desktop-ai-settings [data-clear] { display: none !important; }
+html[data-jiwei-web] .desktop-assistant-dialog [data-image],
+html[data-jiwei-web] #desktop-ai-settings [data-image] { display: none !important; }
+html[data-jiwei-web] .desktop-settings-section:has(#desktop-developer-mode) { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --site-motion: 0; }
+}

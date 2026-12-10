@@ -1,5 +1,28 @@
 # 当前架构与插件化演进
 
+目标目录、Harness 基座与插件的职责及终端优先开发方式见[仓库设计与终端开发](development/现行流程/仓库设计与终端开发.md)。
+
+## 技术栈
+
+下表记录当前仓库中各版本的实现。参赛 Demo 是整体体验参考，Windows 桌面是现行开发主线。正式 Web/PWA 和参赛 Demo 是两套独立实现。
+
+| 版本 | 界面与运行时 | 业务数据 | 源码与说明 |
+| --- | --- | --- | --- |
+| Windows 桌面 | Electron，主进程使用 Node.js，渲染层使用原生 HTML、CSS 和 JavaScript ES Modules。通过 preload 和 IPC 调用文件、教务导入与系统提醒等能力。 | 主进程维护版本化 workspace.json，使用原子替换。渲染层 localStorage 用于兼容。 | [桌面技术框架](../desktop/README.md#技术框架) |
+| 正式 Web/PWA | React 19、TypeScript、Vite、Tailwind CSS，Zustand 管界面状态，PWA 由 service worker 支持。 | IndexedDB，通过 Dexie 和共享 data 仓储访问。 | [Web 说明](../web/README.md) · [Web 依赖](../web/package.json) |
+| 参赛工作台 Demo | 静态 HTML、CSS 和 JavaScript，由 Node.js 脚本构建。本机模型路径按需用 Web Worker 和 Transformers.js 运行固定版本的 Qwen3-0.6B ONNX 模型，依赖设备的 WebGPU 支持。 | 浏览器 localStorage 保存演示工作区，JSON 用于备份。 | [参赛站点说明](../sites/README.md) |
+| Android Beta | Java Activity 加系统 WebView。构建复用桌面白名单内的渲染资源和业务模块，用原生桥提供存储等系统能力。 | 应用私有目录中的 workspace.json 由 Android AtomicFile 保存。 | [Android 说明](../mobile/README.md) |
+
+共享工作区通过 pnpm 管理，由 TypeScript 编写的 core、data、ui、platform 包提供模型、仓储和公共能力。端之间按已有边界复用代码，实际共享范围见下方「已有模型的职责」。Node、pnpm 和依赖版本以仓库[根配置](../package.json)、[Web 配置](../web/package.json)和[锁文件](../pnpm-lock.yaml)为准。
+
+账户系统、自选网盘或 iCloud 同步、官方云端和社区服务属于后续方案，服务端框架、数据库与部署方式待定。参赛 Demo 的现有本机模型与规划中的会员官方语义模型是两项独立能力。iOS 风交互描述的是体验方向。
+
+2026-11-17（当前concept网页）：对象type字段可为内置类型键或用户自定义分类字符串，分类建议由现有对象推导；未知分类保留、使用默认外观，无单独分类数据库或业务副本。静态外壳升级20261117-2缓存新增排版CSS，业务备份version1兼容不变。接口边界见[概念页契约](development/参赛概念页独立功能契约.md)。
+
+2026-11-17（仅当前concept网页）：同一业务快照同步写入localStorage `jeeweave.concept.workspace.v1`，加载时复用备份校验再调用原restoreBusiness；featureState仅作为本机可选设置保存，业务JSON备份仍兼容version1。写入由提交事件后的microtask、异步toast及pagehide覆盖，快照签名去重；损坏存档阻止覆盖，写失败显式提示，跨页storage事件阻止旧页面自动覆盖。相对scope的manifest/service worker只缓存当前静态外壳，业务数据不进Cache Storage、不上传。UI独立收件箱仍读原state.inbox，项目标签仍用chips，无业务副本。
+
+2026-11-16（仅静态概念Demo）：多课表成为各自持有课程/学期/作息/调整的记录，活动表访问器兼容旧页面读写；项目栏目按配置引用原记录或保存项目内清单/文字，日历侧栏读取同一份事项。备份兼容旧单表并优先恢复多表字段。详细提供者、提交点与失败守卫见[概念页契约](development/参赛概念页独立功能契约.md)。不改变桌面主线架构或原生客户端。
+
 2026-11-02 修复：新增loom-render只读today服务并建立今天专用DOM，不改业务模型。原今天section仍是功能宿主，旧列表隐藏，原提醒和编辑/其它事项弹层保留；专用呈现离开时移除。完成仍由原today处理器提交，design-experience仅增加经纬可见撤销落点。renderer按已提交事件重读，离开停止定时器/观察器/帧；CSS骨架作用域隔离。Ctrl+K保留原查找，Ctrl+P为经纬页面导航。
 
 2026-11-02 骨架第1期：skeleton-runtime通过普通页/动态提醒enter挂钩搬移当前原节点，注释锚点恢复精确DOM顺序；不替换host.navigate、页面实例或存储。loom-nav消费modules开关与host.inventory注册状态形成目录，再经原navigate/assistant.open执行。Ctrl+K由经纬页面面板接管，资料搜索搬移原面板并复用原服务；search.open可接收可见触发节点用于焦点返回。所有新增监听仍归workspace生命周期，无新增异步业务资源。
@@ -14,7 +37,7 @@
 
 ## 底层职责与产品方向
 
-业务能力的归属、底座职责和跨插件验收依据[项目总纲](product/项目介绍与规划.md)；本节记录相应的运行机制与实现边界。
+业务能力的归属、底座职责和跨插件验收依据[项目总纲](product/整体设计/项目总纲.md)；本节记录相应的运行机制与实现边界。
 
 产品以对象与事情保留背景和目标，课程与学习是首先落地的场景。宿主负责连接能力，业务规则由各插件提供；课程表不承担其他功能的总入口或所有数据的父容器。
 
@@ -70,7 +93,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 
 对象 Beta 提供手动主归属、聚合详情与原功能跳转；课次来源按原日期识别，事项可设多段独立投入，今天按原事项汇集。阶段时段可挂 phaseId；重复时段挂 occurrenceDate，完成原定那次而非执行移动后的日期。多对象、自动整组排期与完整领域工作台仍未实现。
 
-产品语言、示例和页面分工见[对象与事情设计](product/对象与事情设计.md)；字段、身份、查询、删除和迁移见[对象关联与迁移](design/对象关联与迁移.md)。
+产品语言、示例和页面分工见[对象与事情设计](product/整体设计/对象与事情设计.md)；字段、身份、查询、删除和迁移见[对象关联与迁移](design/对象关联与迁移.md)。
 
 ## 分层约束
 
@@ -82,7 +105,7 @@ AI助手也是可选插件，通过公共命令生成草稿并确认执行，不
 
 ## 当前与下一步的边界
 
-最新交付为 0.3.0，包含笔记 N1/N2、普通事项多时段与迁移包；本轮本地扩展课次来源、阶段/重复安排和公开提供者聚合查找。查找由 workspace 注册 search，调用业务公开查询而不读私有键；按类型/主归属与关键词过滤，不新增索引或正文副本。通用知识库、记账、外部插件与跨端数据互通仍按[路线图](ROADMAP.md)推进。保留外层 schema 与事项两份集合，没有迁移用户实际资料。
+最新交付为 0.3.0，包含笔记 N1/N2、普通事项多时段与迁移包；本轮本地扩展课次来源、阶段/重复安排和公开提供者聚合查找。查找由 workspace 注册 search，调用业务公开查询而不读私有键；按类型/主归属与关键词过滤，不新增索引或正文副本。通用知识库、记账、外部插件与跨端数据互通收录于[想法库](ideas/README.md)，按[下一轮任务](待完成任务库/README.md)选定范围推进。保留外层 schema 与事项两份集合，没有迁移用户实际资料。
 
 笔记界面名称与内部 journal/notes 身份分离。用途使用可选枚举，默认未分类；旧 daily/reflection/experience 在查询和显示层映射到见闻/复盘，权威记录及草稿保留原 kind，编辑未改变用途时也不重写。用途、标签与对象关联分别负责内容性质、主题与归属，归档/删除仍是独立状态。
 
@@ -118,3 +141,7 @@ workspace-transfer继续组织业务及附件；reminder-transfer只负责可迁
 对象通过notes.capture命令传发起对象，journal在新建草稿保留pendingObjectId；正式发布经现有跨键事务同时保存笔记与对象引用，草稿与正式记录分开，编辑不重新分配归属。今天仍是查询投影，只用公共items.toggle写原事项；日期计算复用planning纯函数，改期重复按原定日期完成。今天投影增加date用于点击前的跨日校验，未新建完成集合或改变插件装载机制。
 
 快速安排仍归items：item-schedule-ui负责小表单与同范围生命周期，items.schedule以打开时快照检查冲突，追加原executionSlots并沿用原子保存。时段ID在打开时确定以支持幂等重试；今天、日历、对象继续查询原记录，不另存今天任务或创建系统提醒。
+
+## 网页Demo工具数据与编辑入口 · 2026-11-16
+
+当前concept静态Demo的时间线/项目/日历共用原事项及记录编辑器；收件安排在显式保存规范事项时才移出原收件，撤销还原同一快照。独立工具增加可选tools备份数据（专注时长、文献清单），运行中的计时会话只留内存，关闭/移除暂停、离页清理；原桌面架构不变。具体提交点、兼容和本地验证见[网页契约](development/参赛概念页独立功能契约.md)及[当前交接](HANDOVER.md)。

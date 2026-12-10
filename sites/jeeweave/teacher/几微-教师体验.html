@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用一条虚构的调课通知，亲手体验几微如何把消息、课程和执行安排连起来。">
+  <meta name="robots" content="noindex, nofollow">
+  <title>几微 JeeWeave · 教师体验</title>
+  <style>
+:root {
+  color-scheme: light;
+  --paper: #fff;
+  --canvas: #f4f6fb;
+  --ink: #14213d;
+  --muted: #445572;
+  --line: #dbe2ee;
+  --blue: #254bcc;
+  --blue-dark: #193bb4;
+  --blue-faint: #edf2ff;
+  --focus: #3659d4;
+  --caution: #8c3d20;
+  --green: #145d4c;
+  font-family: "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-size: 100%;
+  color: var(--ink);
+  background: var(--canvas);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; line-height: 1.65; }
+button, textarea { font: inherit; }
+a { color: var(--blue-dark); text-underline-offset: .23em; }
+button, a, textarea, input { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+::selection { color: var(--ink); background: #dce6ff; }
+[hidden] { display: none !important; }
+p, h1, h2, h3, dl, blockquote { margin: 0; }
+h1, h2, h3 { line-height: 1.25; }
+[id] { scroll-margin-top: 1.5rem; }
+
+.wrap { width: min(74rem, calc(100% - 4rem)); margin-inline: auto; }
+.sr-only, .skip:not(:focus) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip:focus { position: fixed; top: .75rem; left: .75rem; z-index: 2; padding: .6rem 1rem; background: var(--paper); }
+.topbar { border-bottom: 1px solid var(--line); background: var(--paper); }
+.topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.25rem; }
+.brand { display: inline-flex; min-width: 0; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; }
+.brand strong { font-size: 1.14rem; }
+.brand > span:last-child { color: var(--muted); font-size: .85rem; letter-spacing: .02em; }
+.mark { position: relative; display: grid; place-content: center; gap: 3px; width: 2rem; height: 2rem; border-radius: .5rem; background: var(--blue); }
+.mark i { display: block; width: .9rem; height: 1px; background: #fff; transform: rotate(-22deg); }
+.mark i:nth-child(2) { width: 1rem; }
+.topbar nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); }
+.topbar nav a { display: inline-flex; min-height: 2.75rem; align-items: center; color: var(--muted); font-size: .92rem; text-decoration: none; }
+.topbar nav a:hover { color: var(--blue-dark); text-decoration: underline; }
+
+.opening { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.05fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; padding-block: clamp(2.75rem, 6vw, 6rem); }
+.intro { padding-block: clamp(.25rem, 3.1vw, 2.75rem) 0; min-width: 0; }
+.intro h1 { font-family: "Songti SC", "Noto Serif CJK SC", "SimSun", serif; font-weight: 700; font-size: clamp(2.25rem, 4vw, 3.55rem); letter-spacing: -.038em; line-height: 1.14; text-wrap: balance; }
+.intro-copy { margin-top: 1.5rem; font-size: clamp(1.05rem, 1.55vw, 1.25rem); color: var(--muted); max-width: 24em; line-height: 1.75; }
+.brief { margin-top: 2rem; padding: 1.15rem 0 0; border-top: 1px solid #bfcbe2; max-width: 26rem; }
+.brief p { color: var(--ink); }
+.brief span { display: block; margin-top: .7rem; font-size: .875rem; color: var(--muted); }
+.demo-availability { margin-top: .35rem; }
+.intro-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem 1.2rem; margin-top: 1.55rem; }
+.button { display: inline-flex; justify-content: center; align-items: center; min-height: 2.75rem; padding: .52rem 1rem; border: 1px solid transparent; border-radius: .6rem; cursor: pointer; font-weight: 650; line-height: 1.35; font-size: .94rem; text-decoration: none; transition: background-color 140ms ease, color 140ms ease, transform 140ms ease; }
+.button:active { transform: scale(.98); }
+.primary { background: var(--blue); color: #fff; }
+.primary:hover { background: var(--blue-dark); }
+.secondary { border-color: var(--line); background: var(--paper); color: var(--blue-dark); }
+.secondary:hover, .quiet:hover { background: var(--blue-faint); }
+.quiet { background: transparent; color: var(--blue-dark); padding-inline: .55rem; }
+.compact { font-size: .875rem; }
+.text-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+
+.workbench { min-width: 0; background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; overflow: hidden; }
+.workbench-head { display: flex; align-items: center; gap: .75rem; padding: 1.25rem 1.45rem; border-bottom: 1px solid var(--line); }
+.object-mark { width: 2.6rem; height: 2.6rem; display: grid; flex: 0 0 2.6rem; place-items: center; color: var(--blue-dark); background: var(--blue-faint); border-radius: .6rem; font-weight: 700; }
+.workbench-head h2 { font-size: 1.18rem; }
+.workbench-head p, .meta { font-size: .875rem; color: var(--muted); }
+.workbench-head p { margin-top: .1rem; }
+.workbench-head #reset { margin-left: auto; flex: 0 0 auto; }
+.flow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); list-style: none; margin: 0; padding: 0 1.45rem; border-bottom: 1px solid var(--line); }
+.flow li { position: relative; padding: .73rem .15rem; color: var(--muted); text-align: center; font-size: .875rem; }
+.flow li[aria-current="step"] { color: var(--blue-dark); font-weight: 700; }
+.flow li[aria-current="step"]::after { position: absolute; content: ""; left: 16%; right: 16%; bottom: -1px; height: 2px; background: var(--blue); }
+.flow li.done { color: var(--green); }
+.stage { padding: 1.4rem 1.45rem 1.25rem; }
+.source { background: var(--blue-faint); padding: 1.05rem 1.1rem 1.15rem; border-radius: .65rem; }
+.source h3 { margin-top: .32rem; font-size: 1.18rem; }
+.source blockquote { margin-top: .65rem; }
+.source blockquote span { color: var(--blue-dark); font-weight: 700; }
+.schedule { display: grid; margin-top: .8rem; }
+.schedule div { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; padding-block: .56rem; border-bottom: 1px solid var(--line); }
+.schedule dt { color: var(--muted); }
+.schedule dd { margin: 0; font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+.schedule .conflict { color: var(--caution); }
+.stage-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem; margin-top: 1.1rem; }
+.stage-footer > span { color: var(--muted); font-size: .875rem; }
+.stage-title { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.stage-title h3 { font-size: 1.18rem; }
+.inline-source { padding: .62rem .8rem; margin-top: .45rem; font-size: .94rem; background: var(--blue-faint); border-radius: .45rem; }
+.summary { margin-top: .15rem; }
+.editor-toggle { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: .32rem; width: fit-content; padding: .23rem; border-radius: .6rem; background: var(--canvas); }
+.editor-toggle button { border: 1px solid transparent; border-radius: .45rem; padding: .3rem .65rem; min-height: 2.5rem; color: var(--muted); background: transparent; cursor: pointer; font-size: .875rem; }
+.editor-toggle button[aria-pressed="true"] { background: var(--paper); border-color: var(--line); color: var(--blue-dark); font-weight: 700; }
+.editor { margin-top: .72rem; }
+.editor fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+.editor legend, .editor > label { font-size: .91rem; font-weight: 700; }
+.editor p + p { margin-top: .35rem; }
+.editor .button { margin-top: .5rem; }
+.time-options { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .45rem; }
+.time-options label { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; border: 1px solid var(--line); padding: .35rem .48rem; border-radius: .5rem; cursor: pointer; font-size: .89rem; font-variant-numeric: tabular-nums; }
+.time-options label:has(input:checked) { border-color: #96acef; background: var(--blue-faint); color: var(--blue-dark); }
+input[type="radio"] { accent-color: var(--blue); margin: 0; }
+textarea { display: block; width: 100%; min-width: 0; resize: vertical; border: 1px solid #bfcce0; border-radius: .5rem; padding: .65rem .76rem; background: var(--paper); color: var(--ink); caret-color: var(--blue); }
+textarea::placeholder { color: #536280; }
+#command { margin-top: .38rem; background: #f9faff; font-family: ui-monospace, Consolas, monospace; font-size: .875rem; }
+#command-hint { margin-top: .35rem; }
+.error { color: #a22222; font-size: .9rem; }
+.draft-summary, .result-note { margin-top: .8rem; color: var(--green); font-size: .92rem; }
+.timeline { list-style: none; padding: 0; margin: .55rem 0 .65rem; }
+.timeline li { display: grid; grid-template-columns: minmax(6.8rem, 8.9rem) 1fr; gap: .6rem; padding: .68rem 0; border-bottom: 1px solid var(--line); }
+.timeline time { font-variant-numeric: tabular-nums; color: var(--blue-dark); font-weight: 700; }
+.timeline span { display: block; font-size: .875rem; color: var(--muted); }
+details summary { color: var(--blue-dark); font-weight: 700; cursor: pointer; padding: .5rem 0; }
+details p { margin: .3rem 0 .6rem; }
+.no-script { color: var(--caution); margin: 1rem; }
+
+.below { padding-block: clamp(2.5rem, 5.3vw, 4.75rem); border-top: 1px solid #c8d3e8; }
+.section-intro { max-width: 50rem; }
+.section-intro h2 { font-size: clamp(1.85rem, 3.2vw, 2.85rem); letter-spacing: -.035em; line-height: 1.2; }
+.section-intro p { color: var(--muted); margin-top: .75rem; }
+.design-list { margin-top: 1.6rem; border-bottom: 1px solid var(--line); }
+.design-list div { display: grid; grid-template-columns: minmax(12.5rem, .36fr) 1fr; gap: .45rem 1rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+.design-list dt { font-weight: 700; }
+.design-list dd { margin: 0; color: var(--muted); max-width: 49rem; }
+
+
+
+
+
+
+
+
+
+
+
+
+.footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem 1rem; border-top: 1px solid #c8d3e8; color: var(--muted); font-size: .875rem; padding-block: 1.25rem 2.25rem; }
+
+@media (max-width: 60rem) {
+  .opening { gap: 1.7rem; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .wrap { width: calc(100% - 2.75rem); }
+}
+@media (max-width: 47rem) {
+  .opening { grid-template-columns: 1fr; gap: 1.6rem; padding-block: 1.9rem 2.65rem; }
+  .intro { padding-top: 0; }
+  .intro h1 { font-size: clamp(2.42rem, 8.7vw, 4.3rem); }
+  .brief { margin-top: .95rem; padding-top: .65rem; }
+  .intro-copy { margin-top: .8rem; }
+  .intro-actions { margin-top: .8rem; }
+  .workbench-head { padding: .88rem .92rem; }
+  .flow { padding-inline: .74rem; }
+  .stage { padding: .9rem .92rem 1rem; }
+
+
+}
+@media (max-width: 31rem) {
+  .wrap { width: calc(100% - 1.5rem); }
+  .brand > span:last-child { display: none; }
+  .topbar-inner { min-height: 3.6rem; }
+  .design-list div { grid-template-columns: 1fr; }
+  .time-options { grid-template-columns: 1fr; }
+  .timeline li { grid-template-columns: 1fr; gap: .1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .button { transition: none; }
+}
+
+.assembly { margin-top: 1.65rem; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr); align-items: stretch; border: 1px solid var(--line); border-radius: .9rem; background: var(--paper); overflow: hidden; }
+.assembly-object, .assembly-skill { padding: clamp(1rem, 2.8vw, 1.8rem); min-width: 0; }
+.assembly-heading { display: flex; align-items: center; gap: .7rem; margin-bottom: .9rem; }
+.assembly-heading h3, .assembly-skill h3 { font-size: 1.24rem; }
+.assembly-skill { background: var(--blue-faint); }
+.assembly-skill h3 { margin-block: .25rem .65rem; }
+.assembly-skill details { margin-top: .7rem; }
+.assembly-skill ol { margin-block: .6rem; padding-inline-start: 1.35rem; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; cursor: pointer; padding: .65rem 0; border-top: 1px solid var(--line); }
+.switch-row strong, .switch-row small { display: block; }
+.switch-row small { color: var(--muted); font-size: .875rem; }
+.switch-row input { appearance: none; position: relative; flex: 0 0 2.8rem; width: 2.8rem; height: 1.58rem; margin: 0; border: 1px solid #8192b2; border-radius: 1rem; background: #e2e9f7; cursor: pointer; transition: background-color 180ms ease; }
+.switch-row input::before { position: absolute; top: .16rem; left: .16rem; display: block; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #fff; content: ""; transition: transform 180ms ease; }
+.switch-row input:checked { background: var(--blue); border-color: var(--blue); }
+.switch-row input:checked::before { transform: translateX(1.25rem); }
+.switch-row input:disabled { cursor: default; opacity: .55; }
+.object-data { margin: 0 0 .7rem; padding: .6rem .74rem; border-radius: .45rem; background: var(--canvas); }
+.assembly-status, .prototype-note { margin-top: .8rem; color: var(--muted); }
+.skill-actions { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0 .35rem; }
+button:disabled { cursor: default; opacity: .62; }
+.checklist { list-style: none; padding: 0; margin: .35rem 0 0; }
+.checklist label { display: flex; align-items: flex-start; gap: .5rem; padding-block: .34rem; }
+.checklist input { accent-color: var(--blue); margin-top: .42rem; }
+.stage:not([hidden]) { animation: appear 180ms ease-out; }
+@keyframes appear { from { opacity: .55; } to { opacity: 1; } }
+@media (max-width: 47rem) { .assembly { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .stage:not([hidden]) { animation: none; } .switch-row input, .switch-row input::before { transition: none; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a href="#main" class="brand" aria-label="几微 JeeWeave，返回开头"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><strong>几微</strong><span>JeeWeave</span></a>
+      <nav aria-label="页面导航"><a href="#experience">体验</a><a href="#design">卖点</a><a href="#product-plan">发展方向</a></nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap opening" aria-labelledby="headline">
+      <div class="intro">
+        <h1 id="headline">一条调课通知，<br>接下来怎么安排？</h1>
+        <p class="intro-copy">几微是一款按需组装的个人工作台。把通知、课次和待做的事收进同一个课程对象，再给下一步找到时间。</p>
+        <div class="brief">
+          <p>您为《工程设计导论》备课时收到调课通知。原定备课时间又与毕业答辩冲突，需要另找半小时准备课件和通知草稿。学生作业的提交截止照常。</p>
+          <span>约 3 分钟 · 虚构教学场景</span>
+        </div>
+        <div class="intro-actions"><a class="button primary" href="#experience">开始体验</a><a class="text-link" href="https://jeeweave-jvcwncypndb.qoder.zone/?experience=1" target="_blank" rel="noopener noreferrer">打开完整工作台</a></div>
+        <p class="meta demo-availability">完整 Demo 可在电脑和手机浏览器体验。</p>
+      </div>
+
+      <section class="workbench" id="experience" aria-labelledby="experience-title">
+        <div class="workbench-head">
+          <div class="object-mark" aria-hidden="true">课</div>
+          <div><h2 id="experience-title">工程设计导论</h2><p>课程对象 · 调课与备课</p></div>
+          <button id="reset" class="button quiet compact" type="button" hidden>重新体验</button>
+        </div>
+        <ol class="flow" aria-label="体验进度"><li aria-current="step">核对通知</li><li>预览调整</li><li>查看结果</li></ol>
+        <noscript><p class="no-script">开启浏览器 JavaScript 即可操作本页演示，也可以继续阅读下方的设计说明。</p></noscript>
+
+        <div class="stage" id="source-stage">
+          <div class="source">
+            <p class="meta">教学秘书群通知 · 周三 17:20</p>
+            <h3 tabindex="-1">本周工程设计导论调课</h3>
+            <blockquote>原定周四 14:00 的课，改到<span>周五 10:00</span>，教室仍为 A302。学生作业仍在周日 20:00 截止。</blockquote>
+          </div>
+          <dl class="schedule" aria-label="目前的个人安排">
+            <div><dt>原备课安排</dt><dd>周四 11:00–11:30</dd></div>
+            <div><dt>冲突</dt><dd class="conflict">周四 11:00 参加毕业答辩</dd></div>
+          </dl>
+          <div class="stage-footer"><span>在这个对象内核对原文与安排。</span><button class="button primary" id="prepare" type="button">整理这条通知</button></div>
+        </div>
+
+        <div class="stage" id="preview-stage" hidden>
+          <div class="stage-title"><h3 tabindex="-1">核对调整草稿</h3><button id="show-source" class="button quiet compact" type="button" aria-expanded="false" aria-controls="preview-source">查看原通知</button></div>
+          <p id="preview-source" class="inline-source" hidden>周四 14:00 的课改到周五 10:00，教室 A302，学生作业周日 20:00 截止。</p>
+          <dl class="schedule summary" aria-label="调课信息">
+            <div><dt>上课时间</dt><dd>周四 14:00 改为 <strong>周五 10:00</strong></dd></div>
+            <div><dt>作业截止</dt><dd>周日 20:00 · 保留</dd></div>
+          </dl>
+          <div class="editor-toggle" role="group" aria-label="草稿编辑方式">
+            <button type="button" data-editor="form" aria-pressed="true">表单</button>
+            <button type="button" data-editor="command" aria-pressed="false">命令</button>
+            <button type="button" data-editor="assistant" aria-pressed="false">助手示意</button>
+          </div>
+          <div id="form-editor" class="editor">
+            <fieldset><legend>给备课选一个空档</legend><div class="time-options">
+              <label><input type="radio" name="slot" value="thursday" checked> 周四 16:30–17:00</label>
+              <label><input type="radio" name="slot" value="friday"> 周五 08:30–09:00</label>
+            </div></fieldset>
+          </div>
+          <div id="command-editor" class="editor" hidden>
+            <label for="command">备课时段对应的命令</label>
+            <textarea id="command" rows="2" spellcheck="false" aria-describedby="command-hint command-error"></textarea>
+            <p id="command-hint" class="meta">可把时间改为 <code>2026-12-04T08:30</code>，再选「更新草稿」。</p>
+            <p id="command-error" class="error" role="alert" hidden></p>
+            <button type="button" class="button secondary compact" id="apply-command">更新草稿</button>
+          </div>
+          <div id="assistant-editor" class="editor" hidden>
+            <p class="meta">课次调整里的 AI 协助 · 预设示例</p>
+            <p>周四上午已有答辩。建议周四 16:30 用半小时更新课件、准备通知稿。作业截止仍是周日 20:00。</p>
+            <button type="button" class="button secondary compact" id="apply-suggestion">采用建议时段</button>
+          </div>
+          <p id="draft-summary" class="draft-summary" aria-live="polite"></p>
+          <div class="stage-footer"><button class="button quiet" id="cancel" type="button">取消草稿</button><button class="button primary" id="confirm" type="button">确认示例安排</button></div>
+        </div>
+
+        <div class="stage" id="result-stage" hidden>
+          <div class="stage-title"><h3 tabindex="-1">课程安排已更新</h3><button class="button quiet compact" id="undo" type="button">撤销</button></div>
+          <p class="result-note" id="result-note">示例已保存到本次演示。通知草稿可以查看。</p>
+          <ol class="timeline" aria-label="确认后的安排">
+            <li><time id="result-prep"></time><strong>备课与准备通知</strong></li>
+            <li><time>周五 10:00</time><strong>工程设计导论 · A302</strong></li>
+            <li><time>周日 20:00</time><div><strong>作业提交截止</strong><span>和原通知一致</span></div></li>
+          </ol>
+          <details class="notice-draft"><summary>查看给学生的通知草稿</summary><p>各位同学，本周《工程设计导论》调整至周五 10:00，教室 A302。作业仍在周日 20:00 截止，请按原要求提交。</p></details>
+          <div class="stage-footer"><span>体验页未发送任何通知。</span><a href="#assemble" class="button primary">试试组件与经验</a></div>
+        </div>
+        <p id="announcement" class="sr-only" role="status"></p>
+      </section>
+    </section>
+
+    <section id="design" class="wrap below" aria-labelledby="design-title">
+      <div class="section-intro"><h2 id="design-title">几微的设计特色</h2><p>从同一条通知出发，把课程、资料、安排和下一步操作放到同一个对象里。</p></div>
+      <dl class="design-list">
+        <div><dt>围绕对象，按需组装</dt><dd>课程对象保留通知、课次、材料和安排。启停组件会改变工作台上能用的入口，原记录仍可找回。</dd></div>
+        <div><dt>简约界面，iOS 风交互反馈</dt><dd>先呈现眼下要核对的内容，详细信息按需展开。点按有即时反馈，预览、确认和撤销有连续的状态变化。</dd></div>
+        <div><dt>页面、命令和 AI 共用操作</dt><dd>上方预览的表单和命令可以互相更新。助手会出现在正在处理的功能里，例如在课次调整时建议备课空档。助手示意使用预设内容，写入前仍由人确认。</dd></div>
+        <div><dt>Tool 与 Skill 各有用处</dt><dd>查空档、改安排和勾核对项是工具（Tool）；「调课以后先检查哪些事」是经验（Skill）。几微的工作台底座（Harness）把它们接到同一个课程对象上。</dd></div>
+      </dl>
+    </section>
+
+    <section id="assemble" class="wrap below" aria-labelledby="assemble-title">
+      <div class="section-intro"><h2 id="assemble-title">把经验用进这门课</h2><p>下面是一个可操作的设计原型。您可以切换课程组件，再把调课经验应用到自己的课程对象。</p></div>
+      <div class="assembly">
+        <div class="assembly-object">
+          <div class="assembly-heading"><div class="object-mark" aria-hidden="true">课</div><div><h3>工程设计导论</h3><p class="meta">课程对象 · 组件可按需开关</p></div></div>
+          <label class="switch-row"><span><strong>课程资料</strong><small>用当前课程对象保存课件和来源</small></span><input type="checkbox" id="materials-toggle" checked></label>
+          <p id="materials-panel" class="object-data">周五课堂课件 · 待更新</p>
+          <label class="switch-row"><span><strong>课前核对插件</strong><small>免费 Tool · 示例扩展</small></span><input type="checkbox" id="checklist-toggle" disabled></label>
+          <div id="checklist-panel" class="object-data" hidden>
+            <p id="checklist-count" role="status"></p>
+            <ul id="personal-checklist" class="checklist"></ul>
+          </div>
+          <p id="assembly-status" class="meta assembly-status" role="status">先预览经验清单，再选择是否应用。</p>
+        </div>
+        <div class="assembly-skill">
+          <p class="meta">经验社区 · 规划示例</p>
+          <h3>调课后的三项核对</h3>
+          <p>一位教师分享了自己的调课方法。作者可以上传说明，也可以附上可操作计划，这份示例提供两者。</p>
+          <details id="skill-preview">
+            <summary>预览可操作计划</summary>
+            <p>将给当前课程对象添加 3 个核对项。原课次和作业截止照常保留。</p>
+            <ol id="skill-steps"><li>核对新课次、地点和班级。</li><li>确认备课时间与课件。</li><li>核对给学生的通知草稿。</li></ol>
+            <div class="skill-actions">
+              <button type="button" class="button secondary" id="install-checklist">安装并启用示例插件</button>
+              <button type="button" class="button primary" id="apply-skill" disabled>应用到这门课</button>
+            </div>
+            <p id="skill-status" class="meta" role="status">应用前需要启用免费的课前核对插件。</p>
+          </details>
+        </div>
+      </div>
+      <p class="prototype-note">正式产品方向包括开放接口、借助 AI 编写插件，以及经验社区。此原型在浏览器内模拟安装和应用，使用虚构资料。</p>
+    </section>
+
+    <section id="product-plan" class="wrap below" aria-labelledby="product-plan-title">
+      <div class="section-intro"><h2 id="product-plan-title">产品发展方向</h2></div>
+      <dl class="design-list">
+        <div><dt>商业化设想</dt><dd>基础功能和插件免费。会员计划提供官方云端存储、面向记录的 AI 和铢积分。社区可用铢获取他人分享的办事经验或可导入计划。</dd></div>
+        <div><dt>长期目标：换设备接着用</dt><dd>在手机记录的通知，回到电脑还能接着处理原事项和安排，再从网页查看同一份进度。是否同步以及使用自己的网盘、iCloud 或官方存储，由用户选择。多端互通属于后续规划。</dd></div>
+      </dl>
+    </section>
+  </main>
+  <footer class="wrap footer"><strong>几微 JeeWeave</strong><span>教师体验材料 · 场景、通知与时间均为虚构</span></footer>
+  <script>
+(() => {
+  'use strict';
+
+  const byId = (id) => document.getElementById(id);
+  const slots = {
+    thursday: { label: '周四 16:30–17:00', start: '2026-12-03T16:30' },
+    friday: { label: '周五 08:30–09:00', start: '2026-12-04T08:30' }
+  };
+  const stages = ['source', 'preview', 'result'];
+  const flow = [...document.querySelectorAll('.flow li')];
+  const editors = [...document.querySelectorAll('[data-editor]')];
+  const command = byId('command');
+  let slot = 'thursday';
+  let dirty = false;
+
+  function announce(message) {
+    byId('announcement').textContent = message;
+  }
+
+  function showStage(stage) {
+    stages.forEach((name, index) => {
+      byId(name + '-stage').hidden = name !== stage;
+      if (name === stage) flow[index].setAttribute('aria-current', 'step');
+      else flow[index].removeAttribute('aria-current');
+      flow[index].classList.toggle('done', index < stages.indexOf(stage));
+    });
+    byId('reset').hidden = stage === 'source';
+    byId(stage + '-stage').querySelector('h3').focus({ preventScroll: true });
+  }
+
+  function showEditor(selected) {
+    for (const button of editors) {
+      const name = button.dataset.editor;
+      button.setAttribute('aria-pressed', String(name === selected));
+      byId(name + '-editor').hidden = name !== selected;
+    }
+  }
+
+  function showCommandError(message) {
+    const error = byId('command-error');
+    error.textContent = message;
+    error.hidden = !message;
+    command.setAttribute('aria-invalid', String(Boolean(message)));
+  }
+
+  function updateSlot(next) {
+    slot = next;
+    dirty = false;
+    document.querySelector('input[name="slot"][value="' + next + '"]').checked = true;
+    command.value = '/schedule.move --target @lesson-prep --start ' + slots[next].start;
+    byId('draft-summary').textContent = '备课时段 · 周四 11:00–11:30 改为 ' + slots[next].label;
+    showCommandError('');
+  }
+
+  function resetExperience(message) {
+    updateSlot('thursday');
+    showEditor('form');
+    byId('preview-source').hidden = true;
+    byId('show-source').setAttribute('aria-expanded', 'false');
+    byId('show-source').textContent = '查看原通知';
+    document.querySelector('.notice-draft').open = false;
+    showStage('source');
+    announce(message);
+  }
+
+  byId('prepare').addEventListener('click', () => {
+    updateSlot('thursday');
+    showStage('preview');
+    announce('请核对调课信息，并为备课选择时段。');
+  });
+
+  byId('show-source').addEventListener('click', (event) => {
+    const source = byId('preview-source');
+    source.hidden = !source.hidden;
+    event.currentTarget.setAttribute('aria-expanded', String(!source.hidden));
+    event.currentTarget.textContent = source.hidden ? '查看原通知' : '收起原通知';
+  });
+
+  for (const button of editors) {
+    button.addEventListener('click', () => showEditor(button.dataset.editor));
+  }
+
+  for (const option of document.querySelectorAll('input[name="slot"]')) {
+    option.addEventListener('change', () => updateSlot(option.value));
+  }
+
+  command.addEventListener('input', () => {
+    dirty = true;
+    showCommandError('');
+  });
+
+  byId('apply-command').addEventListener('click', () => {
+    const parts = command.value.trim().split(/\s+/);
+    const options = new Map();
+    let valid = parts.shift() === '/schedule.move' && parts.length === 4;
+    for (let i = 0; valid && i < parts.length; i += 2) {
+      const key = parts[i];
+      valid = ['--target', '--start'].includes(key) && !options.has(key);
+      options.set(key, parts[i + 1]);
+    }
+    const match = Object.entries(slots).find(([, value]) => value.start === options.get('--start'));
+    if (!valid || options.get('--target') !== '@lesson-prep' || !match) {
+      showCommandError('请保留备课目标，并选择示例中提供的两个时段之一：2026-12-03T16:30 或 2026-12-04T08:30。');
+      command.focus();
+      return;
+    }
+    updateSlot(match[0]);
+    announce('命令已更新草稿，表单同步为' + slots[slot].label + '。');
+  });
+
+  byId('apply-suggestion').addEventListener('click', () => {
+    updateSlot('thursday');
+    announce('已采用周四 16:30 的建议。');
+  });
+
+  byId('cancel').addEventListener('click', () => resetExperience('已取消草稿，课程和备课的示例状态已恢复。'));
+  byId('reset').addEventListener('click', () => resetExperience('已重新开始体验。'));
+
+  byId('confirm').addEventListener('click', () => {
+    if (dirty) {
+      showEditor('command');
+      showCommandError('命令有尚未应用的修改。请先选「更新草稿」，或在表单重新选择时段。');
+      command.focus();
+      return;
+    }
+    byId('result-prep').textContent = slots[slot].label;
+    showStage('result');
+    announce('已确认示例安排。学生作业仍在周日 20:00 截止。');
+  });
+
+  byId('undo').addEventListener('click', () => {
+    showEditor('form');
+    showStage('preview');
+    announce('刚才的示例安排已撤销。您可以再次预览和确认。');
+  });
+
+  const materialToggle = byId('materials-toggle');
+  const checklistToggle = byId('checklist-toggle');
+  const installButton = byId('install-checklist');
+  const applySkillButton = byId('apply-skill');
+  const checklist = byId('personal-checklist');
+  let skillApplied = false;
+
+  materialToggle.addEventListener('change', () => {
+    byId('materials-panel').hidden = !materialToggle.checked;
+    byId('assembly-status').textContent = materialToggle.checked
+      ? '课程资料已重新显示，原有课件记录已找回。'
+      : '已隐藏课程资料。重新开启即可找回原有课件记录。';
+  });
+
+  function refreshSkillView() {
+    byId('checklist-panel').hidden = !checklistToggle.checked || !skillApplied;
+    applySkillButton.disabled = !checklistToggle.checked || skillApplied;
+    installButton.disabled = checklistToggle.checked;
+    installButton.textContent = checklistToggle.checked ? '示例插件已启用' : checklistToggle.disabled ? '安装并启用示例插件' : '重新启用示例插件';
+    byId('skill-status').textContent = skillApplied
+      ? '已生成独立的课程清单，来源为「调课后的三项核对」。'
+      : checklistToggle.checked ? '插件已启用，可以应用计划。' : '应用前需要启用免费的课前核对插件。';
+  }
+
+  installButton.addEventListener('click', () => {
+    checklistToggle.disabled = false;
+    checklistToggle.checked = true;
+    refreshSkillView();
+    byId('assembly-status').textContent = '课前核对插件已启用。应用计划后，会在此对象显示核对项。';
+    if (!skillApplied) applySkillButton.focus();
+  });
+
+  checklistToggle.addEventListener('change', () => {
+    refreshSkillView();
+    byId('assembly-status').textContent = checklistToggle.checked
+      ? '课前核对插件已重新启用。'
+      : '课前核对插件已停用，之前的核对状态仍然保留。';
+  });
+
+  function updateChecklistCount() {
+    const done = checklist.querySelectorAll('input:checked').length;
+    const total = checklist.querySelectorAll('input').length;
+    byId('checklist-count').textContent = '课前核对 · 已完成 ' + done + ' / ' + total + ' 项';
+  }
+
+  applySkillButton.addEventListener('click', () => {
+    if (!checklistToggle.checked || skillApplied) return;
+    for (const step of document.querySelectorAll('#skill-steps li')) {
+      const li = document.createElement('li');
+      const label = document.createElement('label');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.addEventListener('change', updateChecklistCount);
+      label.append(check, document.createTextNode(step.textContent));
+      li.append(label);
+      checklist.append(li);
+    }
+    skillApplied = true;
+    applySkillButton.textContent = '已应用到这门课';
+    updateChecklistCount();
+    refreshSkillView();
+    byId('assembly-status').textContent = '调课核对清单已加入工程设计导论，您可以勾选每一项。';
+    checklist.querySelector('input').focus();
+  });
+})();
+  </script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { loomDestinations, loomLayoutBands, loomLayoutKeys, loomBandGroups, loomGroups, loomScaleEntries } from './loom-catalog.mjs';
+import { designIcon } from './design-icons.mjs';
 import { loomLayouts } from './skeleton.mjs';
 import { loomShortcuts } from './loom-pages.mjs';
 
@@ -14,8 +15,8 @@ const loomCommands = [
 ];
 export function createLoomNav({host,surface,bindings,modules,active,feedback,openSearch,blocked}) {
   const chrome=document.createElement('div');chrome.className='loom-chrome';
-  // 页头只留查找与页面命令；骨架、织法与配色切换统一收在设置页。
-  chrome.innerHTML='<header class="loom-heading"><span class="loom-wordmark">几微 · 经纬</span><span class="loom-location" role="status"></span><div class="loom-head-acts"><button type="button" data-loom-search>查找资料</button><button type="button" data-loom-command>全部页面 <kbd>Ctrl P</kbd></button></div></header><div class="loom-record-search"></div><p class="loom-feedback" role="status" aria-live="polite"></p><div class="loom-toast" role="status" aria-live="polite" hidden><span class="loom-toast-text"></span><button type="button" data-loom-undo>撤销 <kbd>Ctrl Z</kbd></button></div>';
+  // 页头提供助手、查找与页面命令；骨架、织法与配色切换统一收在设置页。
+  chrome.innerHTML='<header class="loom-heading"><span class="loom-wordmark">几微 · 经纬</span><span class="loom-location" role="status"></span><div class="loom-head-acts"><button type="button" class="loom-assistant-entry" data-loom-assistant>'+designIcon('ai',14)+'<span>全局助手</span></button><button type="button" data-loom-search>查找资料</button><button type="button" data-loom-command>全部页面 <kbd>Ctrl P</kbd></button></div></header><div class="loom-record-search"></div><p class="loom-feedback" role="status" aria-live="polite"></p><div class="loom-toast" role="status" aria-live="polite" hidden><span class="loom-toast-text"></span><button type="button" data-loom-undo>撤销 <kbd>Ctrl Z</kbd></button></div>';
   surface.prepend(chrome);
   // 四条布局的条带一次建好，按「布局 + 槽位」分组；CSS 只显示当前布局，隐藏的条带不进 Tab 与朗读顺序。
   const bands=new Map(),slots=new Map();
@@ -70,7 +71,7 @@ export function createLoomNav({host,surface,bindings,modules,active,feedback,ope
   const filter=()=>{const query=input.value.trim().toLowerCase();const pages=catalog.filter(p=>p.status!=='已关闭'&&p.status!=='暂不可用'&&(p.name.toLowerCase().includes(query)||p.id.includes(query)||(p.pluginName||'').toLowerCase().includes(query)));const commands=loomCommands.filter(([id,label])=>host.inventory().commands.includes(id)&&(!query||label.toLowerCase().includes(query)));const nodes=[];for(const group of Object.keys(loomGroups)){const items=pages.filter(p=>p.group===group);if(!items.length)continue;if(!(group==='home'&&items.length===1))nodes.push(setLabel(loomGroups[group].name,items.length));nodes.push(...items.map(page=>makeLink(page,{meta:true})));}if(commands.length)nodes.push(setLabel('命令',commands.length),...commands.map(makeCommand));results.replaceChildren(...nodes);palette.querySelector('[data-command-status]').textContent=pages.length||commands.length?`${pages.filter(p=>!p.status).length} 个页面 · ${commands.length} 条命令；按插件分组，上下键选择，Enter 打开`:'没有匹配页面，请更换名称。';};
   const fillBands=()=>{for(const [layoutId,defs] of Object.entries(loomLayoutBands)) for(const def of defs){const el=bands.get(`${layoutId}::${def.band}`);const groups=loomBandGroups(layoutId,def,catalog);if(def.roles){el.replaceChildren(...(groups[0]?.entries||[]).map(entry=>makeLink(entry.page,{name:entry.name,copy:entry.copy})));continue;}el.replaceChildren(...groups.map(group=>{const box=document.createElement('span');box.className='loom-set';box.dataset.loomSet=group.id;if(!(group.id==='home'&&group.entries.length===1))box.append(setLabel(group.label,group.entries.length));const links=document.createElement('span');links.className='loom-set-links';links.append(...group.entries.map(entry=>makeLink(entry.page)));box.append(links);return box;}));}};
   const render=()=>{
-    if(disposed)return;catalog=loomDestinations(modules(),host.inventory());const next=JSON.stringify([catalog,currentLayout]);
+    if(disposed)return;catalog=loomDestinations(modules(),host.inventory());chrome.querySelector('[data-loom-assistant]').hidden=!catalog.some(page=>page.id==='assistant'&&!page.status);const next=JSON.stringify([catalog,currentLayout]);
     if(signature!==next){
       const focused=document.activeElement?.dataset.loomGo;
       signature=next;fillBands();if(palette.open)filter();
@@ -98,8 +99,8 @@ export function createLoomNav({host,surface,bindings,modules,active,feedback,ope
   const step=delta=>{const list=available();if(list.length<2)return;const at=list.findIndex(page=>page.id===active());const next=list[(at<0?0:at+delta+list.length)%list.length];if(next&&next.id!==active())go(next.id);};
   const openKeys=()=>{if(disposed)return;if(document.querySelector('dialog[open]:not(#loom-command-panel)')){report(Error('请先保存或关闭当前编辑面板。'));return;}closePalette(false);if(keysPanel.open){closeKeys();return;}keysPanel.showModal();keysPanel.querySelector('[data-keys-close]').focus();};
   const openPalette=()=>{if(disposed)return;if(document.querySelector('dialog[open]:not(#loom-command-panel)')){report(Error('请先保存或关闭当前编辑面板，再打开页面命令。'));return;}if(palette.open){closePalette();return;}paletteOpener=document.activeElement;input.value='';render();filter();palette.showModal();input.focus();};
-  listen(chrome,'click',event=>{const b=event.target.closest('button');if(!b)return;if(b.hasAttribute('data-loom-go'))go(b.dataset.loomGo);else if(b.hasAttribute('data-loom-command'))openPalette();else if(b.hasAttribute('data-loom-search')){close();openSearch(b);}else if(b.hasAttribute('data-loom-undo'))undo();});
-  listen(palette,'click',event=>{const b=event.target.closest('button');if(!b)return;if(b.hasAttribute('data-loom-run')){closePalette(false);try{host.run(b.dataset.loomRun);}catch(error){report(error);}}else if(b.hasAttribute('data-loom-go'))go(b.dataset.loomGo);else if(b.hasAttribute('data-command-close'))closePalette();});
+  listen(chrome,'click',event=>{const b=event.target.closest('button');if(!b)return;if(b.hasAttribute('data-loom-assistant'))go('assistant');else if(b.hasAttribute('data-loom-go'))go(b.dataset.loomGo);else if(b.hasAttribute('data-loom-command'))openPalette();else if(b.hasAttribute('data-loom-search')){close();openSearch(b);}else if(b.hasAttribute('data-loom-undo'))undo();});
+  listen(palette,'click',event=>{const b=event.target.closest('button');if(!b)return;if(b.hasAttribute('data-loom-run')){closePalette(false);try{host.run(b.dataset.loomRun);}catch(error){report(error);}}else if(b.hasAttribute('data-loom-assistant'))go('assistant');else if(b.hasAttribute('data-loom-go'))go(b.dataset.loomGo);else if(b.hasAttribute('data-command-close'))closePalette();});
   listen(keysPanel,'click',event=>{if(event.target.closest('[data-keys-close]'))closeKeys();});
   listen(keysPanel,'cancel',event=>{event.preventDefault();closeKeys();});
   listen(input,'input',event=>{if(!event.isComposing)filter();});listen(input,'compositionend',filter);

@@ -90,7 +90,7 @@ export function SettingsPage({ onClose, onOpenTimetableSettings, mode = 'sheet' 
           </p>
           <p className="mt-1 text-[11px] text-muted">
             上表只给已经能用的能力打勾；模块开关里的预留入口会明确标注开放阶段
-            （见 docs/ROADMAP.md）。
+            （阶段安排见已归档路线图 docs/history/ROADMAP-2026-11-11.md，不再作为当前排期）。
           </p>
         </section>
 

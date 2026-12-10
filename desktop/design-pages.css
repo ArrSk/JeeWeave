@@ -86,10 +86,49 @@ body { font-size:13px;line-height:20px; }
   .design-today-paper { padding-inline:20px; }
 }
 .desktop-planning-item { border-bottom:1px solid var(--line);padding:16px 0; }
+/* Dense browsing uses its own row structure rather than hiding a detailed card. */
+.desktop-items-panel { background:transparent; border:0; box-shadow:none; padding:0; }
+.desktop-calendar-undated { margin:12px 0; padding:10px 0; border-block:1px solid var(--line); }
+.desktop-calendar-undated > summary { cursor:pointer; font-weight:600; font-size:13px; }
+.desktop-calendar-undated > p { color:var(--muted); font-size:12px; }
+.desktop-items-panel .desktop-list-toolbar { padding:0 0 12px; gap:12px; flex-wrap:wrap; }
+.desktop-items-panel .desktop-filter-buttons { gap:4px; flex-wrap:wrap; }
+.desktop-items-panel .desktop-filter-buttons button { border:0; background:transparent; padding:6px 10px; min-height:32px; }
+.desktop-items-panel .desktop-filter-buttons [aria-pressed="true"] { background:var(--blue-soft,var(--surface)); color:var(--blue); box-shadow:inset 0 -2px var(--blue); }
+.desktop-items-panel .desktop-item-browse { align-items:center; gap:4px; padding:10px 0; margin:0; border-block:1px solid var(--line); }
+.desktop-item-browse > span { font-size:12px; color:var(--muted); margin-right:8px; }
+.desktop-item-browse .desktop-browse-divider { margin-left:20px; }
+.desktop-items-panel .desktop-item-browse button { min-height:30px; padding:4px 10px; border:0; background:transparent; }
+.desktop-items-panel .desktop-item-browse [aria-pressed="true"] { background:var(--surface); color:var(--blue); box-shadow:inset 0 -2px var(--blue); }
+.desktop-items-panel .desktop-item-browse { gap:12px 28px; }
+.desktop-browse-set { display:flex; align-items:center; gap:12px; }
+.desktop-browse-label { color:var(--text); font-size:12px; font-weight:650; white-space:nowrap; }
+.desktop-browse-options { display:flex; align-items:center; gap:4px; padding:3px; background:var(--surface); border:1px solid var(--line); border-radius:8px; }
+.desktop-items-panel .desktop-browse-options button { border-radius:6px; white-space:nowrap; color:var(--muted); }
+.desktop-items-panel .desktop-browse-options [aria-pressed="true"] { background:color-mix(in srgb,var(--blue) 12%,var(--surface)); color:var(--blue); box-shadow:none; font-weight:600; }
+.desktop-items-panel .desktop-item-group { margin:12px 0 0; padding-top:0; }
+.main > [data-page="plans"] { gap:12px; }
+.main > [data-page="plans"] > .desktop-page-head { margin:0; }
+.main > [data-page="plans"] > .desktop-page-head p { margin:4px 0 0; }
+.desktop-items-panel .desktop-list-heading { margin:0; padding:8px 0; color:var(--text); font-size:13px; }
+#desktop-plan-list .desktop-compact-row { display:grid; grid-template-columns:24px minmax(0,1fr) minmax(100px,18%); gap:12px; align-items:center; padding:9px 0; min-height:52px; }
+#desktop-plan-list.is-by-owner .desktop-compact-row { grid-template-columns:24px minmax(0,1fr); }
+.desktop-compact-copy { min-width:0; }
+.desktop-compact-copy strong { font-size:13px; font-weight:550; line-height:1.6; overflow-wrap:anywhere; }
+.desktop-compact-copy p { margin:2px 0 0; font-size:12px; line-height:1.5; color:var(--muted); overflow-wrap:anywhere; }
+.desktop-compact-copy .is-overdue { color:var(--danger-text); }
+.desktop-compact-owner { font-size:12px; color:var(--muted); overflow-wrap:anywhere; }
+.desktop-compact-owner .desktop-object-context { margin:0; padding:0; font-size:12px; text-align:left; }
+.desktop-compact-row.is-done .desktop-item-open { color:var(--muted); text-decoration:line-through; }
+@media(max-width:1000px) {
+  #desktop-plan-list .desktop-compact-row { grid-template-columns:24px minmax(0,1fr); gap:6px 10px; }
+  .desktop-compact-owner { grid-column:2; }
+  .desktop-items-panel #desktop-plan-total { font-size:12px; }
+}
 .desktop-item-title strong { font-size:13px;font-weight:550; }
 .desktop-planning-item>.desktop-list-item { border:0; }
-.desktop-planning-item :is([data-item-action=edit],[data-item-action=delete]) { opacity:0;transform:translateX(-2px);transition:opacity 90ms,transform 90ms; }
-.desktop-planning-item:is(:hover,:focus-within) :is([data-item-action=edit],[data-item-action=delete]) { opacity:1;transform:none; }
+.desktop-planning-item :is([data-item-action=edit],[data-item-action=delete]):not(.desktop-item-open) { opacity:0;transform:translateX(-2px);transition:opacity 90ms,transform 90ms; }
+.desktop-planning-item:is(:hover,:focus-within) :is([data-item-action=edit],[data-item-action=delete]):not(.desktop-item-open) { opacity:1;transform:none; }
 .desktop-check { width:24px;height:24px;min-height:24px;border:1px solid var(--line-strong);border-radius:50%;background:var(--elev); }
 .desktop-journal-entry { border:0;border-radius:0;background:transparent;border-bottom:1px solid var(--line);padding-bottom:24px; }
 #desktop-journal-form [name=body] { font-size:15px;line-height:1.75;min-height:240px;border:0;max-width:64ch;box-shadow:none;background:transparent; }
@@ -173,4 +212,4 @@ dialog::backdrop,.desktop-course-dialog::backdrop { background:var(--overlay-scr
 .design-arrange-preview p { margin:0 0 8px;font-size:12px; }
 @supports not (backdrop-filter:blur(1px)) { .desktop-search-dropdown{background:var(--elev);} }
 @media(max-width:1150px) { :root[data-workspace-layout]{--workspace-gutter:28px}.desktop-workspace-tools #desktop-search-open :is(.desktop-nav-label,kbd){display:none}.desktop-theme-presets{grid-template-columns:repeat(2,minmax(0,1fr))}.desktop-settings-panel{grid-template-columns:136px minmax(0,1fr);gap:16px}.desktop-layout-options{grid-template-columns:repeat(2,minmax(0,1fr))} }
-@media(prefers-reduced-motion:reduce) { .main.search-weave-open>section{filter:none;opacity:1;transition:none}.design-paper-drag{transform:none}.design-retained-completion::after{animation:none}.desktop-planning-item :is([data-item-action=edit],[data-item-action=delete]){transform:none} }
+@media(prefers-reduced-motion:reduce) { .main.search-weave-open>section{filter:none;opacity:1;transition:none}.design-paper-drag{transform:none}.design-retained-completion::after{animation:none}.desktop-planning-item :is([data-item-action=edit],[data-item-action=delete]):not(.desktop-item-open){transform:none} }

@@ -396,6 +396,7 @@ export function createSkeletonRuntime({ root, main, host, getPage, modules, stor
     const dataAction = event.target.closest('[data-loom-action]');
     if (dataAction) {
       const kind = dataAction.dataset.loomAction;
+      if(kind==='ai'){try{host.run('settings.ai');}catch(error){nav.report(error);}return;}
       // 示例导入与清空数据只在开发者模式出现，命令自带门禁判断。
       if (kind === 'examples' || kind === 'reset') {
         try { if (kind === 'examples') host.run('workspace.examples', 'all'); else host.run('workspace.reset-open'); }
@@ -458,7 +459,7 @@ export function createSkeletonRuntime({ root, main, host, getPage, modules, stor
     }
     const openCourse = event.target.closest('[data-loom-open-course]');
     if (openCourse) {
-      try { host.run('courses.edit', openCourse.dataset.loomOpenCourse, '', openCourse.dataset.loomCourseTable || ''); }
+      try { host.run('courses.edit', openCourse.dataset.loomOpenCourse, openCourse.dataset.loomCourseDate || '', openCourse.dataset.loomCourseTable || ''); }
       catch (error) { nav.report(error); }
       return;
     }

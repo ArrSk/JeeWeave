@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几微 · 判断1 说明：对象是滤镜还是房间</title>
+<style>
+:root{--font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;--ease:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:14px;line-height:1.6;background:#f4f6fa;color:#0f1522;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.wrap{max-width:1240px;margin:0 auto;padding:30px 22px 90px}
+
+.head{margin-bottom:8px}
+.head h1{font-size:27px;font-weight:660;letter-spacing:-.028em}
+.head p{margin-top:9px;font-size:14px;color:#525d75;line-height:1.75;max-width:760px}
+.head p b{color:#2a48c4}
+
+/* 问题框 */
+.qbox{margin:22px 0 30px;padding:16px 18px;border-radius:14px;background:#fff;border:1px solid #e7ebf3;border-left:3px solid #3457e0}
+.qbox .t{font-size:11px;font-weight:660;letter-spacing:.06em;color:#a3aab9;text-transform:uppercase}
+.qbox p{margin-top:6px;font-size:14.5px;color:#0f1522;line-height:1.7}
+.qbox .act{margin-top:10px;padding:9px 12px;border-radius:9px;background:#f0f3f9;font-size:13.5px;color:#525d75}
+.qbox .act b{color:#2a48c4}
+
+/* 三栏对比 */
+.compare{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:start}
+@media(max-width:1080px){.compare{grid-template-columns:1fr}}
+
+.col{background:#fff;border:1px solid #e7ebf3;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(15,21,34,.05)}
+.col-head{padding:15px 16px 13px;border-bottom:1px solid #eef1f8}
+.col-tag{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:680;letter-spacing:.05em;padding:3px 8px;border-radius:6px;background:#edf0fe;color:#2a48c4}
+.col-tag.b{background:#fdf4e3;color:#b8770f}
+.col-tag.c{background:#e9f6ef;color:#1a8a5f}
+.col-head h2{margin-top:8px;font-size:16px;font-weight:650;letter-spacing:-.02em}
+.col-head p{margin-top:4px;font-size:12.5px;color:#7f8899;line-height:1.55}
+
+/* 手机 */
+.stage{padding:16px;background:#f8fafd;display:flex;justify-content:center}
+.phone{width:100%;height:474px;border-radius:18px;background:#f4f6fa;border:1px solid #d9e0ec;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 1px 3px rgba(15,21,34,.06),0 14px 30px -20px rgba(15,21,34,.3)}
+.pbar{height:46px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:rgba(244,246,250,.92);border-bottom:1px solid #eef1f8;backdrop-filter:blur(10px)}
+.mark{display:grid;place-items:center;width:22px;height:22px;border-radius:6px;background:linear-gradient(150deg,#3457e0,#6b39d6);color:#fff;font-size:10px;font-weight:700}
+.bname{font-size:12.5px;font-weight:640}
+.sp{flex:1}
+.pbody{flex:1;overflow:hidden;padding:12px 13px}
+.ptitle{font-size:18px;font-weight:660;letter-spacing:-.024em;color:#0f1522}
+.ptitle.sm{font-size:16px}
+.psub{margin-top:3px;font-size:10.5px;color:#7f8899;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:99px;background:#edf0fe;color:#2a48c4;font-size:9px;font-weight:620}
+.pill.w{background:#fdf4e3;color:#b8770f}
+
+/* 作用域条 */
+.scope{display:flex;align-items:center;gap:6px;margin-top:8px;padding:5px 8px;border-radius:8px;font-size:10px;font-weight:560;background:#fdf4e3;border:1px solid #f0dfba;color:#8a5d0a}
+.scope .d{width:5px;height:5px;border-radius:50%;background:#e0952a;flex:none}
+.scope .x{margin-left:auto;color:#b8770f;font-size:9px}
+
+/* 时间线 */
+.tl{margin-top:10px;display:flex;flex-direction:column;gap:5px}
+.tlrow{display:flex;gap:7px;transition:opacity .2s}
+.tt{width:34px;flex:none;text-align:right;font-size:9.5px;color:#a3aab9;padding-top:8px;font-variant-numeric:tabular-nums}
+.tc{flex:1;position:relative;padding:6px 8px;border-radius:9px;background:#fff;border:1px solid #e7ebf3;overflow:hidden}
+.tc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2.5px;background:var(--c)}
+.tc.now{background:color-mix(in oklab,var(--c) 7%,#fff);border-color:color-mix(in oklab,var(--c) 30%,#e7ebf3)}
+.tc b{display:block;font-size:11px;font-weight:600;color:#0f1522}
+.tc span{display:block;font-size:9.5px;color:#7f8899;margin-top:1px}
+.dim{opacity:.32;filter:saturate(.4)}
+.hi{box-shadow:0 0 0 1px color-mix(in oklab,var(--c) 32%,transparent),0 1px 2px rgba(15,21,34,.06)}
+
+/* 对象房间 */
+.rooms{display:flex;flex-direction:column;gap:6px;margin-top:11px}
+.stg{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:7px;font-size:10.5px;color:#525d75}
+.stg .dot{width:5px;height:5px;border-radius:50%;background:#d9e0ec;flex:none}
+.stg.done .dot{background:#1a8a5f}
+.stg.done{color:#a3aab9}
+.stg.done .nm{text-decoration:line-through}
+.stg.now{background:#edf0fe;color:#2a48c4;font-weight:600}
+.stg.now .dot{background:#3457e0;box-shadow:0 0 0 2.5px rgba(52,87,224,.16)}
+.stg .nm{flex:1}
+.stg .when{font-size:9px;color:#a3aab9}
+.sect{margin-top:11px}
+.sect-t{font-size:9px;font-weight:680;letter-spacing:.07em;color:#a3aab9;text-transform:uppercase;margin-bottom:5px}
+.mini{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:7px;background:#fff;border:1px solid #eef1f8;font-size:10.5px;color:#525d75;margin-bottom:4px}
+.mini .d{width:5px;height:5px;border-radius:50%;background:var(--c);flex:none}
+.mini b{font-weight:560;color:#0f1522}
+
+/* 胶囊 */
+.cap{position:absolute;right:12px;bottom:70px;display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.94);border:1px solid #d9e0ec;box-shadow:0 2px 5px -2px rgba(15,21,34,.14),0 9px 20px -12px rgba(15,21,34,.4);backdrop-filter:blur(12px);font-size:11px;font-weight:560;color:#525d75}
+.cap.scoped{border-color:color-mix(in oklab,var(--c) 46%,#d9e0ec);background:color-mix(in oklab,var(--c) 10%,#fff);color:color-mix(in oklab,var(--c) 66%,#0f1522);font-weight:620}
+.cap .d{width:6.5px;height:6.5px;border-radius:50%;background:var(--c,#a3aab9);flex:none}
+.cap .chev{color:#a3aab9;font-size:9px}
+
+/* 说明 */
+.col-foot{padding:13px 16px 15px;border-top:1px solid #eef1f8}
+.col-foot .row{display:flex;gap:7px;font-size:12px;line-height:1.65;color:#525d75;margin-bottom:5px}
+.col-foot .row:last-child{margin-bottom:0}
+.col-foot .lbl{flex:none;font-weight:660;font-size:10px;letter-spacing:.04em;padding-top:2px;width:38px}
+.col-foot .lbl.g{color:#1a8a5f}
+.col-foot .lbl.r{color:#c1495e}
+
+/* 结论 */
+.verdict{margin-top:30px;padding:20px 22px;border-radius:16px;background:#fff;border:1px solid #e7ebf3}
+.verdict h2{font-size:16px;font-weight:650;letter-spacing:-.02em}
+.verdict p{margin-top:8px;font-size:13.5px;color:#525d75;line-height:1.75}
+.verdict p b{color:#0f1522;font-weight:620}
+.verdict .pick{margin-top:14px;padding:12px 14px;border-radius:10px;background:#edf0fe;border:1px solid #cdd8fb;font-size:13.5px;color:#2a48c4;line-height:1.7}
+
+/* 判断5 */
+.five{margin-top:34px}
+.five-h{font-size:20px;font-weight:660;letter-spacing:-.024em}
+.five-h span{font-size:11px;font-weight:660;letter-spacing:.06em;color:#a3aab9;text-transform:uppercase;display:block;margin-bottom:5px}
+.five-p{margin-top:7px;font-size:13.5px;color:#525d75;line-height:1.75;max-width:760px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:20px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+.clean{padding:15px;background:#f8fafd;display:flex;justify-content:center}
+.clean .phone{height:420px}
+.capture{margin-top:9px;display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;background:#fff;border:1px solid #e7ebf3;box-shadow:0 1px 2px rgba(15,21,34,.05);font-size:11px;color:#a3aab9}
+.capture .plus{display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#3457e0;color:#fff;font-size:13px;font-weight:600;flex:none}
+.todayonly{margin-top:11px}
+.tolabel{font-size:9px;font-weight:680;letter-spacing:.07em;color:#a3aab9;text-transform:uppercase;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <h1>判断 1：对象到底是「滤镜」还是「房间」</h1>
+    <p>这是我上次没说清的地方。用同一件事、同一个动作，看三种做法有什么不同。看完只要回我一个字：<b>A、B 还是 C</b>。</p>
+  </div>
+
+  <div class="qbox">
+    <div class="t">场景</div>
+    <p>你现在停在<b>「今天」</b>页面，想看看竞赛的事。</p>
+    <div class="act">动作：点右下角胶囊 → 选 <b>结构设计竞赛</b>。接下来的界面，三种做法给出完全不同的结果 ——</div>
+  </div>
+
+  <div class="compare">
+
+    <!-- ===== A 滤镜 ===== -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-tag">A</span>
+        <h2>滤镜：留在原地</h2>
+        <p>页面不变，只是把镜头对准它</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="pbar"><span class="mark">几</span><span class="bname">几微</span><span class="sp"></span><span style="font-size:11px;color:#a3aab9">☾</span></div>
+          <div class="pbody">
+            <p class="ptitle">今天</p>
+            <p class="psub"><span>11/24 周二</span><span class="pill">第 13 周</span></p>
+            <div class="scope"><span class="d"></span>只看 结构设计竞赛<span style="opacity:.6">·当前页 2 条</span><span class="x">×</span></div>
+            <div class="tl">
+              <div class="tlrow dim"><span class="tt">08:00</span><div class="tc" style="--c:#5b6ee8"><b>材料力学</b><span>实验楼 A302</span></div></div>
+              <div class="tlrow dim"><span class="tt">10:00</span><div class="tc" style="--c:#9a6bf0"><b>大学英语</b><span>文科楼 B201</span></div></div>
+              <div class="tlrow"><span class="tt">14:00</span><div class="tc now hi" style="--c:#e0952a"><b>结构建模</b><span>实验楼 3 层 · 进行中</span></div></div>
+              <div class="tlrow"><span class="tt">16:00</span><div class="tc hi" style="--c:#e0952a"><b>交报名表草稿</b><span>21:30 截止</span></div></div>
+              <div class="tlrow dim"><span class="tt">19:00</span><div class="tc" style="--c:#22a3ad"><b>摄影社例会</b><span>文科楼</span></div></div>
+            </div>
+          </div>
+          <div class="cap scoped" style="--c:#e0952a"><span class="d"></span>结构设计竞赛<span class="chev">⌄</span></div>
+        </div>
+      </div>
+      <div class="col-foot">
+        <div class="row"><span class="lbl g">看到</span>整天的安排都还在，竞赛那两条被点亮，其他变淡</div>
+        <div class="row"><span class="lbl g">能做</span>立刻知道「今天还有别的事」，不会误以为今天只有竞赛</div>
+        <div class="row"><span class="lbl r">代价</span>看不到竞赛的背景：它进行到哪一步了？还有多少事？</div>
+      </div>
+    </div>
+
+    <!-- ===== B 房间 ===== -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-tag b">B</span>
+        <h2>房间：进入里面</h2>
+        <p>整个页面换成这个对象的地盘</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="pbar"><span class="mark">几</span><span class="bname">几微</span><span class="sp"></span><span style="font-size:11px;color:#a3aab9">☾</span></div>
+          <div class="pbody">
+            <p class="ptitle sm">结构设计竞赛</p>
+            <p class="psub"><span>项目</span><span>·</span><span>12/06 比赛</span><span class="pill w">还剩 12 天</span></p>
+            <div class="sect">
+              <div class="sect-t">阶段</div>
+              <div class="rooms">
+                <div class="stg done"><span class="dot"></span><span class="nm">报名</span><span class="when">完成</span></div>
+                <div class="stg done"><span class="dot"></span><span class="nm">组队</span><span class="when">完成</span></div>
+                <div class="stg now"><span class="dot"></span><span class="nm">设计</span><span class="when">本周</span></div>
+                <div class="stg"><span class="dot"></span><span class="nm">备赛</span><span class="when">12 月</span></div>
+                <div class="stg"><span class="dot"></span><span class="nm">比赛</span><span class="when">12/06</span></div>
+              </div>
+            </div>
+            <div class="sect">
+              <div class="sect-t">这件事下面</div>
+              <div class="mini" style="--c:#e0952a"><span class="d"></span><b>交报名表草稿</b><span style="margin-left:auto;font-size:9px;color:#a3aab9">21:30</span></div>
+              <div class="mini" style="--c:#e0952a"><span class="d"></span><b>节点板选型对比</b></div>
+              <div class="mini" style="--c:#e0952a"><span class="d"></span><b>3 篇随记 · 5 篇文献</b></div>
+            </div>
+          </div>
+          <div class="cap scoped" style="--c:#e0952a"><span class="d"></span>结构设计竞赛<span class="chev">⌄</span></div>
+        </div>
+      </div>
+      <div class="col-foot">
+        <div class="row"><span class="lbl g">看到</span>这件事的完整背景：阶段、所有相关记录</div>
+        <div class="row"><span class="lbl r">代价</span>今天的其他安排全看不见了，容易忘了还有课</div>
+        <div class="row"><span class="lbl r">代价</span>每次想看别的对象，都要重新「进去」一次</div>
+      </div>
+    </div>
+
+    <!-- ===== C 混合 ===== -->
+    <div class="col">
+      <div class="col-head">
+        <span class="col-tag c">C</span>
+        <h2>混合：两层，各管各的</h2>
+        <p>选对象＝滤镜；点名字＝进房间</p>
+      </div>
+      <div class="stage">
+        <div class="phone">
+          <div class="pbar"><span class="mark">几</span><span class="bname">几微</span><span class="sp"></span><span style="font-size:11px;color:#a3aab9">☾</span></div>
+          <div class="pbody">
+            <p class="ptitle">今天</p>
+            <p class="psub"><span>11/24 周二</span><span class="pill">第 13 周</span></p>
+            <div class="scope"><span class="d"></span>只看 结构设计竞赛<span style="margin-left:auto;font-weight:640;color:#2a48c4">进详情 ›</span></div>
+            <div class="tl">
+              <div class="tlrow dim"><span class="tt">08:00</span><div class="tc" style="--c:#5b6ee8"><b>材料力学</b><span>实验楼 A302</span></div></div>
+              <div class="tlrow dim"><span class="tt">10:00</span><div class="tc" style="--c:#9a6bf0"><b>大学英语</b><span>文科楼 B201</span></div></div>
+              <div class="tlrow"><span class="tt">14:00</span><div class="tc now hi" style="--c:#e0952a"><b>结构建模</b><span>实验楼 3 层 · 进行中</span></div></div>
+              <div class="tlrow"><span class="tt">16:00</span><div class="tc hi" style="--c:#e0952a"><b>交报名表草稿</b><span>21:30 截止</span></div></div>
+              <div class="tlrow dim"><span class="tt">19:00</span><div class="tc" style="--c:#22a3ad"><b>摄影社例会</b><span>文科楼</span></div></div>
+            </div>
+          </div>
+          <div class="cap scoped" style="--c:#e0952a"><span class="d"></span>结构设计竞赛<span class="chev">⌄</span></div>
+        </div>
+      </div>
+      <div class="col-foot">
+        <div class="row"><span class="lbl g">默认</span>选对象＝滤镜，留在当前页，随时能清除</div>
+        <div class="row"><span class="lbl g">深入</span>作用域条右侧出现「进详情 ›」，点了才进房间</div>
+        <div class="row"><span class="lbl r">代价</span>多一个概念要讲；但它是可选的，不用也完全能操作</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="verdict">
+    <h2>我为什么选了 C</h2>
+    <p><b>A 的问题</b>：你没法从「今天」深入到竞赛本身。想知道它进行到哪一步，得再去找对象页。</p>
+    <p><b>B 的问题</b>：你把「默认不在任何对象里」变成「一选就离开」。而且进来的第一屏就窄了——看不到今天还有课。</p>
+    <p><b>C 的做法</b>：把两件事分开。选对象是<b>调视角</b>（轻、可回退）；点名字才是<b>换地方</b>（重、有明确意图）。默认永远停在视角这一层。</p>
+    <div class="pick">
+      这和你说的「默认是不在任何对象里面的」一致：<br>
+      如果对象是房间，那「不在任何对象里」就意味着<b>站在走廊上，什么都看不到</b>。<br>
+      如果对象是滤镜，「不在任何对象里」就意味着<b>看全部</b>——这才是正常状态。
+    </div>
+  </div>
+
+  <!-- ================= 判断 5 ================= -->
+  <div class="five">
+    <div class="five-h"><span>判断 5</span>首页：干净 vs. 今天</div>
+    <p class="five-p">
+      你说还在斟酌「点进来是想快速看今天，还是从干净首页录入」。我的看法是：<b>这两个不是二选一</b>。
+      一个「干净到今天只剩三条」的页面，本来就已经是干净首页了。真正要避免的是<b>空白欢迎页</b>——那是把用户挡在门外。
+    </p>
+
+    <div class="two">
+      <div class="col">
+        <div class="col-head">
+          <span class="col-tag c">我建议</span>
+          <h2>干净版「今天」</h2>
+          <p>顶部一个录入框，下面只有今天的事</p>
+        </div>
+        <div class="clean">
+          <div class="phone">
+            <div class="pbar"><span class="mark">几</span><span class="bname">几微</span><span class="sp"></span><span style="font-size:11px;color:#a3aab9">☾</span></div>
+            <div class="pbody">
+              <p class="ptitle">今天</p>
+              <p class="psub"><span>11/24 周二 · 星期四门课</span></p>
+              <div class="capture"><span class="plus">+</span>记一句，或说一句话…</div>
+              <div class="todayonly">
+                <div class="tolabel">接下来</div>
+                <div class="tl">
+                  <div class="tlrow"><span class="tt">14:00</span><div class="tc now" style="--c:#e0952a"><b>结构建模</b><span>进行中 · 到 15:40</span></div></div>
+                  <div class="tlrow"><span class="tt">16:00</span><div class="tc" style="--c:#22a3ad"><b>约见王老师</b><span>地点待定</span></div></div>
+                  <div class="tlrow"><span class="tt">21:30</span><div class="tc" style="--c:#e0596f"><b>交报名表草稿</b><span>今晚截止</span></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="cap" style="--c:#a3aab9"><span class="d"></span>全部<span class="chev">⌄</span></div>
+          </div>
+        </div>
+        <div class="col-foot">
+          <div class="row"><span class="lbl g">两个意图</span>想看今天 → 往下看；想记东西 → 点最上面的框</div>
+          <div class="row"><span class="lbl g">够干净</span>只有 3 条，没有侧栏、没有卡片墙、没有统计</div>
+          <div class="row"><span class="lbl g">全都能进</span>汉堡菜单里有全部 21 项功能</div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="col-head">
+          <span class="col-tag b">要避免</span>
+          <h2>空白欢迎页</h2>
+          <p>先让你选对象或填资料才放行</p>
+        </div>
+        <div class="clean">
+          <div class="phone">
+            <div class="pbar"><span class="mark">几</span><span class="bname">几微</span><span class="sp"></span></div>
+            <div class="pbody" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px">
+              <div style="width:52px;height:52px;border-radius:16px;background:#edf0fe;display:grid;place-items:center;font-size:22px;color:#3457e0">？</div>
+              <p style="font-size:15px;font-weight:640;color:#0f1522">先从哪开始？</p>
+              <p style="font-size:11.5px;color:#7f8899;line-height:1.6;max-width:200px">选一个对象，或者直接记录第一件事</p>
+              <div style="display:flex;gap:7px;margin-top:5px">
+                <span style="padding:7px 13px;border-radius:9px;background:#3457e0;color:#fff;font-size:11px;font-weight:600">选对象</span>
+                <span style="padding:7px 13px;border-radius:9px;background:#fff;border:1px solid #d9e0ec;font-size:11px;color:#525d75">直接记</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-foot">
+          <div class="row"><span class="lbl r">问题</span>每次打开都多一步，长期用户会很烦</div>
+          <div class="row"><span class="lbl r">问题</span>「选对象」暗示必须先有对象，违背先记后理</div>
+          <div class="row"><span class="lbl g">可用</span>只在<b>第一次</b>出现一次，之后不再打扰</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="verdict" style="margin-top:22px">
+      <h2>我的建议</h2>
+      <p><b>常态首页</b>＝干净版「今天」，三个东西：页面标题、一个录入框、接下来几条。</p>
+      <p><b>首次引导</b>＝只在第一次打开时出现一层半透明的三步说明（对象是什么 / 怎么记 / 去哪找），点「开始」后<b>直接落在今天</b>，不要求先选对象。</p>
+      <p><b>功能入口</b>＝汉堡菜单，21 项全在。首页不摆功能，但功能一个不少。</p>
+      <div class="pick">
+        这样「快速看今天」和「从干净页面录入」是<b>同一页的两个动作</b>，不是两个页面。<br>
+        你不需要在两者之间选，需要选的是：<b>录入框放在最上面，还是用一个悬浮按钮</b>。
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,10 +1,13 @@
 {
   "name": "jeeweave",
   "private": true,
-  "version": "0.5.0-beta.1",
+  "version": "0.5.0-beta.2",
   "main": "desktop/main.cjs",
   "author": "ArrSk",
-  "repository": { "type": "git", "url": "https://github.com/ArrSk/JeeWeave.git" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ArrSk/JeeWeave.git"
+  },
   "homepage": "https://arrsk.github.io/JeeWeave/",
   "description": "几微 · JeeWeave，本地优先的课程与个人工作台（Web/PWA + Windows Desktop）",
   "packageManager": "pnpm@11.25.0",
@@ -38,12 +41,21 @@
     "smoke": "node scripts/smoke.mjs",
     "status": "node scripts/status.mjs",
     "check:repo": "node scripts/audit-repository.mjs",
-    "save": "node scripts/save.mjs"
+    "save": "node scripts/save.mjs",
+    "site:build": "node scripts/build-site.mjs",
+    "site:preview": "node sites/jeeweave/preview.mjs",
+    "site:check:css": "node sites/jeeweave/tests/check-workbench-css.mjs",
+    "site:test": "node --test sites/jeeweave/tests/command-core.test.cjs sites/jeeweave/tests/command-protocol.test.cjs sites/jeeweave/tests/command-wiring.test.cjs sites/jeeweave/tests/assistant-plan.test.cjs sites/jeeweave/tests/exam-plan.test.cjs",
+    "site:test:watcha": "node --test sites/jeeweave/tests/watcha-pay.test.mjs",
+    "site:test:ui": "pnpm site:build && node sites/jeeweave/tests/run-selftest.mjs",
+    "site:test:ui:only": "pnpm site:build && node sites/jeeweave/tests/run-selftest.mjs"
   },
   "build": {
     "appId": "cn.jeeweave.app",
     "productName": "几微",
-    "directories": { "output": "desktop/release" },
+    "directories": {
+      "output": "desktop/release"
+    },
     "electronDist": "node_modules/electron/dist",
     "files": [
       "package.json",
@@ -150,16 +162,26 @@
       "desktop/prototype.html",
       "desktop/prototype-modules.js",
       "desktop/workbench.css",
-      "shared/packages/core/src/semester-calendar.mjs"
+      "shared/packages/core/src/semester-calendar.mjs",
+      "harness/base/src/workbench-host.mjs",
+      "harness/base/src/plugin-runtime.mjs"
     ],
     "win": {
       "icon": "desktop/assets/app-icon.ico",
-      "target": [{ "target": "dir", "arch": ["x64"] }],
+      "target": [
+        {
+          "target": "dir",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
       "signAndEditExecutable": false,
       "signExecutable": false
     }
   },
   "devDependencies": {
+    "@huggingface/transformers": "3.8.1",
     "electron": "^44.7.0",
     "electron-builder": "^26.15.3",
     "typescript": "~5.9.3"

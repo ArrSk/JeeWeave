@@ -1,0 +1,302 @@
+/* 几微参赛网页 · 唯一令牌层
+   ============================================================
+   规则：这个文件是站点里唯一允许出现裸值的地方。
+   concept.css 与 workbench-refinement.css 只能写 var(--…)，不得再出现
+   新的 #hex、rgba()、font-size: Npx、z-index: N、border-radius: Npx。
+
+   2026-11-21 建立时按「不改变现有视觉」处理：
+   · 值完全相同的，只是给它起一个名字；
+   · 只有肉眼不可分（Δ ≤ 26/255，且只出现在 1px 边界、悬停底色或渐变端点）
+     的近似值才合并，逐条记在下面的「合并记录」里；
+   · 字号 / 间距 / 字重的档位收敛要改可见排版，留到下一批配合截图复核。
+
+   合并记录（旧值 → 新值，Δ 为最大通道差）
+   · #b9c8f6 / #c4d2ff / #b9c9ff / #c9d6ff → --accent-line #bfd0fb（Δ≤16，1px 细线/内描边）
+   · #f7fbfa / #f8fcfb / #f3f8fd / #f8faff / #fdfbf7 → --accent-soft-2 #f4f7ff（Δ≤14，渐变端点）
+   · #fdf9ef → --amber-wash-soft #fffdf7（Δ8）
+   · #fff9ea → --amber-wash #fffaf0（Δ10，悬停底色）
+   · #d8c294 → --amber-line #ddbf80（Δ26，禁用态虚线边）
+   · #942546 → --rose-press #8d1d34（Δ18，危险按钮按下）
+   · #a32727 → --bad-ink #a62640（Δ25，错误文字）
+   · rgba(16,18,24,.32) → --scrim .34（Δ.02 透明度，遮罩）
+   ============================================================ */
+
+:root {
+  /* ---------- 画布与纸面 ---------- */
+  --canvas: #f5f7fb;
+  --paper: #ffffff;
+  --paper-2: #fafbfe;
+  --paper-3: #f0f3f9;
+  --glass-header: rgba(255, 255, 255, .92);
+  --veil-soft: rgba(255, 255, 255, .55);
+  --veil-sheen: rgba(255, 255, 255, .75);
+  --veil-strong: rgba(255, 255, 255, .65);
+  --scrim: rgba(16, 18, 24, .34);
+  --scrim-deep: rgba(13, 17, 28, .5);
+  --scroll-thumb: #cbd3e2;
+  --scroll-thumb-hover: #b4bfd3;
+  --selection-bg: #cfdaff;
+  --selection-ink: #12225c;
+
+  /* ---------- 墨色 ---------- */
+  --ink: #1b2438;
+  --ink-2: #4f5a70;
+  --ink-3: #626d80;
+  --ink-search: #55647a;
+  --on-accent: #ffffff;
+  --on-accent-dim: rgba(255, 255, 255, .84);
+  --ink-on-night: #f2f5fb;
+
+  /* ---------- 线与边界 ---------- */
+  --line: #e1e6f0;
+  --line-soft: #edf1f7;
+  --line-strong: #c7d0e2;
+  --line-dash: rgba(199, 208, 226, .55);
+
+  /* ---------- 强调（靛蓝） ---------- */
+  --accent: #315efb;
+  --accent-deep: #2246c9;
+  --accent-soft: #e9eeff;
+  --accent-soft-2: #f4f7ff;
+  --accent-line: #bfd0fb;
+  --accent-ink-night: #dfe7ff;
+  --accent-icon-night: #8fa8ff;
+  --accent-glow: rgba(49, 94, 251, .32);
+  --accent-edge: rgba(49, 94, 251, .08);
+  --accent-shadow: rgba(49, 94, 251, .9);
+  --accent-deep-shadow: rgba(34, 70, 201, .65);
+
+  /* ---------- 状态：成功 ---------- */
+  --green: #167a54;
+  --green-soft: #e6f3ec;
+  --green-line: #bfe1cf;
+  --green-line-soft: #d9eadf;
+  --green-wash: #f7fbf9;
+  --green-shadow: rgba(22, 122, 84, .55);
+
+  /* ---------- 青色（邮件/来源标记，与社团色同值但语义独立） ---------- */
+  --teal: #0f7480;
+  --teal-soft: #e1f2f4;
+
+  /* ---------- 状态：提醒 ---------- */
+  --amber: #8a5d0a;
+  --amber-soft: #fbf2de;
+  --amber-line: #ddbf80;
+  --amber-line-soft: #ecd9ae;
+  --amber-line-strong: #c9a557;
+  --amber-ink: #b47a0e;
+  --amber-ink-deep: #78410b;
+  --amber-wash: #fffaf0;
+  --amber-wash-soft: #fffdf7;
+  --amber-hatch: rgba(138, 93, 10, .048);
+
+  /* ---------- 状态：错误与危险 ---------- */
+  --rose: #b23a5a;
+  --rose-soft: #fbeaf0;
+  --rose-line: #f0c7d3;
+  --rose-wash: #fae8ed;
+  --rose-press: #8d1d34;
+  --bad-ink: #a62640;
+  --bad-ink-strong: #b42318;
+
+  /* ---------- 对象色线：课程 / 项目 / 社团 / 生活 / 截止 ----------
+     这组是数据语义色，被 .dot-* / .kind-* / .bar-* 等直接引用，
+     不能只有 --chip-* 那一套（那是课程表里的科目配色）。 */
+  --course: #3550c8;
+  --course-bg: #eef2ff;
+  --project: #8a5d0a;
+  --project-bg: #fbf3e2;
+  --project-mark: #c98a1e;
+  --project-ink: #b47a0e;
+  --club: #0f7480;
+  --club-bg: #e3f2f4;
+  --club-line: #bfe2e6;
+  --life: #167a54;
+  --life-bg: #e8f4ee;
+  --deadline: #b23a5a;
+  --deadline-bg: #fbeaf0;
+  --mark-held: #a8b1c2;
+
+  /* ---------- 课程色线（CSS 变量形式，供 .color-* 类内部使用） ---------- */
+  --chip-course: #3550c8;
+  --chip-course-bg: #eef2ff;
+  --chip-course-line: #c9d5ff;
+  --chip-physics: #0f7480;
+  --chip-physics-bg: #e1f2f4;
+  --chip-physics-line: #bfe2e6;
+  --chip-english: #6b46c1;
+  --chip-english-bg: #f1ecff;
+  --chip-english-line: #d8ccff;
+  --chip-math: #8a5d0a;
+  --chip-math-bg: #fbf2de;
+  --chip-math-line: #eed9a8;
+  --chip-lab: #167a54;
+  --chip-lab-bg: #e6f3ec;
+  --chip-lab-line: #bfe0cd;
+
+  /* ---------- 夜间面板（账号演示） ---------- */
+  --night: #101218;
+  --night-2: #171b24;
+  --night-ink: #eae7e0;
+  --night-ink-2: #a8adba;
+  --night-line: rgba(255, 255, 255, .09);
+  --night-hairline: rgba(255, 255, 255, .16);
+  --night-wash: rgba(255, 255, 255, .1);
+  --night-glow: rgba(255, 255, 255, .07);
+  --night-ring: rgba(255, 255, 255, .025);
+  --night-ring-2: rgba(255, 255, 255, .018);
+  --on-night-line: rgba(255, 255, 255, .28);
+  --on-night-wash: rgba(255, 255, 255, .14);
+  --on-night-hover: rgba(255, 255, 255, .08);
+
+  /* ---------- 阴影（阴影色只在 --shadow-hue 出现一次） ---------- */
+  --shadow-hue: 18, 32, 64;
+  --shadow-sm: 0 1px 2px rgba(var(--shadow-hue), .05);
+  --shadow-md: 0 14px 34px -22px rgba(var(--shadow-hue), .38), 0 2px 8px -4px rgba(var(--shadow-hue), .08);
+  --shadow-lg: 0 34px 90px -48px rgba(var(--shadow-hue), .48), 0 10px 30px -22px rgba(var(--shadow-hue), .25);
+  --shadow-knob: 0 1px 3px rgba(var(--shadow-hue), .3);
+  --shadow-key: 0 6px 22px -8px rgba(20, 30, 50, .28);
+  --shadow-key-2: 0 12px 36px -18px rgba(20, 30, 45, .4);
+  --shadow-float: 0 18px 40px -20px rgba(16, 24, 44, .75);
+  --shadow-fab: 0 16px 34px -16px rgba(34, 70, 201, .65);
+  --shadow-primary: 0 10px 22px -14px rgba(49, 94, 251, .9);
+  --btn-highlight: inset 0 1px 0 rgba(255, 255, 255, .2);
+
+  /* ---------- 字号：五档（档位收敛见下一批） ---------- */
+  --text-label: 11px;
+  --text-meta: 12px;
+  --text-body: 13px;
+  --text-checkbox: 13px;
+  --text-section: 15px;
+  --text-title: 24px;
+  --text-title-sm: 22px;
+  --text-display: 34px;
+
+  /* 旧变量名保留为别名，避免一次性改动 200+ 处引用 */
+  --type-title: var(--text-title);
+  --type-section: var(--text-section);
+  --type-body: var(--text-body);
+  --type-meta: var(--text-meta);
+  --type-field-value: var(--text-body);
+
+  /* ---------- 字重 ----------
+     原来的 550/650/680/700 在中文里全都落到 Microsoft YaHei UI 的 Bold(700)：
+     YaHei 只有 Regular(400) 与 Bold(700)，而 CSS 对 >500 的目标优先向上匹配。
+     因此把这几档统一到 --weight-bold = 600：
+       · 中文：600 仍向上匹配到 700，观感与改动前一致；
+       · 拉丁文：Segoe UI Variable 有真实 600 实例，54 处原本就是 600 的不变，
+         只有写 700 的少量标题略细，比把 54 处都加粗更接近原样。
+     下一批若要更精确，按截图逐处决定是否另立 700 档。 */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-bold: 600;
+
+  /* ---------- 字体 ---------- */
+  --font: "Segoe UI Variable Text", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --mono: "Cascadia Code", "SFMono-Regular", "Segoe UI Mono", Consolas, monospace;
+
+  /* ---------- 间距：六档 + 1px 线（逐处替换留到下一批） ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-hair: 1px;
+
+  /* ---------- 圆角 ----------
+     这一步只做「等值改名」，不合并相近值：
+     现有规则里 2/3/5/7/9/10/11/13/14/18px 等仍保留字面量，因为把 9px 改成 8px
+     会让每个卡片肉眼可见地变方，属于下一批的工作。
+
+     旧名沿用旧值，不能改：基线里 --radius 是 12px、--radius-lg 是 16px，
+     已有 7 处引用 var(--radius)、1 处引用 var(--radius-lg)，改值就会变样。 */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 16px;
+  --radius-pill: 999px;
+  --radius-circle: 50%;
+
+  /* ---------- 动效 ---------- */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --dur-1: 150ms;
+  --dur-2: 180ms;
+  --dur-3: 220ms;
+  --dur-4: 340ms;
+  --dur-5: 700ms;
+  --dur-6: 1000ms;
+  --dur-none: .01ms;
+
+  /* ---------- 层级 ---------- */
+  --z-base: 1;
+  --z-raised: 2;
+  --z-grid-head: 4;
+  --z-grid-chip: 5;
+  --z-grid-corner: 7;
+  --z-panel: 18;
+  --z-savebar: 35;
+  --z-header: 40;
+  --z-reopen: 55;
+  --z-mobile-nav: 60;
+  --z-fab: 65;
+  --z-scrim: 70;
+  --z-assist-fab: 75;
+  --z-drawer: 80;
+  --z-assist-float: 88;
+  --z-assist: 90;
+  --z-palette: 100;
+  --z-account: 120;
+  --z-toast: 140;
+  --z-alert: 150;
+  --z-install: 160;
+  --z-skip: 300;
+
+  /* ---------- 版面几何 ---------- */
+  --top-h: 56px;
+  --fn-w: 74px;
+  --proj-w: 224px;
+  --assist-w: 316px;
+  --main-pad: 28px;
+  --main-pad-y: 26px;
+  --page-gutter: 28px;
+  --content-inset: 16px;
+  --control-height: 30px;
+  --control-compact: 28px;
+  --control-pad: 9px;
+  --action-size: 28px;
+}
+
+/* 响应式覆盖：原先散在两个样式表里的 :root 覆写全部收在这里，顺序即优先级 */
+@media (max-width: 1180px) {
+  :root { --proj-w: 208px; --main-pad: 22px; --main-pad-y: 22px; }
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --main-pad: 20px;
+    --main-pad-y: 20px;
+    --page-gutter: 20px;
+    --content-inset: 14px;
+    --text-title: 22px;
+    --text-body: 14px;
+    --type-field-value: 16px;
+    --control-height: 36px;
+    --control-compact: 32px;
+    --action-size: 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root { --main-pad: 14px; --main-pad-y: 16px; }
+}
+
+@media (min-width: 1024px) and (max-width: 1359px) {
+  :root { --assist-w: 252px; --proj-w: 180px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-1: .01ms; --dur-2: .01ms; --dur-3: .01ms; --dur-4: .01ms; --dur-5: .01ms; --dur-6: .01ms; }
+}

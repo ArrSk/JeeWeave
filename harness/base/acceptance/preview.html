@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几微 · 共享基座验收</title>
+<style>
+:root {
+  color-scheme: light;
+  font: 16px/1.55 system-ui, sans-serif;
+  background: #f4f6fa;
+  color: #182436;
+  --line: #d8e0eb;
+  --blue: #164eae;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(68rem, calc(100% - 2rem)); margin: 2.75rem auto; }
+header { border-bottom: 1px solid var(--line); margin-bottom: 1.5rem; }
+h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0; }
+h2 { font-size: 1.15rem; margin: 0 0 .8rem; }
+h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
+p { margin: .5rem 0 1rem; }
+.workspace { display: grid; grid-template-columns: 1fr 1.15fr; align-items: start; gap: 1rem; }
+section { min-width: 0; margin-bottom: 1rem; background: white; border: 1px solid var(--line); border-radius: 12px; padding: 1.2rem; }
+.controls { display: flex; gap: .5rem; align-items: center; }
+.controls > :first-child:not(button) { flex: 1; min-width: 0; }
+label { display: block; margin-bottom: .25rem; }
+button, input, select { min-height: 2.5rem; font: inherit; border: 1px solid #a9b8cb; border-radius: 6px; padding: .4rem .65rem; background: white; color: inherit; }
+button { cursor: pointer; color: var(--blue); font-weight: 600; }
+button:hover { background: #eff4ff; }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#plugins { display: grid; gap: .45rem; }
+.plugin { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+#line, dt, code, kbd { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+#feedback { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 15rem; overflow: auto; }
+#feedback[data-error] { color: #9b2525; }
+#review { margin-top: .75rem; }
+#commands { border-top: 1px solid var(--line); padding-top: .8rem; }
+dd { margin: 0 0 .6rem; font-size: .875rem; color: #42516a; }
+ul { padding-inline-start: 1.25rem; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  main { margin-top: 1.25rem; }
+  .workspace { grid-template-columns: 1fr; }
+}
+</style>
+<main>
+  <header>
+    <h1>共享基座验收</h1>
+    <p>从空工作区开始。通过按钮、表单或命令行操作，检查停用后数据是否能按原编号找回。</p>
+  </header>
+  <div class="workspace">
+    <div>
+      <section aria-labelledby="plugins-title">
+        <h2 id="plugins-title">插件</h2>
+        <div id="plugins"></div>
+        <div id="panels"></div>
+      </section>
+      <section aria-labelledby="today-title">
+        <h2 id="today-title">今天</h2>
+        <ul id="today"></ul>
+        <p id="today-empty"></p>
+      </section>
+    </div>
+    <section aria-labelledby="command-title">
+      <h2 id="command-title">基础命令行</h2>
+      <form id="terminal">
+        <label for="command">命令 <kbd>/</kbd></label>
+        <div class="controls"><input id="command" value="/base.help" autocomplete="off" spellcheck="false"><button>执行</button></div>
+      </form>
+      <p id="line"></p>
+      <div id="feedback" role="status"></div>
+      <div id="review" class="controls" hidden>
+        <button type="button" data-command="base.confirm">确认写入</button>
+        <button type="button" data-command="base.cancel">取消</button>
+      </div>
+      <dl id="commands" aria-label="可用命令"></dl>
+    </section>
+  </div>
+</main>
+<script type="module">
+// Trusted built-in features only. This registry is not an external-code sandbox.
+export function createWorkbenchHost({ enabled = () => true, onError = () => {} } = {}) {
+  const services = new Map(), commands = new Map(), pages = new Map(), listeners = new Map();
+  const scopes = new Set();
+  let current = null, closed = false;
+  const report = error => {try{onError(error);}catch{/* Diagnostics cannot reverse a committed operation. */}};
+  const check = owner => { if (closed || !enabled(owner)) throw Error('该功能已关闭，请在插件管理中开启。'); };
+  const register = (map, id, value) => {
+    if (closed || map.has(id)) throw Error(`重复或失效的接口注册：${id}`);
+    map.set(id, value);
+    return () => { if (map.get(id) === value) map.delete(id); };
+  };
+  const host = {
+    provide(id, api, { owner = id, version = 1 } = {}) {
+      if (!Number.isInteger(version) || version < 1) throw Error('服务版本无效。');
+      return register(services, id, { api, owner, version });
+    },
+    use(id, version = 1) {
+      const source = services.get(id);
+      if (!source || source.version !== version) throw Error(`服务不可用或版本不兼容：${id}`);
+      return new Proxy({}, { get(_target, name) {
+        const method = source.api[name];
+        if (typeof method !== 'function') return undefined;
+        return (...args) => {
+          if (services.get(id) !== source) throw Error(`服务已卸载：${id}`);
+          check(source.owner); return method.apply(source.api, args);
+        };
+      } });
+    },
+    // UI clients reconnect after a feature is reactivated; use() remains revocable.
+    client(id, version = 1) { return new Proxy({}, { get: (_target, name) => name==='then'?undefined:(...args) => {
+      const api = host.use(id, version), method = api[name];
+      if (typeof method !== 'function') throw Error(`接口不可用：${id}.${String(name)}`);
+      return method(...args);
+    } }); },
+    command(id, execute, owner) { return register(commands, id, { execute, owner }); },
+    run(id, ...args) { const command = commands.get(id); if (!command) throw Error('此操作当前不可用。'); check(command.owner); return command.execute(...args); },
+    page(id, page) { return register(pages, id, page); },
+    navigate(id) {
+      const next = pages.get(id);
+      if (!next) throw Error('页面尚未注册。');
+      check(next.owner || id);
+      if (id === current) { next.refresh?.(); return; }
+      const previous = pages.get(current); previous?.leave?.();
+      next.enter(); current = id;
+    },
+    get currentPage() { return current; },
+    inventory() { return {services:[...services].map(([id,s])=>({id,owner:s.owner,version:s.version})),commands:[...commands.keys()],pages:[...pages.keys()],listeners:[...listeners.values()].reduce((n,set)=>n+set.size,0),scopes:scopes.size}; },
+    resourceInventory() { return {scopeOwners:[...scopes].map(s=>s.owner),commandOwners:[...commands].map(([id,c])=>({id,owner:c.owner}))}; },
+    on(name, listener) {
+      if (!listeners.has(name)) listeners.set(name, new Set());
+      const set = listeners.get(name); set.add(listener);
+      return () => { set.delete(listener); if (!set.size) listeners.delete(name); };
+    },
+    emit(name, value) { for (const listener of [...(listeners.get(name) || [])]) { try { listener(value); } catch (error) { report(error); } } },
+    scope(owner) {
+      if (closed) throw Error('宿主已关闭。');
+      const cleanup = []; let disposed = false;
+      const own = disposer => { if (disposed) disposer(); else cleanup.push(disposer); return disposer; };
+      const scope = {
+        owner,
+        own,
+        listen(target, type, listener, options) { target.addEventListener(type, listener, options); return own(() => target.removeEventListener(type, listener, options)); },
+        on(name, listener) { return own(host.on(name, listener)); },
+        provide(id, api, version = 1) { return own(host.provide(id, api, { owner, version })); },
+        command(id, execute) { return own(host.command(id, execute, owner)); },
+        dispose() { if (disposed) return; disposed = true; scopes.delete(scope); for (const dispose of cleanup.reverse()) { try { dispose(); } catch (error) { report(error); } } },
+      };
+      scopes.add(scope); return scope;
+    },
+    dispose() { closed = true; for (const scope of [...scopes]) scope.dispose(); services.clear(); commands.clear(); pages.clear(); listeners.clear(); },
+  };
+  return host;
+}
+
+// Lifecycle for trusted built-ins. No third-party code execution or sandbox.
+export function createPluginRuntime(host, { enabled, onError = () => { } }) {
+    const plugins = new Map(), active = new Map(), effects = new Map(), errors = new Map();
+    const remember = (id,error,phase) => errors.set(id,{message:String(error?.message||error).slice(0,300),at:new Date().toISOString(),phase});
+    let stopped = false;
+    const report = (action,id) => { try {
+        action();
+    }
+    catch (error) {
+        remember(id,error,"cleanup");
+        try {
+            onError(error);
+        }
+        catch { }
+    } };
+    const bindings = id => {
+        if (!effects.has(id))
+            effects.set(id, []);
+        const add = install => {
+            const entry = { install, dispose: null };
+            effects.get(id).push(entry);
+            if (active.has(id))
+                entry.dispose = install();
+            return () => { entry.dispose?.(); entry.dispose = null; effects.set(id, effects.get(id).filter(e => e !== entry)); };
+        };
+        return {
+            owner: id,
+            listen(target, type, listener, options) { return add(() => { target.addEventListener(type, listener, options); return () => target.removeEventListener(type, listener, options); }); },
+            interval(callback, ms) { return add(() => { const timer = setInterval(callback, ms); return () => clearInterval(timer); }); },
+            effect: add,
+            onStop(callback) { return add(() => callback); },
+        };
+    };
+    const order = () => {
+        const result = [], visiting = new Set(), done = new Set();
+        const visit = id => {
+            if (visiting.has(id))
+                throw Error(`插件依赖循环：${id}`);
+            if (done.has(id))
+                return;
+            const plugin = plugins.get(id);
+            if (!plugin)
+                throw Error(`缺少插件：${id}`);
+            visiting.add(id);
+            for (const dependency of plugin.requires || [])
+                visit(dependency);
+            visiting.delete(id);
+            done.add(id);
+            result.push(plugin);
+        };
+        for (const id of plugins.keys())
+            visit(id);
+        return result;
+    };
+    const stop = id => {
+        const state = active.get(id);
+        if (!state)
+            return;
+        active.delete(id); // Invalidate in-flight operation tokens before releasing resources.
+        for (const entry of [...(effects.get(id) || [])].reverse()) {
+            if (entry.dispose)
+                report(entry.dispose,id);
+            entry.dispose = null;
+        }
+        state.scope.dispose();
+    };
+    return {
+        register(plugin) {
+            if (stopped || !/^[a-z][a-z0-9-]*$/.test(plugin.id || '') || !/^\d+\.\d+\.\d+$/.test(plugin.version || '') || plugins.has(plugin.id) || plugin.hostApiVersion !== 1 || typeof plugin.activate !== 'function' || plugin.requires !== undefined && !Array.isArray(plugin.requires) || Object.values(plugin.servicesRequired || {}).some(v => !Number.isInteger(v) || v < 1))
+                throw Error('插件清单无效、重复或宿主版本不兼容。');
+            plugins.set(plugin.id, { ...plugin, requires: [...(plugin.requires || [])], optional: [...(plugin.optional || [])], servicesRequired: { ...(plugin.servicesRequired || {}) } });
+        },
+        bindings,
+        reconcile() {
+            if (stopped)
+                throw Error('插件运行时已关闭。');
+            const sorted = order(), wanted = new Set();
+            for (const plugin of sorted)
+                if (enabled(plugin.id) && (plugin.requires || []).every(id => wanted.has(id)))
+                    wanted.add(plugin.id);
+            // Validate before stopping existing features, so dependency errors are non-destructive.
+            for (const id of [...active.keys()].reverse())
+                if (!wanted.has(id))
+                    stop(id);
+            const started = [];
+            let starting;
+            try {
+                for (const plugin of sorted)
+                    if (wanted.has(plugin.id) && !active.has(plugin.id)) {
+                        starting = plugin.id;
+                        const scope = host.scope(plugin.owner || plugin.id), state = { scope, token: {} };
+                        active.set(plugin.id, state);
+                        started.push(plugin.id);
+                        for (const [service, version] of Object.entries(plugin.servicesRequired || {}))
+                            host.use(service, version);
+                        plugin.activate(scope);
+                        for (const entry of effects.get(plugin.id) || [])
+                            entry.dispose = entry.install();
+                    }
+            }
+            catch (error) {
+                remember(starting,error,"activation");
+                for (const id of started.reverse())
+                    stop(id);
+                throw error;
+            }
+        },
+        ticket(id) {
+            const token = active.get(id)?.token;
+            if (!token)
+                throw Error('功能已关闭或依赖不可用。');
+            return () => { if (stopped || active.get(id)?.token !== token || !enabled(id))
+                throw Error('操作已取消：来源功能已关闭或重新载入。'); };
+        },
+        list() {
+            const inventory=host.inventory(), owned=host.resourceInventory?.()||{};
+            return [...plugins.values()].map(p=>{
+                const owner=p.owner||p.id, expected=Boolean(enabled(p.id));
+                const missingDependencies=p.requires.filter(id=>!active.has(id));
+                const requiredServices=Object.entries(p.servicesRequired).map(([id,version])=>{
+                    const actual=inventory.services.find(s=>s.id===id);
+                    return {id,version,actualVersion:actual?.version??null,available:Boolean(actual&&actual.version===version)};
+                });
+                const resourceCounts={effects:effects.get(p.id)?.filter(e=>e.dispose).length||0,services:inventory.services.filter(s=>s.owner===owner).length,commands:(owned.commandOwners||[]).filter(s=>s.owner===owner).length,scopes:(owned.scopeOwners||[]).filter(id=>id===owner).length};
+                return {id:p.id,version:p.version,hostApiVersion:p.hostApiVersion,requires:[...p.requires],optional:[...p.optional],provides:[...(p.provides||[])],capabilities:[...(p.capabilities||[])],active:active.has(p.id),resources:resourceCounts.effects,expected,missingDependencies,requiredServices,providedServices:inventory.services.filter(s=>s.owner===owner).map(({id,version})=>({id,version})),resourceCounts,lastError:errors.has(p.id)?{...errors.get(p.id)}:null,status:stopped?'stopped':!expected?'disabled':active.has(p.id)?'running':missingDependencies.length||requiredServices.some(s=>!s.available)?'blocked':errors.has(p.id)?'error':'waiting'};
+            });
+        },
+        dispose() { if (stopped)
+            return; stopped = true; for (const id of [...active.keys()].reverse())
+            stop(id); effects.clear(); host.dispose(); },
+    };
+}
+
+
+export const WORKBENCH_API_VERSION = 1;
+const commandName = /^[a-z][\w-]*(?:\.[a-z][\w-]*)+$/i;
+
+export function parseCommand(line) {
+  if (/[\r\n]/.test(line)) throw Error('每次只能输入一行命令。');
+  const input = line.trim();
+  const head = /^\/([^\s]+)(?=\s|$)/.exec(input);
+  if (!head || !commandName.test(head[1])) throw Error('请输入 /分组.命令，例如 /base.help');
+  const args = Object.create(null);
+  let tail = input.slice(head[0].length).trim();
+  while (tail) {
+    const option = /^--([a-z][\w-]*)\s+("(?:[^"\\]|\\.)*"|[^\s"]+)(?=\s|$)/i.exec(tail);
+    if (!option || Object.hasOwn(args, option[1])) throw Error('参数格式有误或重复，请使用 --名称 值。');
+    args[option[1]] = option[2].startsWith('"') ? JSON.parse(option[2]) : option[2];
+    tail = tail.slice(option[0].length).trim();
+  }
+  return { id: head[1], args };
+}
+
+function normalizeSnapshot(saved) {
+  if (saved == null) return { version: 1, enabled: {}, data: {} };
+  const map = value => value && typeof value === 'object' && !Array.isArray(value);
+  if (saved.version !== 1 || !map(saved.enabled) || !map(saved.data)
+    || !Object.values(saved.enabled).every(value => typeof value === 'boolean')) {
+    throw Error('工作区格式无法读取。请先恢复有效备份。');
+  }
+  return structuredClone(saved);
+}
+
+// Storage is a synchronous adapter. save must commit atomically or throw.
+export function createWorkbenchBase({ storage, plugins = [], onError = () => {} }) {
+  const host = createWorkbenchHost({ onError });
+  const commands = new Map();
+  const panels = new Map();
+  let snapshot;
+  let storageError = null;
+  try {
+    snapshot = normalizeSnapshot(storage.load());
+  } catch (error) {
+    storageError = error.message;
+    snapshot = normalizeSnapshot(null);
+  }
+  const runtime = createPluginRuntime(host, {
+    enabled: id => Object.hasOwn(snapshot.enabled, id) && snapshot.enabled[id],
+    onError,
+  });
+  let pending = null;
+  let undo = null;
+  let write = null;
+  let startupError = null;
+
+  function save(next, { restore = false } = {}) {
+    if (storageError && !restore) throw Error('工作区无法读取，请先恢复有效备份。');
+    storage.save(structuredClone(next));
+    snapshot = next;
+    storageError = null;
+  }
+
+  function addCommand(owner, id, spec) {
+    const write = typeof spec.prepare === 'function' && typeof spec.commit === 'function';
+    if (!commandName.test(id) || commands.has(id) || (write === (typeof spec.run === 'function'))) {
+      throw Error(`命令声明无效或重复：${id}`);
+    }
+    const entry = { ...spec, owner, write };
+    commands.set(id, entry);
+    return () => commands.delete(id);
+  }
+
+  function describe() {
+    return [...commands].filter(([, spec]) => available(spec)).map(([id, spec]) => ({
+      id, owner: spec.owner, label: spec.label, usage: spec.usage || `/${id}`, write: spec.write,
+    }));
+  }
+
+  function available(spec) {
+    const services = host.inventory().services;
+    return Object.entries(spec.requires || {}).every(([id, version]) =>
+      services.some(service => service.id === id && service.version === version));
+  }
+
+  function call(id, args = {}) {
+    if (write) throw Error('一条写入命令正在提交。');
+    const spec = commands.get(id);
+    if (!spec || !available(spec)) throw Error(`命令不可用：${id}`);
+    for (const key of Object.keys(args)) {
+      if (!Object.hasOwn(spec.params || {}, key)) throw Error(`未知参数 --${key}`);
+    }
+    for (const [key, validate] of Object.entries(spec.params || {})) validate(args[key]);
+    if (!spec.write) return spec.run(args);
+    const draft = spec.prepare(args);
+    if (typeof draft?.summary !== 'string' || !draft.summary.trim()) {
+      throw Error('写入命令必须生成可核对的预览。');
+    }
+    const guard = spec.owner === 'base' ? () => {} : runtime.ticket(spec.owner);
+    const dependencies = host.inventory().services.filter(service => Object.hasOwn(spec.requires || {}, service.id))
+      .map(service => runtime.ticket(service.owner));
+    pending = { spec, draft, guard, dependencies, data: snapshot.data };
+    return { preview: draft.summary };
+  }
+
+  function confirm() {
+    if (!pending) throw Error('没有待确认的操作。');
+    const { guard, spec, draft, dependencies, data } = pending;
+    pending = null;
+    guard();
+    for (const check of dependencies) check();
+    if (data !== snapshot.data) throw Error('资料已改变，请重新预览。');
+    const owner = spec.owner;
+    const transaction = { owner, data };
+    write = transaction;
+    let result;
+    try {
+      result = spec.commit(draft);
+      if (result?.then) throw Error('最小基座只支持同步提交。');
+    } finally {
+      write = null;
+    }
+    if (transaction.data !== data) {
+      save({ ...snapshot, data: transaction.data });
+      undo = { owner, guard, before: data, after: transaction.data };
+      host.emit('data.changed', owner);
+    }
+    return result;
+  }
+
+  function reconcile() {
+    try {
+      runtime.reconcile();
+      startupError = null;
+    } catch (error) {
+      startupError = error.message;
+    }
+  }
+
+  function setEnabled(id, enabled) {
+    if (!runtime.list().some(plugin => plugin.id === id)) throw Error(`未注册插件：${id}`);
+    save({ ...snapshot, enabled: { ...snapshot.enabled, [id]: enabled } });
+    reconcile();
+    host.emit('plugins.changed', id);
+    return pluginStatus();
+  }
+
+  function pluginStatus() {
+    return { plugins: runtime.list(), error: storageError || startupError };
+  }
+
+  function readService(id, method, args, version = 1) {
+    const service = host.use(id, version);
+    if (typeof service[method] !== 'function') throw Error(`查询不可用：${id}.${method}`);
+    return structuredClone(service[method](structuredClone(args)));
+  }
+
+  for (const plugin of plugins) {
+    const { id } = plugin;
+    if (id === 'base') throw Error('base 为基座保留名称。');
+    runtime.register({
+      ...plugin,
+      owner: id,
+      activate(scope) {
+        const guard = runtime.ticket(id);
+        const read = () => {
+          guard();
+          const data = write?.owner === id ? write.data : snapshot.data;
+          return Object.hasOwn(data, id) ? structuredClone(data[id]) : undefined;
+        };
+        plugin.activate({
+          command(name, spec) {
+            guard();
+            if (name.startsWith('base.')) throw Error('base.* 为基座保留命令。');
+            scope.own(addCommand(id, name, spec));
+          },
+          provide(name, service, version) {
+            guard();
+            const methods = Object.assign(Object.create(null), service);
+            scope.provide(name, methods, version);
+          },
+          query(name, method, args, version) {
+            guard();
+            const provider = host.inventory().services.find(service => service.id === name);
+            const allowed = [id, ...(plugin.requires || []), ...(plugin.optional || [])];
+            if (provider && !allowed.includes(provider.owner) && !Object.hasOwn(plugin.servicesRequired || {}, name)) {
+              throw Error(`插件未声明依赖：${name}`);
+            }
+            return readService(name, method, args, version);
+          },
+          panel(panel) {
+            guard();
+            if (panels.has(id)) throw Error(`重复注册界面：${id}`);
+            panels.set(id, structuredClone(panel));
+            scope.own(() => panels.delete(id));
+          },
+          on(event, listener) {
+            guard();
+            return scope.on(event, listener);
+          },
+          own(dispose) {
+            guard();
+            return scope.own(dispose);
+          },
+          read,
+          save(value) {
+            guard();
+            if (write?.owner !== id) throw Error('只能在已确认的命令中写入自己的资料。');
+            if (value === undefined) throw Error('记录必须可保存。');
+            write.data = { ...write.data, [id]: structuredClone(value) };
+          },
+        });
+      },
+    });
+  }
+
+  const checkId = id => {
+    if (typeof id !== 'string' || !id) throw Error('请提供 --id 插件编号。');
+  };
+  const builtins = {
+    'base.help': { label: '列出命令', run: describe },
+    'base.plugins': { label: '查看插件状态', run: pluginStatus },
+    'base.enable': { label: '启用插件', usage: '/base.enable --id 插件编号', params: { id: checkId }, run: ({ id }) => setEnabled(id, true) },
+    'base.disable': { label: '停用插件', usage: '/base.disable --id 插件编号', params: { id: checkId }, run: ({ id }) => setEnabled(id, false) },
+    'base.confirm': { label: '确认预览', run: confirm },
+    'base.cancel': { label: '取消预览', run: () => { pending = null; return '已取消预览。'; } },
+    'base.backup': { label: '读取工作区备份', run() {
+      if (storageError) throw Error(storageError);
+      return structuredClone(snapshot);
+    } },
+    'base.restore': {
+      label: '恢复工作区备份', usage: '/base.restore --json "备份内容"',
+      params: { json: value => { if (typeof value !== 'string') throw Error('请提供 --json 备份内容。'); } },
+      prepare({ json }) {
+        const raw = JSON.parse(json);
+        if (!raw) throw Error('备份内容为空。');
+        return { saved: normalizeSnapshot(raw), summary: '恢复备份会覆盖本验收工作区的资料和开关。' };
+      },
+      commit({ saved }) {
+        save(saved, { restore: true });
+        undo = null;
+        reconcile();
+        host.emit('workspace.restored');
+        return '已恢复工作区。';
+      },
+    },
+    'base.undo': { label: '撤销上次业务写入', run() {
+      if (!undo) throw Error('没有可撤销的写入。');
+      undo.guard();
+      if (undo.after !== snapshot.data) throw Error('资料已改变，无法撤销这次写入。');
+      const { owner, before } = undo;
+      save({ ...snapshot, data: before });
+      undo = null;
+      host.emit('data.changed', owner);
+      return '已撤销上次写入。';
+    } },
+  };
+  for (const [id, spec] of Object.entries(builtins)) addCommand('base', id, spec);
+  reconcile();
+
+  return {
+    call,
+    execute(line) {
+      const { id, args } = parseCommand(line);
+      return call(id, args);
+    },
+    query: readService,
+    sources: () => host.inventory().services,
+    panels: () => structuredClone([...panels.values()]),
+    subscribe: (event, listener) => host.on(event, listener),
+    close: () => {
+      runtime.dispose();
+      commands.clear();
+    },
+  };
+}
+
+const required = value => {
+  if (typeof value !== 'string' || !value.trim()) throw Error('请填写必填参数。');
+};
+
+export const courses = {
+  id: 'courses', version: '1.0.0', hostApiVersion: 1,
+  activate(api) {
+    const list = () => api.read() || [];
+    const find = id => {
+      const record = list().find(row => row.id === id);
+      if (!record) throw Error(`找不到课程：${id}`);
+      return record;
+    };
+    api.provide('courses', { list, get: find });
+    api.panel({ id: 'courses', title: '课表', command: 'courses.add', field: 'title', label: '课程名' });
+    api.command('courses.list', { label: '查询课表', run: list });
+    api.command('courses.add', {
+      label: '添加课程', usage: '/courses.add --title "大学英语"', params: { title: required },
+      prepare({ title }) { return { title: title.trim(), summary: `添加演示课次「${title.trim()}」到今天。` }; },
+      commit({ title }) {
+        const rows = list();
+        const record = { id: crypto.randomUUID(), title };
+        api.save([...rows, record]);
+        return record;
+      },
+    });
+  },
+};
+
+export const objects = {
+  id: 'objects', version: '1.0.0', hostApiVersion: 1, optional: ['courses'],
+  activate(api) {
+    api.panel({ id: 'objects', title: '学习对象' });
+    api.provide('objects', { links: () => api.read() || [] });
+    api.command('objects.link', {
+      label: '把课程关联到学习对象', usage: '/objects.link --id 课程编号', params: { id: required },
+      requires: { courses: 1 },
+      prepare({ id }) {
+        const course = api.query('courses', 'get', id);
+        if ((api.read() || []).includes(id)) throw Error('这个课程已经关联。');
+        return { id, summary: `关联「${course.title}」到学习对象。` };
+      },
+      commit({ id }) {
+        api.query('courses', 'get', id);
+        api.save([...(api.read() || []), id]);
+        return { courseId: id };
+      },
+    });
+  },
+};
+
+
+const key = 'jeeweave.shared-base.acceptance.v1';
+const base = createWorkbenchBase({
+  plugins: [courses, objects],
+  storage: {
+    load: () => JSON.parse(localStorage.getItem(key)),
+    save: value => localStorage.setItem(key, JSON.stringify(value)),
+  },
+});
+const byId = id => document.getElementById(id);
+const commandInput = byId('command');
+const feedback = byId('feedback');
+const review = byId('review');
+
+function node(tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+function button(label, command, id) {
+  const el = node('button', label);
+  el.type = 'button';
+  el.dataset.command = command;
+  if (id) el.dataset.id = id;
+  return el;
+}
+
+function render() {
+  const status = base.call('base.plugins');
+  byId('plugins').replaceChildren(...status.plugins.map(plugin => {
+    const row = node('div');
+    row.className = 'plugin';
+    const label = plugin.id === 'courses' ? '课表' : '学习对象';
+    row.append(node('span', `${label} · ${plugin.active ? '已启用' : '未启用'}`),
+      button(plugin.expected ? '停用' : '启用', plugin.expected ? 'base.disable' : 'base.enable', plugin.id));
+    return row;
+  }));
+  const hasCourses = base.sources().some(source => source.id === 'courses');
+  const classes = hasCourses ? base.query('courses', 'list') : [];
+  byId('today').replaceChildren(...classes.map(course => {
+    const row = node('li');
+    row.append(node('strong', course.title), node('br'), node('code', course.id));
+    return row;
+  }));
+  byId('today-empty').textContent = hasCourses ? (classes.length ? '' : '还没有演示课次。') : '课表未启用。';
+  const panels = byId('panels');
+  panels.replaceChildren();
+  for (const panel of base.panels()) {
+    panels.append(node('h3', panel.title));
+    if (panel.command) {
+      const form = node('form');
+      const field = node('input');
+      field.name = panel.field;
+      field.required = true;
+      field.id = panel.field;
+      const label = node('label', panel.label);
+      label.htmlFor = field.id;
+      const controls = node('div');
+      controls.className = 'controls';
+      controls.append(field, node('button', '预览添加'));
+      form.append(label, controls);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        run(panel.command, { [panel.field]: field.value });
+      });
+      panels.append(form);
+    } else if (panel.id === 'objects') {
+      const links = base.query('objects', 'links');
+      if (hasCourses) {
+        const available = classes.filter(course => !links.includes(course.id));
+        if (available.length) {
+          const form = node('form');
+          form.className = 'controls';
+          const select = node('select');
+          select.setAttribute('aria-label', '选择课程');
+          for (const course of available) {
+            const option = node('option', course.title);
+            option.value = course.id;
+            select.append(option);
+          }
+          form.append(select, node('button', '预览关联'));
+          form.addEventListener('submit', event => {
+            event.preventDefault();
+            run('objects.link', { id: select.value });
+          });
+          panels.append(form);
+        }
+        const names = links.map(id => classes.find(course => course.id === id)?.title).filter(Boolean);
+        panels.append(node('p', names.length ? `已关联：${names.join('、')}` : '还没有关联课程。'));
+      } else {
+        panels.append(node('p', '启用课表后可选择课程。'));
+      }
+    }
+  }
+  const entries = base.call('base.help');
+  byId('commands').replaceChildren(...entries.flatMap(entry => [node('dt', entry.usage), node('dd', entry.label)]));
+  return status.error;
+}
+
+function run(id, args) {
+  const line = args ? `/${id}${Object.entries(args).map(([key, value]) => ` --${key} ${JSON.stringify(value)}`).join('')}` : id;
+  byId('line').textContent = line;
+  feedback.removeAttribute('data-error');
+  try {
+    const result = args ? base.call(id, args) : base.execute(line);
+    if (result?.preview) review.hidden = false;
+    if (['/base.confirm', '/base.cancel'].includes(line)) review.hidden = true;
+    if (line === '/base.help') {
+      feedback.textContent = `下方列出 ${result.length} 条可用命令。`;
+    } else {
+      feedback.textContent = result?.preview || (typeof result === 'string' ? result : JSON.stringify(result, null, 2));
+    }
+    if (['/base.confirm', '/base.undo'].includes(line) || /^\/base\.(enable|disable)\b/.test(line)) {
+      const error = render();
+      if (error) throw Error(error);
+    }
+  } catch (error) {
+    if (line === '/base.confirm') review.hidden = true;
+    feedback.textContent = error.message;
+    feedback.setAttribute('data-error', '');
+  }
+}
+
+byId('terminal').addEventListener('submit', event => {
+  event.preventDefault();
+  run(commandInput.value.trim());
+});
+document.addEventListener('click', event => {
+  const target = event.target.closest('[data-command]');
+  if (target) run(target.dataset.command, target.dataset.id ? { id: target.dataset.id } : {});
+});
+document.addEventListener('keydown', event => {
+  if (event.key === '/' && !event.target.closest('input, textarea, select, [contenteditable]')) {
+    event.preventDefault();
+    commandInput.focus();
+    commandInput.select();
+  }
+});
+const startupError = render();
+if (startupError) {
+  feedback.textContent = startupError;
+  feedback.setAttribute('data-error', '');
+}
+</script>
+</html>

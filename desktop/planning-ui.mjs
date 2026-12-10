@@ -10,10 +10,11 @@ export function createPlanningUI({ plansPanel, items, enabled = () => true, feed
   const listen = (target,...args) => bindings ? bindings.listen(target,...args) : target?.addEventListener(...args);
   const motion = createPageMotion(undefined, 'desktop-planning-change');
   let editing = null, filter = 'all', pendingOrigin = null;
+  let compact = true, grouping = 'type', completedOpen = false;
   const filters = { all: '全部', todo: '待办', event: '事件 / 考试', range: '阶段计划', weekly: '重复', completed: '已完成' };
   const hints = { deadline: '记录最晚完成日期，可精确到几点几分。', longterm: '暂时不设日期，保留在清单里。', event: '当天有明确起止时间的事件或考试；填写日期及起止时间，地点和准备材料可写在备注中。', allDay: '只指定日期，不占用具体时段。', range: '在一段日期内推进，可以细分阶段；具体时段与完成期限分别保存。', weekly: '选择重复星期；每次的完成状态独立记录。' };
   plansPanel.innerHTML = `<div class="intro desktop-page-head"><div><h1>事项</h1><p>把要完成的事与时间安排放在一起，按需要设置期限、时段或阶段。</p></div><button id="desktop-add-plan" class="primary" type="button">添加事项</button></div>
-    <section class="panel desktop-items-panel"><div class="desktop-list-toolbar"><div class="desktop-filter-buttons" aria-label="事项分类">${Object.entries(filters).map(([key, label]) => `<button type="button" class="secondary" data-item-filter="${key}" aria-pressed="${key === 'all'}">${label}</button>`).join('')}</div><span id="desktop-plan-total" role="status"></span></div><div id="desktop-plan-list" class="desktop-list"></div></section>
+    <section class="panel desktop-items-panel"><div class="desktop-list-toolbar"><div class="desktop-filter-buttons" aria-label="事项分类">${Object.entries(filters).map(([key, label]) => `<button type="button" class="secondary" data-item-filter="${key}" aria-pressed="${key === 'all'}">${label}</button>`).join('')}</div><span id="desktop-plan-total" role="status"></span></div><div class="desktop-item-browse" aria-label="事项阅览"><div class="desktop-browse-set" role="group" aria-label="显示"><span class="desktop-browse-label">显示</span><div class="desktop-browse-options"><button type="button" class="secondary" data-item-density="compact">紧凑</button><button type="button" class="secondary" data-item-density="detail">宽松</button></div></div><div class="desktop-browse-set" role="group" aria-label="分组"><span class="desktop-browse-label">分组</span><div class="desktop-browse-options"><button type="button" class="secondary" data-item-group="type">按类型</button><button type="button" class="secondary" data-item-group="owner">按归属</button></div></div></div><div id="desktop-plan-list" class="desktop-list"></div></section>
     <form id="desktop-plan-form" class="panel desktop-item-editor" hidden><div class="panel-head"><h2 id="desktop-plan-form-title">添加事项</h2><button id="desktop-close-plan" type="button" class="icon-button" aria-label="关闭事项编辑"><svg viewBox="0 0 24 24" class="desktop-icon" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="desktop-item-fields"><label class="wide">事项名称<input name="title" required maxlength="160" placeholder="例如：完成作业、课程考试或项目讨论" /></label><label class="wide">时间安排<select name="type" aria-describedby="desktop-item-type-hint">${Object.entries(planTypes).map(([key, title]) => `<option value="${key}">${title}</option>`).join('')}</select><small id="desktop-item-type-hint"></small></label>
       <fieldset data-plan-field="dates"><label><span id="desktop-plan-date-label">截止日期</span><input name="date" type="date" /></label><label data-plan-field="endDate">结束日期<input name="endDate" type="date" /></label></fieldset>
@@ -143,28 +144,60 @@ export function createPlanningUI({ plansPanel, items, enabled = () => true, feed
     const attrs = action => `data-item-action="${action}" data-kind="${item.kind}" data-id="${escape(item.id)}" data-${item.kind}-${action}="${escape(item.id)}"`;
     const state=items.context({collection:item.kind,id:item.id}),object=state.objects.find(o=>o.id===state.owner);
     const contextButton=object&&enabled('objects')?`<button type="button" class="desktop-object-context" data-open-object="${escape(object.id)}">所属：${escape(object.title)}${object.status==='archived'?' · 已归档':''}</button>`:'';
-    return `<article class="desktop-planning-item ${complete ? 'is-done' : ''}" data-item-id="${escape(item.id)}" data-kind="${item.kind}"><div class="desktop-list-item"><button type="button" role="checkbox" aria-checked="${complete}" aria-label="${complete ? '恢复' : '完成'}${escape(item.title)}${item.anchor.type === 'weekly' ? '（本次）' : ''}" class="desktop-check" ${attrs('toggle')}>${complete ? designIcon('check') : ''}</button><div><div class="desktop-item-title"><strong>${escape(item.title)}</strong><span class="desktop-item-type ${over ? 'is-overdue' : ''}">${over ? '已逾期' : planTypes[typeOf(item)]}</span></div><small>${escape(describeItem(item))}</small>${contextButton}${item.goal?`<p class="desktop-item-note"><strong>目标：</strong>${escape(item.goal)}</p>`:''}${item.completionCriteria?`<p class="desktop-item-note"><strong>完成标准：</strong>${escape(item.completionCriteria)}</p>`:''}${item.courseOrigin?`<small>布置来源：${escape(item.courseOrigin.title)} · ${escape(item.courseOrigin.originalDate)}</small>`:''}${item.executionSlots?.length ? `<ul class="desktop-execution-summary">${item.executionSlots.map(slot=>`<li>${escape(describeExecutionSlot(slot))}</li>`).join('')}</ul>` : ''}${item.note ? `<p class="desktop-item-note">${escape(item.note)}</p>` : ''}${item.phases.length ? `<small>${item.phases.filter(p => p.done).length} / ${item.phases.length} 阶段已完成</small>` : ''}</div><button class="secondary" type="button" ${attrs('edit')}>编辑</button><button class="desktop-inline-delete" type="button" ${attrs('delete')} aria-label="删除${escape(item.title)}">删除</button></div>${item.phases.length ? `<details class="desktop-item-phases" open><summary>阶段任务</summary>${item.phases.map(phase => `<label><input type="checkbox" data-phase-toggle="${escape(phase.id)}" data-item-id="${escape(item.id)}" data-kind="${item.kind}" ${phase.done ? 'checked' : ''} /><span class="${phase.done ? 'is-phase-done' : ''}">${escape(phase.title)}<small>${phase.startDate ? `${escape(phase.startDate)} — ${escape(phase.endDate)}` : '跟随计划区间 · 未单独设日期'}</small></span></label>`).join('')}</details>` : ''}</article>`;
+    if (compact) return `<article class="desktop-planning-item desktop-compact-row ${complete?'is-done':''}" data-item-id="${escape(item.id)}" data-kind="${item.kind}"><button type="button" role="checkbox" aria-checked="${complete}" aria-label="${complete?'恢复':'完成'}${escape(item.title)}" class="desktop-check" ${attrs('toggle')}>${complete?designIcon('check'):''}</button><div class="desktop-compact-copy"><a href="#" class="desktop-item-open" data-item-action="edit" data-kind="${item.kind}" data-id="${escape(item.id)}" data-${item.kind}-edit="${escape(item.id)}"><strong>${escape(item.title)}</strong></a><p><span class="${over?'is-overdue':''}">${over?'已逾期 · ':''}${escape(describeItem(item))}</span>${item.executionSlots?.length?` · ${item.executionSlots.length} 段执行`:''}</p></div>${grouping==='owner'?'':`<span class="desktop-compact-owner">${contextButton||'无归属'}</span>`}</article>`;
+    return `<article class="desktop-planning-item ${complete ? 'is-done' : ''}" data-item-id="${escape(item.id)}" data-kind="${item.kind}"><div class="desktop-list-item"><button type="button" role="checkbox" aria-checked="${complete}" aria-label="${complete ? '恢复' : '完成'}${escape(item.title)}${item.anchor.type === 'weekly' ? '（本次）' : ''}" class="desktop-check" ${attrs('toggle')}>${complete ? designIcon('check') : ''}</button><div><div class="desktop-item-title"><a href="#" class="desktop-item-open" data-item-action="edit" data-kind="${item.kind}" data-id="${escape(item.id)}" data-${item.kind}-edit="${escape(item.id)}"><strong>${escape(item.title)}</strong></a><span class="desktop-item-type ${over ? 'is-overdue' : ''}">${over ? '已逾期' : planTypes[typeOf(item)]}</span></div><small>${escape(describeItem(item))}</small>${contextButton}${item.goal?`<p class="desktop-item-note"><strong>目标：</strong>${escape(item.goal)}</p>`:''}${item.completionCriteria?`<p class="desktop-item-note"><strong>完成标准：</strong>${escape(item.completionCriteria)}</p>`:''}${item.courseOrigin?`<small>布置来源：${escape(item.courseOrigin.title)} · ${escape(item.courseOrigin.originalDate)}</small>`:''}${item.executionSlots?.length ? `<ul class="desktop-execution-summary">${item.executionSlots.map(slot=>`<li>${escape(describeExecutionSlot(slot))}</li>`).join('')}</ul>` : ''}${item.note ? `<p class="desktop-item-note">${escape(item.note)}</p>` : ''}${item.phases.length ? `<small>${item.phases.filter(p => p.done).length} / ${item.phases.length} 阶段已完成</small>` : ''}</div><button class="secondary" type="button" ${attrs('edit')}>编辑</button><button class="desktop-inline-delete" type="button" ${attrs('delete')} aria-label="删除${escape(item.title)}">删除</button></div>${item.phases.length ? `<details class="desktop-item-phases" open><summary>阶段任务</summary>${item.phases.map(phase => `<label><input type="checkbox" data-phase-toggle="${escape(phase.id)}" data-item-id="${escape(item.id)}" data-kind="${item.kind}" ${phase.done ? 'checked' : ''} /><span class="${phase.done ? 'is-phase-done' : ''}">${escape(phase.title)}<small>${phase.startDate ? `${escape(phase.startDate)} — ${escape(phase.endDate)}` : '跟随计划区间 · 未单独设日期'}</small></span></label>`).join('')}</details>` : ''}</article>`;
   };
   function render() {
+    const surface = plansPanel.closest('main'), scroll = surface?.scrollTop || 0;
     const all = sortItems(enabled('items') ? items.list() : [], today());
     const done = all.filter(item => isComplete(item, today())), active = all.filter(item => !isComplete(item, today()));
     const groupOf = item => ['deadline', 'longterm'].includes(typeOf(item)) ? 'todo' : ['event', 'allDay'].includes(typeOf(item)) ? 'event' : typeOf(item);
     const visible = filter === 'completed' ? done : active.filter(item => filter === 'all' || groupOf(item) === filter);
-    const group = (label, items) => items.length ? `<section class="desktop-item-group"><h2 class="desktop-list-heading">${label} · ${items.length}</h2>${items.map(row).join('')}</section>` : '';
+    const group = (label, items) => items.length ? `<section class="desktop-item-group"><h2 class="desktop-list-heading">${escape(label)} · ${items.length}</h2>${items.map(row).join('')}</section>` : '';
     plansPanel.querySelector('#desktop-plan-total').textContent = `${active.length} 项未完成 · ${done.length} 项已完成`;
     plansPanel.querySelectorAll('[data-item-filter]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.itemFilter === filter)));
-    plansPanel.querySelector('#desktop-plan-list').innerHTML = (filter === 'completed' ? group('已完成', done) : Object.entries(filters).filter(([key]) => !['all', 'completed'].includes(key)).map(([key, label]) => group(label, visible.filter(item => groupOf(item) === key))).join('') + (filter === 'all' ? group('已完成', done) : '')) || '<p class="empty">这里还没有事项。添加一件要做的事，再选择是否需要期限或具体时段。</p>';
+    const grouped = records => {
+      if (grouping === 'type') return Object.entries(filters).filter(([key]) => !['all', 'completed'].includes(key)).map(([key,label]) => group(label,records.filter(item=>groupOf(item)===key))).join('');
+      const groups = new Map();
+      for (const item of records) {
+        const context = items.context({collection:item.kind,id:item.id});
+        const key = context.owner || '';
+        if (!groups.has(key)) groups.set(key,{title:context.objects.find(o=>o.id===key)?.title || (key?'归属暂不可用':'无归属'),items:[]});
+        groups.get(key).items.push(item);
+      }
+      return [...groups.values()].map(value=>group(value.title,value.items)).join('');
+    };
+    plansPanel.querySelectorAll('[data-item-density]').forEach(button=>button.setAttribute('aria-pressed',String((button.dataset.itemDensity==='compact')===compact)));
+    plansPanel.querySelectorAll('[data-item-group]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.itemGroup===grouping)));
+    const list = plansPanel.querySelector('#desktop-plan-list');
+    list.classList.toggle('is-compact',compact);
+    list.classList.toggle('is-by-owner',grouping==='owner');
+    list.innerHTML = (filter==='completed' ? grouped(done) : grouped(visible)) + (filter==='all' ? `<button type="button" class="secondary desktop-completed-toggle" data-item-completed aria-expanded="${completedOpen}">${completedOpen?'收起':'展开'}已完成 · ${done.length}</button>`+(completedOpen?grouped(done):'') : '') || '<p class="empty">这里还没有事项。</p>';
+    if (surface) surface.scrollTop = scroll;
   }
   function refresh() { render(); onChange(); }
   listen(plansPanel,'click', event => {
+    const density = event.target.closest('[data-item-density]'), groupingButton = event.target.closest('[data-item-group]'), completed = event.target.closest('[data-item-completed]');
+    if (density || groupingButton || completed) {
+      if (density) compact = density.dataset.itemDensity === 'compact';
+      if (groupingButton) grouping = groupingButton.dataset.itemGroup;
+      if (completed) completedOpen = !completedOpen;
+      render();
+      (completed ? plansPanel.querySelector('[data-item-completed]') : density || groupingButton)?.focus({preventScroll:true});
+      return;
+    }
     const selection = event.target.closest('[data-item-filter]'); if (selection) { filter = selection.dataset.itemFilter; render(); motion(plansPanel.querySelector('#desktop-plan-list')); return; }
     const button = event.target.closest('[data-item-action]'); if (!button) return;
+    event.preventDefault();
     const { kind, id, itemAction: action } = button.dataset, ref = { collection: kind, id };
     try {
       const item = items.get(ref);
       if (action === 'edit') { open(item); return; }
       if (action === 'toggle') items.toggle(ref, today()); else items.remove(ref);
-      refresh(); feedback(action === 'delete' ? `已删除「${item.title}」。` : '完成状态已更新。', 'success');
+      refresh();
+      const next = [...plansPanel.querySelectorAll('[data-item-action]')].find(node=>node.dataset.id===id&&node.dataset.kind===kind&&node.dataset.itemAction===action);
+      (next || plansPanel.querySelector('[data-item-completed]') || plansPanel.querySelector('[data-item-filter]'))?.focus({preventScroll:true});
+      feedback(action === 'delete' ? `已删除「${item.title}」。` : '完成状态已更新。', 'success');
     } catch (error) { feedback(error.message, 'error'); }
   });
   listen(plansPanel,'change', event => {

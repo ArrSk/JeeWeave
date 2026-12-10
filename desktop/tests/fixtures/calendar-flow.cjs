@@ -30,11 +30,11 @@ module.exports = async ({ run, click, disk, shot, window }) => {
   const waitFor=async expression=>{for(let i=0;i<30;i++){if(await run(expression))return;await new Promise(resolve=>setTimeout(resolve,100));}throw Error(`Calendar did not render ${expression}; heading=${await run('document.querySelector("#desktop-calendar-heading").textContent')}`);};
   await waitFor('document.querySelectorAll(".desktop-calendar-month .cal-deadline").length>0');
   await click('[data-cal-filter="completed"]');
-  await waitFor('document.querySelectorAll(".desktop-calendar-month .cal-phase").length>0');
+  await waitFor('document.querySelectorAll("#desktop-calendar-agenda .cal-phase").length>0');
   await click('[data-cal-filter="completed"]');
   assert.equal(await run('document.querySelector("#desktop-calendar-floating").textContent.includes("长期阅读")'),true);
   window.setSize(1440,1000);await run('document.querySelector(".main").scrollTop=0;true');await click('#desktop-dismiss-notice');await shot('calendar-month-wide.png');
-  const pick=async(title,type='schedule')=>run(`(()=>{const b=[...document.querySelectorAll('#desktop-calendar-grid [data-cal-entry]')].find(b=>b.classList.contains('cal-${type}')&&b.textContent.includes(${JSON.stringify(title)}));if(!b)throw Error('Missing calendar event');b.click();return true;})()`);
+  const pick=async(title,type='schedule')=>run(`(()=>{const b=[...document.querySelectorAll('#desktop-calendar-agenda [data-cal-entry],#desktop-calendar-grid [data-cal-entry]')].find(b=>b.classList.contains('cal-${type}')&&b.textContent.includes(${JSON.stringify(title)}));if(!b)throw Error('Missing calendar event');b.click();return true;})()`);
   await pick('四周小项目');
   assert.equal(await run('document.querySelector("#desktop-calendar-detail").textContent.includes("2026-11-15")'),true);
   await click('[data-cal-edit]');

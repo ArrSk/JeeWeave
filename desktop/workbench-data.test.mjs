@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { objectKey } from './object-view.mjs';
 import assert from 'node:assert/strict';
 import {createTimetableStore} from './timetable-store.mjs';
 import {loadWorkbenchExamples,dataKeys,readRecords,saveWebCapture,approveWebDraft} from './workbench-data.mjs';
@@ -8,6 +9,17 @@ function storage() {
   return {getItem:key=>values.get(key)??null,setItem(key,value){if(key===fail){fail=null;throw Error('storage full');}values.set(key,value);},removeItem:key=>values.delete(key),failOnce:key=>{fail=key;},snapshot:()=>Object.fromEntries(values)};
 }
 const today='2026-10-17';
+test('密集事项样例覆盖无日期、逾期、多归属和已完成，重复导入不覆盖修改',()=>{
+  const s=storage();loadWorkbenchExamples(s,'items',today);
+  const records=[...readRecords(s,dataKeys.tasks),...readRecords(s,dataKeys.plans)];
+  assert.equal(records.filter(r=>r.id.startsWith('demo-density-')).length,120);
+  assert.ok(records.filter(r=>r.anchor.type==='floating').length>=20);
+  assert.ok(records.filter(r=>r.done).length>=20);
+  assert.ok(records.some(r=>r.anchor.type==='deadline'&&r.anchor.date<today));
+  assert.ok(JSON.parse(s.getItem(objectKey)).objects.length>=8);
+  const tasks=readRecords(s,dataKeys.tasks);tasks.find(r=>r.id==='demo-density-task-1').title='修改后的样例';s.setItem(dataKeys.tasks,JSON.stringify(tasks));
+  const before=s.snapshot();loadWorkbenchExamples(s,'items',today);assert.deepEqual(s.snapshot(),before);
+});
 const source={url:'https://example.com/notice',title:'虚构通知',text:'活动通知\n请于 2026-10-20 前提交报名表。\n请于明天完成材料上传。\n重要：无需重复报名。\n活动地点：图书馆。'};
 test('正文提取行动与证据，跳过无需执行的说明，不因发布日期创建待办',()=>{
   const result=organizeWebText({...source,text:`发布日期：2026-10-17\n${source.text}`},today);

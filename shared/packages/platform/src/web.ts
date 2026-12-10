@@ -214,7 +214,8 @@ export function createWebPlatform(): Platform {
  * **纪律：只对"现在真的能用"的项目打勾。**
  * 这张表最容易犯的错是把"计划中"写成"可用"—— 用户看到 ✓ 就会去用，
  * 用不到就会认为整个应用是假的。所以没做完的一律 `ok: false`，
- * 并在备注里写清排在哪个里程碑（见 docs/ROADMAP.md）。
+ * 并在备注里写清排在哪个里程碑（见 docs/history/ROADMAP-2026-11-11.md；
+ * 该路线图已归档，不再作为当前排期）。
  */
 export function describeCapabilities(caps: Capabilities): Array<{ label: string; ok: boolean; note: string }> {
   return [

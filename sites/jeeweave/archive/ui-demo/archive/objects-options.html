@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几微 · 对象栏窄屏四方案对比</title>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+[data-theme="light"]{
+  --bg:#f4f6fa;--surface:#fff;--surface-2:#fbfcfe;--surface-3:#f0f3f9;
+  --line:#e7ebf3;--line-soft:#eef1f8;--line-strong:#d9e0ec;
+  --ink:#0f1522;--ink-2:#525d75;--ink-3:#7f8899;--ink-4:#a3aab9;
+  --accent:#3457e0;--accent-soft:#edf0fe;--accent-ink:#2a48c4;
+  --shadow-1:0 1px 2px rgba(15,21,34,.05);
+  --shadow-2:0 1px 3px rgba(15,21,34,.05),0 12px 30px -20px rgba(15,21,34,.26);
+  --shadow-3:0 2px 8px -2px rgba(15,21,34,.07),0 28px 64px -34px rgba(15,21,34,.38);
+  --scrim:rgba(15,21,34,.34);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:14px;line-height:1.5;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+svg{display:block}
+
+/* 页面框架 */
+.wrap{max-width:1180px;margin:0 auto;padding:28px 20px 80px}
+.pagehead{margin-bottom:24px}
+.pagehead h1{font-size:26px;font-weight:650;letter-spacing:-.026em}
+.pagehead p{margin-top:7px;font-size:13px;color:var(--ink-3);line-height:1.6}
+.pagehead b{color:var(--accent-ink)}
+
+/* 方案卡 */
+.scheme{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);margin-bottom:22px;overflow:hidden;box-shadow:var(--shadow-1)}
+.scheme-head{display:flex;align-items:flex-start;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line-soft)}
+.scheme-num{display:grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:700;flex:none}
+.scheme-title{flex:1;min-width:0}
+.scheme-title h2{font-size:15px;font-weight:640;letter-spacing:-.015em}
+.scheme-title p{margin-top:3px;font-size:12.5px;color:var(--ink-3);line-height:1.5}
+.scheme-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.tag{font-size:10px;font-weight:600;letter-spacing:.02em;padding:2px 7px;border-radius:5px;background:var(--surface-3);color:var(--ink-3)}
+.tag.good{background:#e9f6ef;color:#1a8a5f}
+.tag.warn{background:#fdf4e3;color:#b8770f}
+
+/* 手机模拟 */
+.phone-frame{padding:22px;display:flex;justify-content:center;background:var(--surface-2)}
+.phone{width:390px;max-width:100%;height:520px;border-radius:22px;background:var(--bg);border:1px solid var(--line-strong);overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:var(--shadow-2)}
+.pbar{height:52px;flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:color-mix(in oklab,var(--bg) 90%,transparent);border-bottom:1px solid var(--line-soft);backdrop-filter:blur(12px)}
+.pbar .brand{display:flex;align-items:center;gap:7px}
+.pbar .mark{display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:linear-gradient(150deg,#3457e0,#6b39d6);color:#fff;font-size:11px;font-weight:700}
+.pbar .nm{font-size:13.5px;font-weight:640}
+.pbar .sp{flex:1}
+.pbar .ib{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--ink-2)}
+.pbody{flex:1;overflow:auto;padding:14px}
+.pbody h3{font-size:20px;font-weight:650;letter-spacing:-.02em}
+.pbody .sub{margin-top:4px;font-size:11.5px;color:var(--ink-3);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pill{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font-size:10px;font-weight:600}
+.pill.w{background:#fdf4e3;color:#b8770f}
+
+/* 日程卡 */
+.tl{margin-top:12px;display:flex;flex-direction:column;gap:7px}
+.tlrow{display:flex;gap:9px}
+.tltime{width:40px;flex:none;text-align:right;font-size:10.5px;color:var(--ink-3);padding-top:9px;font-variant-numeric:tabular-nums}
+.tlcard{flex:1;position:relative;padding:8px 10px;border-radius:var(--r-md);background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.tlcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--c,#3457e0)}
+.tlcard.now{background:color-mix(in oklab,var(--c) 7%,var(--surface));border-color:color-mix(in oklab,var(--c) 28%,var(--line))}
+.tlcard b{display:block;font-size:12px;font-weight:600;color:var(--ink)}
+.tlcard span{display:block;font-size:10.5px;color:var(--ink-3);margin-top:2px}
+
+/* ============ 方案 A：对象栏去掉，收进顶栏下拉 ============ */
+.demoA .pbar{padding-right:8px}
+.objsel{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:99px;background:var(--surface);border:1px solid var(--line);font-size:11.5px;font-weight:560;color:var(--ink-2)}
+.objsel .d{width:6px;height:6px;border-radius:50%;background:#e0952a}
+
+/* ============ 方案 B：横向大卡片（可横滑） ============ */
+.objstrip{display:flex;gap:8px;overflow-x:auto;padding:2px 14px 10px;scroll-snap-type:x mandatory;-ms-overflow-style:none;scrollbar-width:none}
+.objstrip::-webkit-scrollbar{display:none}
+.objpill{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;min-width:104px;padding:8px 10px;border-radius:11px;background:var(--surface);border:1px solid var(--line);text-align:left}
+.objpill .top{display:flex;align-items:center;gap:5px}
+.objpill .d{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.objpill .kind{font-size:9px;color:var(--ink-4);margin-left:auto}
+.objpill .nm{font-size:11.5px;font-weight:580;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.objpill .n{font-size:10px;color:var(--ink-4)}
+.objpill.on{background:color-mix(in oklab,var(--c) 10%,var(--surface));border-color:color-mix(in oklab,var(--c) 38%,var(--line))}
+
+/* ============ 方案 C：底部固定对象 Tab ============ */
+.tabbar{flex:none;display:flex;border-top:1px solid var(--line-soft);background:var(--surface)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 8px;font-size:9.5px;color:var(--ink-4)}
+.tabbar button.on{color:var(--accent-ink);font-weight:600}
+.tabbar .d{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.6}
+.tabbar button.on .d{opacity:1}
+
+/* ============ 方案 D：彩色左边条（收起态） ============ */
+.colorrail{position:absolute;left:0;top:52px;bottom:0;width:5px;background:linear-gradient(to bottom,#e0952a 0 20%,#5b6ee8 20% 40%,#22a3ad 40% 60%,#9a6bf0 60% 80%,#28a06a 80% 100%);z-index:2}
+.demoD .pbody{padding-left:18px}
+.objdots{position:absolute;left:0;top:52px;bottom:0;width:34px;display:flex;flex-direction:column;align-items:center;gap:10px;padding-top:14px;z-index:3}
+.objdots .dot{width:9px;height:9px;border-radius:50%;background:var(--c);opacity:.45;transition:opacity .2s,transform .2s}
+.objdots .dot.on{opacity:1;transform:scale(1.25);box-shadow:0 0 0 3px color-mix(in oklab,var(--c) 20%,transparent)}
+
+/* 说明区 */
+.scheme-note{padding:14px 18px;border-top:1px solid var(--line-soft);display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.scheme-note h3{font-size:11px;font-weight:640;letter-spacing:.05em;color:var(--ink-4);text-transform:uppercase;margin-bottom:6px}
+.scheme-note ul{margin:0;padding-left:16px;font-size:12.5px;color:var(--ink-2);line-height:1.7}
+.scheme-note li::marker{color:var(--ink-4)}
+@media(max-width:700px){.scheme-note{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-theme="light">
+<div class="wrap">
+  <div class="pagehead">
+    <h1>对象栏 · 窄屏四方案</h1>
+    <p>同一个手机宽度（390px）下的四种做法。每案都能容纳 10 个以上对象，都带新建入口。<br>
+       <b>看完告诉我编号</b>，我再把选中的那个做进正式 demo。</p>
+  </div>
+
+  <!-- ========== A ========== -->
+  <section class="scheme">
+    <div class="scheme-head">
+      <span class="scheme-num">A</span>
+      <div class="scheme-title">
+        <h2>收进顶栏下拉</h2>
+        <p>窄屏不占任何额外高度，顶部只放一个小胶囊，点开是下拉菜单。</p>
+        <div class="scheme-tags">
+          <span class="tag good">最省空间</span><span class="tag good">正文最多</span><span class="tag warn">入口不显眼</span>
+        </div>
+      </div>
+    </div>
+    <div class="phone-frame">
+      <div class="phone demoA">
+        <div class="pbar">
+          <button class="ib">☰</button>
+          <div class="brand"><span class="mark">几</span><span class="nm">几微</span></div>
+          <span class="sp"></span>
+          <span class="objsel"><span class="d"></span>结构建模 ⌄</span>
+        </div>
+        <div class="pbody">
+          <h3>今天</h3>
+          <p class="sub"><span>11/24 周二</span>·<span class="pill">第 13 周</span>·<span>6 件安排</span></p>
+          <div class="tl">
+            <div class="tlrow"><span class="tltime">08:00</span><div class="tlcard" style="--c:#5b6ee8"><b>材料力学</b><span>实验楼 A302</span></div></div>
+            <div class="tlrow"><span class="tltime">10:00</span><div class="tlcard" style="--c:#9a6bf0"><b>大学英语</b><span>文科楼 B201</span></div></div>
+            <div class="tlrow"><span class="tltime">14:00</span><div class="tlcard now" style="--c:#e0952a"><b>结构建模</b><span>实验楼 3 层 · 进行中</span></div></div>
+            <div class="tlrow"><span class="tltime">16:00</span><div class="tlcard" style="--c:#22a3ad"><b>约见王老师</b><span>地点待定</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scheme-note">
+      <div><h3>优点</h3><ul><li>不占高度，正文能多看 2–3 条</li><li>只出现一个入口，视觉最干净</li><li>10 个、50 个对象都一样，无压力</li></ul></div>
+      <div><h3>代价</h3><ul><li>「有几个对象」看不见，要主动点</li><li>对象颜色失去空间记忆作用</li><li>和搜索图标挤在顶栏，容易忽略</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ========== B ========== -->
+  <section class="scheme">
+    <div class="scheme-head">
+      <span class="scheme-num">B</span>
+      <div class="scheme-title">
+        <h2>横向大卡片</h2>
+        <p>正文上方一条可横滑的对象卡，每张写明名称和条数，最后一张是「＋新建」。</p>
+        <div class="scheme-tags">
+          <span class="tag good">信息量足</span><span class="tag good">保留颜色</span><span class="tag warn">占 76px 高</span>
+        </div>
+      </div>
+    </div>
+    <div class="phone-frame">
+      <div class="phone">
+        <div class="pbar">
+          <button class="ib">☰</button>
+          <div class="brand"><span class="mark">几</span><span class="nm">几微</span></div>
+          <span class="sp"></span>
+          <button class="ib">☾</button>
+        </div>
+        <div class="objstrip">
+          <button class="objpill on" style="--c:#e0952a"><span class="top"><span class="d"></span><span class="kind">项目</span></span><span class="nm">结构设计竞赛</span><span class="n">2 条</span></button>
+          <button class="objpill" style="--c:#5b6ee8"><span class="top"><span class="d"></span><span class="kind">课程</span></span><span class="nm">材料力学</span><span class="n">3 条</span></button>
+          <button class="objpill" style="--c:#22a3ad"><span class="top"><span class="d"></span><span class="kind">社团</span></span><span class="nm">摄影社</span><span class="n">2 条</span></button>
+          <button class="objpill" style="--c:#9a6bf0"><span class="top"><span class="d"></span><span class="kind">课程</span></span><span class="nm">大学英语</span><span class="n">2 条</span></button>
+        </div>
+        <div class="pbody">
+          <h3>今天</h3>
+          <p class="sub"><span>11/24 周二</span>·<span class="pill">第 13 周</span>·<span>只看结构建模 2 条</span></p>
+          <div class="tl">
+            <div class="tlrow"><span class="tltime">14:00</span><div class="tlcard now" style="--c:#e0952a"><b>结构建模</b><span>实验楼 3 层 · 进行中</span></div></div>
+            <div class="tlrow"><span class="tltime">16:00</span><div class="tlcard" style="--c:#e0952a"><b>交报名表草稿</b><span>21:30 截止</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scheme-note">
+      <div><h3>优点</h3><ul><li>一眼看到对象名称、类型、待办数</li><li>颜色保留，利于长期记忆</li><li>横滑天然支持任意数量</li></ul></div>
+      <div><h3>代价</h3><ul><li>固定占掉约 76px 高度</li><li>横滑发现性弱，靠露出的半张卡提示</li><li>滚动时这条要不要固定，需要决定</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ========== C ========== -->
+  <section class="scheme">
+    <div class="scheme-head">
+      <span class="scheme-num">C</span>
+      <div class="scheme-title">
+        <h2>底部对象 Tab</h2>
+        <p>对象放到拇指区，和常见 App 的底部导航一致。最多放 4 个，其余进「更多」。</p>
+        <div class="scheme-tags">
+          <span class="tag good">拇指可达</span><span class="tag good">常驻可见</span><span class="tag warn">最多 4 个</span>
+        </div>
+      </div>
+    </div>
+    <div class="phone-frame">
+      <div class="phone">
+        <div class="pbar">
+          <button class="ib">☰</button>
+          <div class="brand"><span class="mark">几</span><span class="nm">几微</span></div>
+          <span class="sp"></span>
+          <button class="ib">☾</button>
+        </div>
+        <div class="pbody">
+          <h3>今天</h3>
+          <p class="sub"><span>11/24 周二</span>·<span class="pill">第 13 周</span>·<span>6 件安排</span></p>
+          <div class="tl">
+            <div class="tlrow"><span class="tltime">08:00</span><div class="tlcard" style="--c:#5b6ee8"><b>材料力学</b><span>实验楼 A302</span></div></div>
+            <div class="tlrow"><span class="tltime">10:00</span><div class="tlcard" style="--c:#9a6bf0"><b>大学英语</b><span>文科楼 B201</span></div></div>
+            <div class="tlrow"><span class="tltime">14:00</span><div class="tlcard now" style="--c:#e0952a"><b>结构建模</b><span>进行中</span></div></div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <button class="on" style="--c:#e0952a"><span class="d"></span>结构建模</button>
+          <button style="--c:#5b6ee8"><span class="d"></span>材料力学</button>
+          <button style="--c:#22a3ad"><span class="d"></span>摄影社</button>
+          <button style="--c:#9a6bf0"><span class="d"></span>更多</button>
+        </div>
+      </div>
+    </div>
+    <div class="scheme-note">
+      <div><h3>优点</h3><ul><li>单手拇指最容易够到</li><li>始终可见，切换最快</li><li>符合手机 App 肌肉记忆</li></ul></div>
+      <div><h3>代价</h3><ul><li>最多 4 个，超出要「更多」二级</li><li>和底部其他东西（安全区、键盘）冲突</li><li>对象名长了会挤成省略号</li></ul></div>
+    </div>
+  </section>
+
+  <!-- ========== D ========== -->
+  <section class="scheme">
+    <div class="scheme-head">
+      <span class="scheme-num">D</span>
+      <div class="scheme-title">
+        <h2>左侧彩色点轨</h2>
+        <p>沿屏幕左边缘竖排一排色点，点了只看该对象。宽度只占 34px。</p>
+        <div class="scheme-tags">
+          <span class="tag good">极省空间</span><span class="tag good">延续宽屏逻辑</span><span class="tag warn">认色不认名</span>
+        </div>
+      </div>
+    </div>
+    <div class="phone-frame">
+      <div class="phone demoD">
+        <div class="objdots">
+          <span class="dot on" style="--c:#e0952a"></span>
+          <span class="dot" style="--c:#5b6ee8"></span>
+          <span class="dot" style="--c:#22a3ad"></span>
+          <span class="dot" style="--c:#9a6bf0"></span>
+          <span class="dot" style="--c:#28a06a"></span>
+          <span class="dot" style="--c:#c1495e"></span>
+          <span class="dot" style="--c:#7b61c9"></span>
+        </div>
+        <div class="pbar">
+          <span style="width:34px"></span>
+          <div class="brand"><span class="mark">几</span><span class="nm">几微</span></div>
+          <span class="sp"></span>
+          <button class="ib">☾</button>
+        </div>
+        <div class="pbody">
+          <h3>今天</h3>
+          <p class="sub"><span>11/24 周二</span>·<span class="pill w">只看结构建模</span></p>
+          <div class="tl">
+            <div class="tlrow"><span class="tltime">14:00</span><div class="tlcard now" style="--c:#e0952a"><b>结构建模</b><span>实验楼 3 层 · 进行中</span></div></div>
+            <div class="tlrow"><span class="tltime">16:00</span><div class="tlcard" style="--c:#e0952a"><b>交报名表草稿</b><span>21:30 截止</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scheme-note">
+      <div><h3>优点</h3><ul><li>几乎不占空间，正文最宽</li><li>和宽屏左侧栏逻辑一脉相承</li><li>30 个对象也能一列排下</li></ul></div>
+      <div><h3>代价</h3><ul><li>只有颜色，没有名字，学习成本高</li><li>色点 9px，点按区域要额外放大</li><li>色盲用户几乎无法使用</li></ul></div>
+    </div>
+  </section>
+
+  <p style="margin-top:26px;font-size:12.5px;color:var(--ink-3);line-height:1.7">
+    我的建议：<b style="color:var(--accent-ink)">A + B 混用</b>，即顶栏放一个小胶囊作为常驻入口，同时正文上方保留可横滑的卡片条；胶囊点开是完整列表（10 个以上）。这样既不长期占高度，又保留颜色和数量。<br>
+    你不必接受这个建议，直接告诉我编号或组合即可。
+  </p>
+</div>
+</body>
+</html>

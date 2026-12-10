@@ -1,0 +1,144 @@
+/* ============================================================
+   几微工作台 · tokens.css
+   设计变量、字体与基础元素
+   按原 <style> 顺序拆分；加载顺序见 index.html，勿随意调换。
+   ============================================================ */
+
+/* ============================================================
+   几微 · 参赛版 UI 探索 demo（完整功能版）
+   22 个功能页 + 6 种切换机制。纯界面，无业务逻辑。
+   ============================================================ */
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --r-xs: 5px; --r-sm: 8px; --r-md: 11px; --r-lg: 14px; --r-xl: 18px;
+  --gap-card: 12px;
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --dur: 170ms;
+  --topbar-h: 56px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --bg-wash-a: rgba(88, 112, 224, .055);
+  --bg-wash-b: rgba(120, 182, 164, .045);
+  --rail: rgba(255, 255, 255, .58);
+  --rail-solid: #fbfcfe;
+  --surface: #ffffff;
+  --surface-2: #fbfcfe;
+  --surface-3: #f0f3f9;
+  --surface-hover: #f5f7fb;
+  --line: #e7ebf3;
+  --line-soft: #eef1f8;
+  --line-strong: #d9e0ec;
+  --ink: #0f1522;
+  --ink-2: #525d75;
+  --ink-3: #7f8899;
+  --ink-4: #a3aab9;
+  --accent: #3457e0;
+  --accent-press: #2a48c4;
+  --accent-soft: #edf0fe;
+  --accent-ink: #2a48c4;
+  --accent-ring: rgba(52, 87, 224, .18);
+  --shadow-1: 0 1px 2px rgba(15, 21, 34, .05);
+  --shadow-2: 0 1px 3px rgba(15, 21, 34, .05), 0 12px 30px -20px rgba(15, 21, 34, .26);
+  --shadow-3: 0 2px 8px -2px rgba(15, 21, 34, .07), 0 28px 64px -34px rgba(15, 21, 34, .38);
+  --scrim: rgba(15, 21, 34, .3);
+  --warn: #b8770f;
+  --warn-soft: #fdf4e3;
+  --danger: #c1495e;
+  --danger-soft: #fdeef1;
+  --ok: #1a8a5f;
+  --ok-soft: #e9f6ef;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0e14;
+  --bg-wash-a: rgba(97, 126, 255, .08);
+  --bg-wash-b: rgba(90, 170, 150, .045);
+  --rail: rgba(20, 25, 34, .58);
+  --rail-solid: #10161f;
+  --surface: #141a23;
+  --surface-2: #182029;
+  --surface-3: #1e2733;
+  --surface-hover: #1b232e;
+  --line: #232b38;
+  --line-soft: #1c232e;
+  --line-strong: #313b4b;
+  --ink: #e9edf5;
+  --ink-2: #97a1b3;
+  --ink-3: #6b7585;
+  --ink-4: #525b6a;
+  --accent: #7d94ff;
+  --accent-press: #93a6ff;
+  --accent-soft: #1a2237;
+  --accent-ink: #a8b8ff;
+  --accent-ring: rgba(125, 148, 255, .26);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, .3);
+  --shadow-2: 0 1px 3px rgba(0, 0, 0, .3), 0 14px 32px -22px rgba(0, 0, 0, .7);
+  --shadow-3: 0 2px 8px -2px rgba(0, 0, 0, .42), 0 30px 64px -34px rgba(0, 0, 0, .85);
+  --scrim: rgba(0, 0, 0, .55);
+  --warn: #e0a83c;
+  --warn-soft: #2a2113;
+  --danger: #f08298;
+  --danger-soft: #2b1620;
+  --ok: #5fd0a0;
+  --ok-soft: #10261e;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--bg);
+  background-image:
+    radial-gradient(1000px 480px at 16% -10%, var(--bg-wash-a), transparent 66%),
+    radial-gradient(820px 440px at 86% -8%, var(--bg-wash-b), transparent 64%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+h1, h2, h3, h4, p, ul, ol, li, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+svg { display: block; }
+[hidden] { display: none !important; }
+
+::selection { background: var(--accent-soft); color: var(--accent-ink); }
+
+* { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--line-strong); border-radius: 99px;
+  border: 3px solid transparent; background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--ink-4); background-clip: content-box; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-xs); }
+
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.icon-sm { width: 14px; height: 14px; }
+.icon-xs { width: 12px; height: 12px; }
+.icon-lg { width: 19px; height: 19px; }
+
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+

@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>几微 · 基座与插件：各自做什么，怎么发生反应</title>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.32,.72,0,1);
+  --c-base:#3457e0;
+  --c-plugin:#b8770f;
+  --c-data:#1a8a5f;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--font);font-size:14px;line-height:1.6;background:#f4f6fa;color:#0f1522;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p{margin:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+code{font-family:var(--mono);font-size:.92em}
+.wrap{max-width:1120px;margin:0 auto;padding:30px 22px 90px}
+
+/* 头部 */
+.head h1{font-size:27px;font-weight:660;letter-spacing:-.028em}
+.head .lead{margin-top:10px;font-size:14px;color:#525d75;line-height:1.78;max-width:780px}
+.head .lead b{color:#0f1522;font-weight:620}
+.head .lead em{font-style:normal;color:#2a48c4;font-weight:620}
+
+/* 命题卡 */
+.thesis{margin-top:22px;padding:18px 20px;border-radius:15px;background:#fff;border:1px solid #e7ebf3;border-left:3px solid var(--c-base)}
+.thesis .t{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#a3aab9;text-transform:uppercase}
+.thesis p{margin-top:8px;font-size:15px;line-height:1.72;color:#0f1522}
+.thesis p+p{margin-top:9px;font-size:13.5px;color:#525d75}
+.thesis mark{background:#edf0fe;color:#2a48c4;padding:1px 5px;border-radius:4px;font-weight:620}
+
+/* 区块 */
+.sect{margin-top:38px}
+.sect-h{display:flex;align-items:baseline;gap:10px;margin-bottom:15px}
+.sect-h .no{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:6px;background:#edf0fe;color:#2a48c4}
+.sect-h h2{font-size:19px;font-weight:655;letter-spacing:-.022em}
+.sect-h .sub{font-size:12.5px;color:#a3aab9}
+
+/* 三层架构图 */
+.layers{display:flex;flex-direction:column;gap:10px}
+.layer{border-radius:14px;padding:14px 16px;border:1px solid;position:relative}
+.layer.base{background:#f7f9ff;border-color:#cdd8fb}
+.layer.plug{background:#fffbf3;border-color:#f0dfba}
+.layer.data{background:#f6fbf8;border-color:#bfe1cf}
+.layer-t{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.layer-t .name{font-size:12.5px;font-weight:680;letter-spacing:.01em}
+.layer.base .layer-t .name{color:#2246c9}
+.layer.plug .layer-t .name{color:#8a5d0a}
+.layer.data .layer-t .name{color:#136b4a}
+.layer-t .who{font-size:10.5px;color:#a3aab9;margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11.5px;padding:5px 10px;border-radius:8px;background:#fff;border:1px solid #e7ebf3;color:#525d75;line-height:1.4}
+.layer.base .chip{border-color:#dbe3fd;color:#2a48c4;background:#fff}
+.layer.plug .chip{border-color:#f2e4c6;color:#8a5d0a;background:#fff}
+.layer.data .chip{border-color:#cfe8da;color:#136b4a;background:#fff}
+
+/* 箭头 */
+.arrow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:#a3aab9;padding:1px 0}
+.arrow .line{flex:1;height:1px;background:#dfe5ef;max-width:60px}
+.arrow .txt{font-size:10px;letter-spacing:.04em;font-weight:600}
+
+/* 交互演示 */
+.demo{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start;margin-top:4px}
+@media(max-width:900px){.demo{grid-template-columns:1fr}}
+
+.panel{background:#fff;border:1px solid #e7ebf3;border-radius:14px;overflow:hidden;box-shadow:0 1px 2px rgba(15,21,34,.05)}
+.panel-h{padding:11px 14px;border-bottom:1px solid #eef1f8;display:flex;align-items:center;gap:8px}
+.panel-h h3{font-size:12px;font-weight:660;letter-spacing:.01em}
+.panel-h .n{margin-left:auto;font-size:10px;color:#a3aab9;font-variant-numeric:tabular-nums}
+.panel-b{padding:8px}
+
+/* 插件开关行 */
+.plug-row{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:8px;transition:background .15s}
+.plug-row:hover{background:#f8fafd}
+.plug-row .dot{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none;opacity:.9}
+.plug-row .nm{font-size:12px;font-weight:560;color:#0f1522;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plug-row .cmds{font-size:9.5px;color:#a3aab9;font-variant-numeric:tabular-nums}
+.plug-row.off .nm{color:#a3aab9;text-decoration:line-through}
+.plug-row.off .dot{opacity:.3}
+.sw{position:relative;flex:none;width:28px;height:16px;border-radius:99px;background:#d9e0ec;transition:background .16s var(--ease)}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:transform .16s var(--ease)}
+.sw.on{background:var(--c-base)}
+.sw.on::after{transform:translateX(12px)}
+
+/* 右侧：两个实时面板 */
+.live{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.live{grid-template-columns:1fr}}
+
+/* 导航项预览 */
+.navprev{display:flex;flex-direction:column;gap:2px}
+.navitem{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:7px;font-size:11.5px;color:#525d75;transition:opacity .2s}
+.navitem .d{width:5px;height:5px;border-radius:50%;background:var(--c);flex:none}
+.navitem.gone{opacity:0;height:0;padding:0;overflow:hidden}
+
+/* 命令列表 */
+.cmdlist{display:flex;flex-direction:column;gap:1px;max-height:250px;overflow-y:auto;font-family:var(--mono);font-size:10.5px}
+.cmdlist::-webkit-scrollbar{width:7px}
+.cmdlist::-webkit-scrollbar-thumb{background:#dfe5ef;border-radius:99px;border:2px solid transparent;background-clip:content-box}
+.cline{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:5px;color:#525d75}
+.cline .d{width:4px;height:4px;border-radius:50%;background:var(--c);flex:none;opacity:.7}
+.cline.gone{display:none}
+.cline .src{margin-left:auto;color:#c3c9d4;font-family:var(--font);font-size:9px}
+
+/* 流转时序 */
+.flow{display:flex;flex-direction:column;gap:0;margin-top:4px}
+.step{display:flex;gap:12px;position:relative;padding-bottom:14px}
+.step:last-child{padding-bottom:0}
+.step .rail{flex:none;width:22px;display:flex;flex-direction:column;align-items:center}
+.step .dot{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-size:10px;font-weight:700;background:#edf0fe;color:#2a48c4;flex:none;z-index:1}
+.step .line{flex:1;width:1px;background:#e7ebf3;margin-top:3px}
+.step:last-child .line{display:none}
+.step .body{flex:1;padding-top:1px;min-width:0}
+.step .ttl{font-size:12.5px;font-weight:620;color:#0f1522}
+.step .ttl code{font-size:11px;color:#2a48c4;background:#f0f3f9;padding:1px 5px;border-radius:4px}
+.step .desc{font-size:11.5px;color:#7f8899;margin-top:2px;line-height:1.6}
+.step .desc b{color:#525d75;font-weight:600}
+
+/* 三个红利 */
+.gains{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:860px){.gains{grid-template-columns:1fr}}
+.gain{padding:15px 16px;border-radius:13px;background:#fff;border:1px solid #e7ebf3}
+.gain .ico{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#edf0fe;color:#2a48c4;font-size:13px;font-weight:700;margin-bottom:9px}
+.gain h4{font-size:13px;font-weight:640;letter-spacing:-.01em}
+.gain p{margin-top:5px;font-size:12px;color:#525d75;line-height:1.7}
+.gain p code{font-size:10.5px;background:#f0f3f9;padding:1px 4px;border-radius:3px;color:#2a48c4}
+
+/* 风险 */
+.risks{display:flex;flex-direction:column;gap:10px}
+.risk{display:flex;gap:11px;padding:13px 15px;border-radius:12px;background:#fff;border:1px solid #e7ebf3;border-left:3px solid #c1495e}
+.risk .n{flex:none;width:20px;height:20px;border-radius:6px;background:#fdeef1;color:#c1495e;display:grid;place-items:center;font-size:10.5px;font-weight:700;margin-top:1px}
+.risk .c{flex:1;min-width:0}
+.risk h4{font-size:12.5px;font-weight:640}
+.risk p{margin-top:3px;font-size:12px;color:#525d75;line-height:1.68}
+.risk p code{font-size:10.5px;background:#f0f3f9;padding:1px 4px;border-radius:3px;color:#2a48c4}
+
+/* 待确认 */
+.ask{margin-top:14px;padding:16px 18px;border-radius:14px;background:#fff;border:1px solid #cdd8fb}
+.ask h3{font-size:13.5px;font-weight:650;color:#2a48c4}
+.ask .item{margin-top:11px}
+.ask .item:first-of-type{margin-top:9px}
+.ask .q{font-size:12.5px;font-weight:600;color:#0f1522}
+.ask .o{margin-top:4px;font-size:12px;color:#525d75;line-height:1.68}
+.ask .o b{color:#2a48c4}
+.ask .o i{font-style:normal;color:#a3aab9}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);padding:8px 14px;border-radius:99px;background:#0f1522;color:#f4f6fa;font-size:12px;font-weight:520;box-shadow:0 20px 44px -20px rgba(15,21,34,.6);opacity:0;pointer-events:none;transition:opacity .18s var(--ease),transform .18s var(--ease);z-index:90;white-space:nowrap}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <h1>基座与插件：谁做什么，怎么互相成全</h1>
+    <p class="lead">
+      你这轮说的三件事我合起来理解：<b>基座只提供基本交互</b>、<b>加功能＝加界面＋加命令</b>、<b>关功能＝命令消失</b>。<br>
+      它们能串成一条链，但会推出一个你文档里还没明写的结论 ——
+      <em>插件不应该自己画界面，它应该告诉基座「我要什么」，由基座统一画。</em>
+      这正好是「完全替换 UI」能成立的前提。
+    </p>
+  </div>
+
+  <div class="thesis">
+    <div class="t">核心命题</div>
+    <p>插件往基座里注册的不是「一个页面」，而是 <mark>命令 + 查询 + 视图声明</mark>。</p>
+    <p>界面由基座按声明渲染。所以换样式＝只换基座，21 个插件一行都不用改；关插件＝它的命令、入口、AI 能力同时消失，资料仍在。</p>
+  </div>
+
+  <!-- ============ 一、三层职责 ============ -->
+  <div class="sect">
+    <div class="sect-h">
+      <span class="no">01</span>
+      <h2>三层各自负责什么</h2>
+      <span class="sub">沿用你现有的 workbench-host / plugin-runtime 契约，只是把界面这一层说清</span>
+    </div>
+
+    <div class="layers">
+      <div class="layer base">
+        <div class="layer-t">
+          <span class="name">基座 · 不变的壳</span>
+          <span class="who">用户永远看到它，换皮只换这一层</span>
+        </div>
+        <div class="chips">
+          <span class="chip">顶栏 / 命令入口</span>
+          <span class="chip">命令面板</span>
+          <span class="chip">详情抽屉</span>
+          <span class="chip">列表 · 表单 · 空态</span>
+          <span class="chip">对象胶囊</span>
+          <span class="chip">命令总线</span>
+          <span class="chip">注册表与校验</span>
+          <span class="chip">稳定引用</span>
+          <span class="chip">事件与重读</span>
+          <span class="chip">生命周期</span>
+          <span class="chip">权限与确认</span>
+          <span class="chip">撤销栈</span>
+        </div>
+      </div>
+
+      <div class="arrow"><span class="line"></span><span class="txt">插件声明，基座渲染 ↕ 命令上行</span><span class="line"></span></div>
+
+      <div class="layer plug">
+        <div class="layer-t">
+          <span class="name">插件 · 会变的业务</span>
+          <span class="who">只声明，不画界面</span>
+        </div>
+        <div class="chips">
+          <span class="chip">命令声明（id / 参数 / 权限 / 逆操作）</span>
+          <span class="chip">查询服务</span>
+          <span class="chip">视图声明（用什么容器）</span>
+          <span class="chip">业务规则</span>
+          <span class="chip">字段与迁移</span>
+        </div>
+      </div>
+
+      <div class="arrow"><span class="line"></span><span class="txt">读 / 写 ↕ 提交后发事件</span><span class="line"></span></div>
+
+      <div class="layer data">
+        <div class="layer-t">
+          <span class="name">数据 · 唯一事实</span>
+          <span class="who">原记录只存一份</span>
+        </div>
+        <div class="chips">
+          <span class="chip">稳定身份</span>
+          <span class="chip">原记录</span>
+          <span class="chip">持久化与备份</span>
+          <span class="chip">引用完整性</span>
+          <span class="chip">升级兼容</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 二、开关演示 ============ -->
+  <div class="sect">
+    <div class="sect-h">
+      <span class="no">02</span>
+      <h2>拨一下开关，看三处同时变化</h2>
+      <span class="sub">左边关插件 → 右边导航项和命令同时消失</span>
+    </div>
+
+    <div class="demo">
+      <div class="panel">
+        <div class="panel-h">
+          <h3>已装插件</h3>
+          <span class="n" id="plugcount">7 / 7</span>
+        </div>
+        <div class="panel-b" id="pluglist"></div>
+      </div>
+
+      <div class="live">
+        <div class="panel">
+          <div class="panel-h">
+            <h3>界面上还会出现的入口</h3>
+            <span class="n" id="navcount">7 项</span>
+          </div>
+          <div class="panel-b">
+            <div class="navprev" id="navprev"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-h">
+            <h3>命令面板还能用的命令</h3>
+            <span class="n" id="cmdcount">14 条</span>
+          </div>
+          <div class="panel-b">
+            <div class="cmdlist" id="cmdlist"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="thesis" style="margin-top:14px;border-left-color:var(--c-plugin)">
+      <div class="t">注意最后一列的来源</div>
+      <p style="font-size:13.5px">每条命令后面标着「谁注册的」。关掉插件时，<b>整组命令一起消失</b>——不是隐藏，是不再注册。</p>
+      <p>所以 AI 助手也调不到它了。这一点比界面消失更重要：<b>能力边界和信息边界是同一个边界。</b></p>
+    </div>
+  </div>
+
+  <!-- ============ 三、一次操作怎么流动 ============ -->
+  <div class="sect">
+    <div class="sect-h">
+      <span class="no">03</span>
+      <h2>点一下，背后发生了什么</h2>
+      <span class="sub">以「把报名表挂到竞赛对象」为例</span>
+    </div>
+
+    <div class="panel">
+      <div class="panel-b" style="padding:16px 18px">
+        <div class="flow">
+          <div class="step">
+            <div class="rail"><div class="dot">1</div><div class="line"></div></div>
+            <div class="body">
+              <div class="ttl">用户在界面上点了一下</div>
+              <div class="desc">可能是列表里勾了对象标签，也可能是按 <code>/</code> 输入 <code>object.assign</code>。<b>基座不关心从哪来。</b></div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="rail"><div class="dot">2</div><div class="line"></div></div>
+            <div class="body">
+              <div class="ttl">基座把它翻译成一条命令</div>
+              <div class="desc"><code>object.assign --target @item-01 --object @contest</code><br>参数校验、<code>@</code> 引用解析、权限检查都在这一层做完。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="rail"><div class="dot">3</div><div class="line"></div></div>
+            <div class="body">
+              <div class="ttl">命令总线找到注册它的插件</div>
+              <div class="desc">查表：<code>object.assign</code> 由对象插件提供。如果对象插件已关闭 → <b>明确报「能力不可用」</b>，不是静默失败。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="rail"><div class="dot">4</div><div class="line"></div></div>
+            <div class="body">
+              <div class="ttl">插件按自己的业务规则提交</div>
+              <div class="desc">对象插件检查主归属是否冲突，写原记录。只写一份。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="rail"><div class="dot">5</div><div class="line"></div></div>
+            <div class="body">
+              <div class="ttl">提交成功才发事件</div>
+              <div class="desc">事件带记录 id 和修订号。今天、日历、对象页各自重读同一条记录。</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="rail"><div class="dot">6</div><div class="line"></div></div>
+            <div class="body">
+              <div class="ttl">基座记下逆操作，放进撤销栈</div>
+              <div class="desc">因为命令声明里写了 <code>inverse: object.unassign</code>，撤销不用每个功能单独实现。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 四、三个红利 ============ -->
+  <div class="sect">
+    <div class="sect-h">
+      <span class="no">04</span>
+      <h2>这么做换来的三件事</h2>
+      <span class="sub">这正是你想要的「很好的反应」</span>
+    </div>
+
+    <div class="gains">
+      <div class="gain">
+        <div class="ico">换</div>
+        <h4>换皮只换基座</h4>
+        <p>21 个插件的界面都长在基座的容器里。<b>改配色、改字号、改布局，只改基座一处。</b>这就是「完全替换 UI」在技术上能成立的原因——否则你得改 21 遍。</p>
+      </div>
+      <div class="gain">
+        <div class="ico">加</div>
+        <h4>加功能＝加声明</h4>
+        <p>新插件写四样东西：<code>命令声明</code>、<code>查询</code>、<code>视图声明</code>、<code>规则</code>。不写 CSS、不拼 DOM。所以第三方插件也不会花得跟系统不一样。</p>
+      </div>
+      <div class="gain">
+        <div class="ico">关</div>
+        <h4>关功能＝干净消失</h4>
+        <p>不只是入口没了。<code>命令</code>、<code>AI 可调用的能力</code>、<code>导航项</code>、<code>事件订阅</code> 一起撤。资料保留，重开按原引用找回。</p>
+      </div>
+    </div>
+
+    <div class="thesis" style="margin-top:14px">
+      <div class="t">还有第四件事，你没提但会自然发生</div>
+      <p style="font-size:13.5px"><b>AI 和人是同一个入口。</b>助手生成的也是命令草稿，走同一条校验、同一套确认。你文档里「三个入口共用提交边界」写的就是这个。</p>
+      <p>这意味着：<b>AI 能做什么，完全等于当前还开着的插件注册了哪些命令。</b>关掉的插件，AI 也做不到——不需要额外写权限逻辑。</p>
+    </div>
+  </div>
+
+  <!-- ============ 五、风险 ============ -->
+  <div class="sect">
+    <div class="sect-h">
+      <span class="no">05</span>
+      <h2>三个还没解决的地方</h2>
+      <span class="sub">这些不是反对意见，是接入前要先想清的</span>
+    </div>
+
+    <div class="risks">
+      <div class="risk">
+        <span class="n">1</span>
+        <div class="c">
+          <h4>「只声明容器」对复杂界面不够用</h4>
+          <p>列表、表单、抽屉可以声明。但<b>课表的网格</b>、<b>日历的月视图</b>、<b>消费分析的柱状图</b>——这些没法用通用容器拼出来。</p>
+          <p style="margin-top:5px">我的解法：基座提供 <code>容器族</code>（列表 / 表单 / 网格 / 日历 / 图表 / 画布），插件选一个并给数据。够不到的部分允许插件带<b>受控的自有渲染</b>，但配色字号必须吃基座的令牌。</p>
+        </div>
+      </div>
+
+      <div class="risk">
+        <span class="n">2</span>
+        <div class="c">
+          <h4>命令消失后，历史记录还在引用它</h4>
+          <p>比如关掉对象插件后，某条事项里还存着「属于竞赛」的引用。基座能查到这条引用，但没法解析名字。</p>
+          <p style="margin-top:5px">按用户决定：<b>关闭的功能其内容直接不显示</b>，不提示、不占位。资料仍在，重开即回来。基座内部仍区分 <code>found / missing / hidden / disabled</code>——这是给诊断和恢复用的，<b>不上界面</b>。</p>
+        </div>
+      </div>
+
+      <div class="risk">
+        <span class="n">3</span>
+        <div class="c">
+          <h4>视图命令要不要进撤销栈</h4>
+          <p>如果「去今天」也算命令，那撤销栈里会混进大量不改变数据的操作，用户按撤销时可能只是跳了个页面。</p>
+          <p style="margin-top:5px">我倾向：<b>视图命令存在、可被 <code>/</code> 调用、但不进撤销栈</b>。分界是「有没有写数据」，不是「是不是命令」。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 六、待你确认 ============ -->
+  <div class="sect">
+    <div class="sect-h">
+      <span class="no">06</span>
+      <h2>需要你拍板</h2>
+      <span class="sub">这三个会直接影响我怎么写</span>
+    </div>
+
+    <div class="ask">
+      <h3>问题一：复杂界面怎么处理</h3>
+      <div class="item">
+        <p class="q">课表网格、日历月视图、消费柱状图，这些用通用容器拼不出来。</p>
+        <div class="o">
+          <b>A</b> 基座做容器族（列表/表单/网格/日历/图表），插件选一个 <i>—— 视觉最统一，但基座变重</i><br>
+          <b>B</b> 允许插件自带渲染，但必须吃基座令牌 <i>—— 灵活，但可能花</i><br>
+          <b>C</b> 混合：常用做容器，特殊的走 B
+        </div>
+      </div>
+    </div>
+
+    <div class="ask" style="margin-top:12px">
+      <h3>问题二：视觉命令算不算命令</h3>
+      <div class="item">
+        <p class="q">「去今天」「展开详情」这类不写数据的，要不要出现在命令面板、算不算命令？</p>
+        <div class="o">
+          <b>A</b> 都算命令，都进 <code>/</code>，但只有写数据的进撤销栈 <i>—— 我倾向这个</i><br>
+          <b>B</b> 只有写数据的算命令，去哪里靠点界面
+        </div>
+      </div>
+    </div>
+
+    <div class="ask" style="margin-top:12px">
+      <h3>问题三：首页那行录入框，是"命令"还是"快捷方式"</h3>
+      <div class="item">
+        <p class="q">你在首页输入「周五交报告」回车，它背后是哪条命令？</p>
+        <div class="o">
+          <b>A</b> 直接是 <code>item.create</code>，立即建一条无对象的收件 <i>—— 最符合「先记后理」</i><br>
+          <b>B</b> 先存进收件箱，整理时才变成事项
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $=function(s,r){return (r||document).querySelector(s)};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+  /* ---------- 插件数据 ---------- */
+  var PLUGINS=[
+    { id:'courses',  name:'课表',     color:'#5b6ee8', on:true, nav:'课表',
+      cmds:['course.query','course.add','course.move'] },
+    { id:'items',    name:'事项',     color:'#e0952a', on:true, nav:'事项',
+      cmds:['item.create','item.update','item.complete','item.schedule'] },
+    { id:'objects',  name:'对象',     color:'#b8770f', on:true, nav:'对象',
+      cmds:['object.switch','object.assign','object.unassign'] },
+    { id:'notes',    name:'随记',     color:'#9a6bf0', on:true, nav:'随记',
+      cmds:['note.create','note.edit'] },
+    { id:'calendar', name:'日历',     color:'#22a3ad', on:true, nav:'日历',
+      cmds:['calendar.view'] },
+    { id:'costs',    name:'费用',     color:'#28a06a', on:true, nav:'费用',
+      cmds:['cost.add','cost.import'] },
+    { id:'assistant',name:'助手',     color:'#c1495e', on:true, nav:'助手',
+      cmds:['assistant.draft'] }
+  ];
+
+  var TOAST=$('#toast'), toastTimer=null;
+  function toast(m){
+    TOAST.textContent=m; TOAST.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ TOAST.classList.remove('on'); },1500);
+  }
+
+  /* ---------- 渲染 ---------- */
+  var plugList=$('#pluglist');
+  var navPrev=$('#navprev');
+  var cmdList=$('#cmdlist');
+
+  function render(){
+    /* 插件列表 */
+    plugList.innerHTML='';
+    PLUGINS.forEach(function(p){
+      var row=document.createElement('div');
+      row.className='plug-row'+(p.on?'':' off');
+      row.innerHTML='<span class="dot" style="--c:'+p.color+'"></span>'+
+        '<span class="nm">'+p.name+'</span>'+
+        '<span class="cmds">'+p.cmds.length+'</span>'+
+        '<span class="sw'+(p.on?' on':'')+'" role="switch" aria-checked="'+(p.on?'true':'false')+'" data-p="'+p.id+'"></span>';
+      plugList.appendChild(row);
+    });
+
+    /* 导航项 */
+    navPrev.innerHTML='';
+    PLUGINS.forEach(function(p){
+      var el=document.createElement('div');
+      el.className='navitem'+(p.on?'':' gone');
+      el.style.setProperty('--c',p.color);
+      el.innerHTML='<span class="d"></span><span>'+p.nav+'</span>';
+      navPrev.appendChild(el);
+    });
+
+    /* 命令列表 */
+    cmdList.innerHTML='';
+    PLUGINS.forEach(function(p){
+      p.cmds.forEach(function(c){
+        var el=document.createElement('div');
+        el.className='cline'+(p.on?'':' gone');
+        el.style.setProperty('--c',p.color);
+        el.innerHTML='<span class="d"></span><span>'+c+'</span><span class="src">'+p.name+'</span>';
+        cmdList.appendChild(el);
+      });
+    });
+
+    /* 计数 */
+    var onPlug=PLUGINS.filter(function(p){return p.on}).length;
+    var onNav=onPlug;
+    var onCmd=PLUGINS.filter(function(p){return p.on})
+                      .reduce(function(a,p){return a+p.cmds.length},0);
+
+    $('#plugcount').textContent=onPlug+' / '+PLUGINS.length;
+    $('#navcount').textContent=onNav+' 项';
+    $('#cmdcount').textContent=onCmd+' 条';
+  }
+
+  /* ---------- 开关 ---------- */
+  plugList.addEventListener('click',function(e){
+    var sw=e.target.closest('.sw');
+    if(!sw) return;
+    var id=sw.dataset.p;
+    var p=PLUGINS.filter(function(x){return x.id===id})[0];
+    if(!p) return;
+    p.on=!p.on;
+    render();
+    toast(p.on ? ('已启用「'+p.name+'」，'+p.cmds.length+' 条命令重新可用')
+               : ('已关闭「'+p.name+'」，命令与入口一起收起，资料保留'));
+  });
+
+  /* 初始化 */
+  render();
+})();
+</script>
+</body>
+</html>

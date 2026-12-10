@@ -92,15 +92,19 @@ app.whenReady().then(async()=>{
   }
   await click('[data-view="settings"]'); await click('#desktop-developer-mode');
   await run(`localStorage.setItem('jiwei-desktop-plans',JSON.stringify([{id:'real-plan',title:'真实计划夹具',date:'',done:false}]));localStorage.setItem('jiwei-desktop-tasks',JSON.stringify([{id:'real-plan',title:'真实待办夹具',date:'',done:false}]));true`);
-  await click('[data-view="plans"]');await click('#desktop-demo-plans');await click('#desktop-demo-plans');
-  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-plans')).length`),8);
+  await click('[data-view="plans"]');await click('#desktop-demo-plans');
+  const importedPlans=await run(`JSON.parse(localStorage.getItem('jiwei-desktop-plans')).length`);
+  assert.ok(importedPlans>=48,'dense samples include original real fixture and forty extra plans');
+  await click('#desktop-demo-plans');
+  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-plans')).length`),importedPlans);
   await click('[data-view="plans"]');await click('#desktop-demo-plans');
   await click('[data-task-toggle="demo-task-1"]');await click('#desktop-demo-plans');
   assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).find(t=>t.id==='demo-task-1').done`),true);
+  const importedTasks=await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`);
   await click('[data-view="web-capture"]');await click('#desktop-demo-web');await click('#desktop-demo-web');
   assert.equal(requests,0,'example import must never access the illustrative URL');
   assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-web-collections-v1')).length`),1);
-  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`),5,'drafts need confirmation');
+  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`),importedTasks,'drafts need confirmation');
   await click('[data-view="today"]');await click('#desktop-demo-today');
   assert.equal(await run(`document.querySelector('#desktop-today-list').textContent.includes('今日学习讨论')`),true);
   assert.equal(await run(`document.querySelector('#desktop-today-list').textContent.includes('预约图书馆讨论室')`),false,'future task should not be shown as due today');
@@ -205,11 +209,11 @@ app.whenReady().then(async()=>{
   assert.equal(await run(`document.querySelector('#collect-title').textContent`),'本地模拟通知');
   assert.equal(await run('window.injected || window.unwantedScript || false'),false);
   await run(`const f=document.querySelector('[data-approve-draft]');f.elements.title.value='已核对的报名任务';f.elements.date.value='2026-10-19';f.requestSubmit();true`);
-  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`),6);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`),importedTasks+1);
   assert.equal(await run(`document.querySelector('[data-approve-draft] button').disabled`),true);
   await run(`document.querySelector('#desktop-web-form').requestSubmit();true`);
   await waitFor(`!document.querySelector('#collect-submit').disabled`);
-  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`),6);
+  assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-tasks')).length`),importedTasks+1);
   assert.equal(await run(`JSON.parse(localStorage.getItem('jiwei-desktop-web-collections-v1')).length`),2);
   await click('#desktop-dismiss-notice');
   await capture('features-web-wide.png');

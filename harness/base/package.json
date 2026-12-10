@@ -1,0 +1,16 @@
+{
+  "name": "@jeeweave/workbench-base",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "几微共享工作台基座：平台无关入口、命令解析与插件运行时。",
+  "main": "./src/base.mjs",
+  "exports": {
+    ".": "./src/base.mjs",
+    "./host": "./src/workbench-host.mjs",
+    "./plugin-runtime": "./src/plugin-runtime.mjs"
+  },
+  "scripts": {
+    "test": "node --test base.test.mjs"
+  }
+}

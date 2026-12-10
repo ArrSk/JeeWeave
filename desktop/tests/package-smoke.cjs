@@ -154,8 +154,10 @@ Write-Output "Remaining: $($owned.ProcessId -join ',')"; exit 3`;
   await run('document.querySelector("[data-view=settings]").click();document.querySelector("#desktop-developer-mode").click();document.querySelector("#desktop-load-all-examples").click();true');
   assert.equal(await run('JSON.parse(localStorage.getItem("jiwei-desktop-timetables-v1")).tables.length'), 2);
   await run('document.querySelector("[data-view=objects]").click();true');
-  assert.equal(await run('document.querySelectorAll("[data-object-select]").length'), 1);
   const objectState = await run('JSON.parse(localStorage.getItem("jiwei-desktop-objects-v1"))');
+  const activeObjectIds = objectState.objects.filter(object => object.status === 'active').map(object => object.id).sort();
+  assert.ok(activeObjectIds.length > 0, 'example import saves active objects');
+  assert.deepEqual(await run('[...document.querySelectorAll("#desktop-object-list [data-object-select]")].map(button => button.dataset.objectSelect).sort()'), activeObjectIds, 'the packaged object view renders every saved active object');
   assert.ok(objectState.links.length >= 2);
   await run('document.querySelector("[data-theme=forest]").click();true');
   await run('document.querySelector("[data-view=calendar]").click();true');
@@ -214,10 +216,8 @@ Write-Output "Remaining: $($owned.ProcessId -join ',')"; exit 3`;
   assert.equal(fs.readdirSync(path.join(first, 'data/captures/web-captures')).length, 1);
   await close();
   assert.ok(fs.existsSync(path.join(first, 'data/profile/Local Storage/leveldb')));
-  for (let attempt = 0; ; attempt++) {
-    try { fs.renameSync(first, relocated); break; }
-    catch (error) { if (!['EPERM','EACCES','EBUSY'].includes(error.code) || attempt >= 29) throw error; await delay(100); }
-  }
+  // Reopen a complete copy from a new absolute path, as users do when transferring the app.
+  copyTree(first, relocated);
   ({ run, waitFor } = await start(relocated));
   assert.equal(await run('localStorage.getItem("jiwei-theme")'), 'forest');
   await run('document.querySelector("[data-view=calendar]").click();true');
