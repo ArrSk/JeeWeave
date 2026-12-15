@@ -15,7 +15,7 @@
 | [多 Agent 核验台](https://tianchi.aliyun.com/forum/post/1101696) | 交代 Qoder 做了什么、作者做了什么取舍，以及每项验证的范围。 | 部分采用。第七节区分工具与团队，并保留原有八张过程图。这些图记录早期研发，当前引导和本机模型仍以正文与公开试用为证据。 |
 | [错题复习助手](https://tianchi.aliyun.com/forum/post/1099829) | 五步覆盖从输入到复习结果，明确当前能力和边界，配图标出拍摄时间。 | 已采用操作往返、边界说明和日期标注。保留公开可复现的作业示例，个别个人输入和模型测试记录留在工程文档。 |
 
-当前参赛帖保留 11 节、两张产品实拍和八张 Qoder 过程图。八张过程图逐个核对返回 HTTP 200。公开版复验 73 项通过，发布前交互回归 274 项通过，详细范围见[评委体验流程](评委体验流程.md)和[交接](../../docs/HANDOVER.md)。
+当前参赛帖保留 11 节、两张产品实拍和八张 Qoder 过程图。八张过程图逐个核对返回 HTTP 200。公开版复验 73 项通过，发布前交互回归 274 项通过，详细范围见[评委体验流程](评委体验流程.md)和[交接](../../../docs/HANDOVER.md)。
 
 ## 2026-11-27 已发布 · 工作区自检、模拟登录与主题样例
 
@@ -41,7 +41,7 @@
 
 发布后线上核验：57 个文件全部 200，非 HTML 与本地构建逐字节一致，HTML 仅多出平台注入脚本；`/next/index.html` 404；`/classic/`、`/shots/`、`/about/` 返回 200；访问策略 public，Project/Site ID 未变。真实浏览器复验 1440×900 与 390×844 八个页面无横向溢出、0 控制台错误（日历按周视图检查），手机对象胶囊点开抽屉正常。手机真机未验。
 
-参赛帖：[几微JeeWeave-参赛论坛帖-2026-11-25.md](../../docs/archive/competition/2026-11-25_参赛论坛帖/几微JeeWeave-参赛论坛帖-2026-11-25.md)。配图共 18 张：产品图 10 张（wb-1～wb-8、旧版概念页、设计说明三步上手），过程图 8 张（fig-4～fig-11，11-15～11-19 的 Qoder 实际会话截图，线上均 200）。
+参赛帖：[几微JeeWeave-参赛论坛帖-2026-11-25.md](../../../docs/archive/competition/2026-11-25_参赛论坛帖/几微JeeWeave-参赛论坛帖-2026-11-25.md)。配图共 18 张：产品图 10 张（wb-1～wb-8、旧版概念页、设计说明三步上手），过程图 8 张（fig-4～fig-11，11-15～11-19 的 Qoder 实际会话截图，线上均 200）。
 
 构建脚本改为只复制新版公开产物（`index.html`、manifest、`assets/`、`shots/`），预览脚本等开发文件不再进入发布包；新版 `shots/` 与旧版截图合并到根 `/shots/`。
 
@@ -79,14 +79,14 @@
 
 ### 自己调整样式
 
-主样式文件是 [workbench-refinement.css](../../apps/demo/concept/workbench-refinement.css)。用编辑器搜索下表中的选择器或变量名即可跳到对应规则。
+主样式文件是 [workbench-refinement.css](../../../apps/demo/concept/workbench-refinement.css)。用编辑器搜索下表中的选择器或变量名即可跳到对应规则。
 
 | 想调整的位置 | 搜索什么 | 改哪个值 |
 | --- | --- | --- |
 | 随记卡片左侧对齐 | `.note-preview-head .record-note-open`、`.note-preview-foot .note-project-tag` | 标题的 `padding` 第二个值和项目名的 `padding-inline` 都为 `0`，文字与正文共用同一条左边线。 |
 | 随记搜索框 | `#feature-page-notes .record-toolbar`、`#feature-page-notes #record-search` | `gap` 是搜索框与结果数的间距，`margin-block` 是整行上下的外边距。`padding: 0 9px` 里的 `9px` 控制搜索文字离左右边框的距离。 |
-| 「收进来」的文字 | `--capture-copy-size` | 改 `13px` 会同时调整示例正文、输入提示、类型选项和复选框文字。手机实际输入的正文由 [concept.css](../../apps/demo/concept/concept.css) 的窄屏规则保持 16px。 |
-| 「今天」页头 | `.today-head`、`#today-title` | 样式中的 `gap` 和 `margin-bottom` 控制纵向间距。`.head-actions>.btn` 的 `font-size` 和 `padding` 控制按钮文字与内部留白，窄屏规则保留 44px 点击高度。标题和日期顺序在 [index.html](../../apps/demo/concept/index.html) 的 `.today-head` 内调整。 |
+| 「收进来」的文字 | `--capture-copy-size` | 改 `13px` 会同时调整示例正文、输入提示、类型选项和复选框文字。手机实际输入的正文由 [concept.css](../../../apps/demo/concept/concept.css) 的窄屏规则保持 16px。 |
+| 「今天」页头 | `.today-head`、`#today-title` | 样式中的 `gap` 和 `margin-bottom` 控制纵向间距。`.head-actions>.btn` 的 `font-size` 和 `padding` 控制按钮文字与内部留白，窄屏规则保留 44px 点击高度。标题和日期顺序在 [index.html](../../../apps/demo/concept/index.html) 的 `.today-head` 内调整。 |
 
 可以先按 F12，用元素选择器点中目标，在「样式」面板临时改数值。满意后，把数值写进 `apps/demo/concept/` 的源码，从仓库根运行 `pnpm site:build`，再刷新本地预览。`dist/` 会随构建重新生成。
 
@@ -102,14 +102,14 @@
 | --- | --- |
 | 交付 | 前端 Demo，部署于 Qoder Sites。 |
 | 线上入口 | [演示工作台](https://jeeweave-jvcwncypndb.qoder.zone/)、[设计说明](https://jeeweave-jvcwncypndb.qoder.zone/about/)。 |
-| 已记录的部署 | 2026-11-20，本地版本 `2026.11.20.5`，静态资源标记 `20261120-5a`。当日核对 27 个资源与当时的构建产物逐字节一致；旧 `/next/index.html` 返回 404。[当日交接记录](../../docs/HANDOVER.md#参赛网页排版与斜杠命令--2026-11-20) |
-| 构建 | 在仓库根执行 `pnpm site:build`。输入为 `apps/demo/concept/` 和 `apps/demo/demo/`，输出为 `apps/demo/dist/`。[构建脚本](../../scripts/build-site.mjs) |
+| 已记录的部署 | 2026-11-20，本地版本 `2026.11.20.5`，静态资源标记 `20261120-5a`。当日核对 27 个资源与当时的构建产物逐字节一致；旧 `/next/index.html` 返回 404。[当日交接记录](../../../docs/HANDOVER.md#参赛网页排版与斜杠命令--2026-11-20) |
+| 构建 | 在仓库根执行 `pnpm site:build`。输入为 `apps/demo/concept/` 和 `apps/demo/demo/`，输出为 `apps/demo/dist/`。[构建脚本](../../../scripts/site/build-site.mjs) |
 | Git 版本 | 本地 `pc` 提交 `bd2e9e6` 收录当前可复建的 Demo 源码、构建脚本及相关检查。11 月 20 日部署时未记录 Git SHA，线上版本用发布时的资源标记识别。 |
 | 本轮核对 | 2026-11-22 隔离构建成功，产物共 28 个文件，包含根入口和 `/about/`，不包含 `/next/` 或 `/app/`。未重新部署。 |
 | 交付凭证 | 作品帖提交回执、最终提交状态【待确认】。 |
 
 ## 2026-11-22 本地候选版
 
-版本 `2026.11.22.1`，资源标记 `20261122-1`。根据 [11 月 21 日界面诊断](../../docs/archive/competition/参赛网页不适感诊断与修改方案-2026-11-21.md)，修复页面与离线缓存漏载样式变量、切页丢失阅读位置和整页闪动。整理等待缩短至 120 毫秒，固定时间标注为示例，未登录指示改用中性色。
+版本 `2026.11.22.1`，资源标记 `20261122-1`。根据 [11 月 21 日界面诊断](../../../docs/archive/competition/参赛网页不适感诊断与修改方案-2026-11-21.md)，修复页面与离线缓存漏载样式变量、切页丢失阅读位置和整页闪动。整理等待缩短至 120 毫秒，固定时间标注为示例，未登录指示改用中性色。
 
 `pnpm site:build` 成功。手机交互、界面交互、独立页面与本机离线恢复合计 165 项断言通过。核对了 1440px 和 390px 实际页面。全站字号统一、全面重排及手机真机仍待验证；本地候选版未重新部署。
