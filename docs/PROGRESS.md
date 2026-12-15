@@ -4,9 +4,11 @@
 
 ## 当前工作
 
+- **Harness 课表提炼**。终端可预览并导入参赛 CSV、跳过重复课程、执行单次调课或停课、恢复原安排，并按日期核对课次。沿用参赛 CSV 规则和桌面课次投影。[课表插件](../harness/plugins/courses/README.md) · [终端体验](../apps/cli/README.md#课表导入与调课)
+
 - **源码目录迁移**。桌面、Web、Android、参赛 Demo 和现有站点服务端已移动至 `apps/`，当前赛事材料移动至 `showcases/`。保留 `desktop/data` 的旧开发资料读取路径，Windows 已安装应用与服务端继续按原持久化配置读取。入口和目录见[根 README](../README.md)。
 
-- **Harness 终端体验**。Windows 可双击[启动脚本](../启动Harness终端.cmd)。交互模式的 `/base.help` 每行显示一条命令及中文说明。[根 README](../README.md)记录实际目录、体验入口和目标结构。终端与插件随源码目录迁移进入集成分支。
+- **Harness 终端体验**。Windows 可双击[启动脚本](../apps/cli/启动Harness终端.cmd)。交互模式的 `/base.help` 每行显示一条命令及中文说明。[根 README](../README.md)记录实际目录、体验入口和目标结构。终端与插件随源码目录迁移进入集成分支。
 
 - **PAYATHON 全功能盘点与 Harness 接入**。已复用原工作台 46 个公开命令的注册表，并接入作业排期与改期来源、模板预览与提交、番茄钟和六组可独立运行的查询规则。独立终端用虚构工作区。原命令的宿主依赖、待提炼操作和服务器接口见[功能接入台账](../harness/plugins/payathon/README.md)。
 
