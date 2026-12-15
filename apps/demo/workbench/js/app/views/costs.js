@@ -9,6 +9,42 @@
 
   var COST_CATEGORIES = ['餐饮', '学习', '器材', '竞赛', '日用', '交通', '收入', '其他'];
 
+  function prepareFields(current, input, { parseISO, isoOf, validateObject = () => {} }) {
+    var fields = {};
+    ['title', 'category', 'date', 'time', 'objectId', 'remark'].forEach(function (key) {
+      if (!(key in input)) return;
+      var value = input[key].trim();
+      if (!current || current[key] !== value) fields[key] = value;
+    });
+    if ('title' in fields && (!fields.title || fields.title.length > 40)) throw Error('请填写 1 到 40 字的名称。');
+    if (fields.remark?.length > 400) throw Error('备注最多 400 字。');
+    if ('category' in fields && !COST_CATEGORIES.includes(fields.category)) {
+      throw Error('分类可选：' + COST_CATEGORIES.join('、'));
+    }
+    if ('date' in fields) {
+      var date = parseISO(fields.date);
+      if (!date || isoOf(date) !== fields.date) throw Error('请填写有效日期（YYYY-MM-DD）。');
+    }
+    if (fields.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(fields.time)) throw Error('请填写有效时间（HH:MM）。');
+    validateObject(fields.objectId);
+
+    if ('amount' in input || 'category' in fields) {
+      var amount = current ? Math.abs(current.amount) : 0;
+      if ('amount' in input) {
+        var raw = String(input.amount).trim();
+        amount = Number(raw);
+        if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw) ||
+            amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100))) {
+          throw Error('金额要大于 0，最多两位小数。');
+        }
+      }
+      var income = 'category' in fields ? fields.category === '收入' : current.amount > 0;
+      var signed = income ? amount : -amount;
+      if (!current || current.amount !== signed) fields.amount = signed;
+    }
+    return fields;
+  }
+
   function create(api) {
     var expensePeriod = 'month';
     var expenseOffset = 0;
@@ -129,39 +165,7 @@
     }
 
     function prepareCostFields(current, input) {
-      var fields = {};
-      ['title', 'category', 'date', 'time', 'objectId', 'remark'].forEach(function (key) {
-        if (!(key in input)) return;
-        var value = input[key].trim();
-        if (!current || current[key] !== value) fields[key] = value;
-      });
-      if ('title' in fields && (!fields.title || fields.title.length > 40)) throw Error('请填写 1 到 40 字的名称。');
-      if (fields.remark?.length > 400) throw Error('备注最多 400 字。');
-      if ('category' in fields && !COST_CATEGORIES.includes(fields.category)) {
-        throw Error('分类可选：' + COST_CATEGORIES.join('、'));
-      }
-      if ('date' in fields) {
-        var date = api.parseISO(fields.date);
-        if (!date || api.isoOf(date) !== fields.date) throw Error('请填写有效日期（YYYY-MM-DD）。');
-      }
-      if (fields.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(fields.time)) throw Error('请填写有效时间（HH:MM）。');
-      validateCostObject(fields.objectId);
-
-      if ('amount' in input || 'category' in fields) {
-        var amount = current ? Math.abs(current.amount) : 0;
-        if ('amount' in input) {
-          var raw = String(input.amount).trim();
-          amount = Number(raw);
-          if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(raw) ||
-              amount <= 0 || !Number.isSafeInteger(Math.round(amount * 100))) {
-            throw Error('金额要大于 0，最多两位小数。');
-          }
-        }
-        var income = 'category' in fields ? fields.category === '收入' : current.amount > 0;
-        var signed = income ? amount : -amount;
-        if (!current || current.amount !== signed) fields.amount = signed;
-      }
-      return fields;
+      return prepareFields(current, input, { parseISO: api.parseISO, isoOf: api.isoOf, validateObject: validateCostObject });
     }
 
     function createCost(fields) {
@@ -388,6 +392,9 @@
     };
   }
 
-  window.JWAppViews = window.JWAppViews || {};
-  window.JWAppViews.costs = create;
+  if (typeof module === 'object' && module.exports) module.exports = { prepareFields };
+  else {
+    window.JWAppViews = window.JWAppViews || {};
+    window.JWAppViews.costs = create;
+  }
 })();

@@ -1,4 +1,4 @@
-/* Workbench reading rhythm, based on apps/desktop/DESIGN.md and apps/web/src/styles.css. */
+/* Workbench reading rhythm, based on design/system/desktop.md and apps/web/src/styles.css. */
 :root{
   --type-title:24px;--type-section:15px;--type-body:13px;--type-meta:12px;
   --type-field-value:13px;

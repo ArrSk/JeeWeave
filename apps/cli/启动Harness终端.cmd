@@ -1,3 +1,3 @@
 @echo off
-node "%~dp0homework-demo.mjs"
+node "%~dp0homework-demo.mjs" %*
 exit /b %errorlevel%

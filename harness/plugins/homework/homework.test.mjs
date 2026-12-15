@@ -75,6 +75,9 @@ test('终端入口可核对原文、预览、确认和查回', () => {
       '/homework.list',
       '/base.confirm',
       '/homework.list',
+      '/homework.reschedule --id homework-homework-demo-original --notice homework-demo-reschedule --due 2026-11-15',
+      '/base.confirm',
+      '/base.undo',
       '/homework.reschedule-from-notice --id homework-homework-demo-original --notice homework-demo-reschedule --due 2026-11-15',
       '/base.confirm',
       '',
@@ -82,7 +85,8 @@ test('终端入口可核对原文、预览、确认和查回', () => {
   });
   assert.ifError(run.error);
   assert.equal(run.status, 0, run.stderr);
-  const [notices, draft, before, result, after, reschedule, updated] = run.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
+  const [notices, draft, before, result, after, reschedule, updated, , oldPreview, oldResult] =
+    run.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
   assert.ok(draft.preview.includes(notices[0].text));
   assert.deepEqual(before, []);
   assert.equal(result.sourceNoticeId, notices[0].id);
@@ -90,4 +94,6 @@ test('终端入口可核对原文、预览、确认和查回', () => {
   assert.ok(reschedule.preview.includes(notices[1].text));
   assert.deepEqual(updated.rescheduleNoticeIds, [notices[1].id]);
   assert.equal(updated.dueDate, '2026-11-15');
+  assert.equal(oldPreview.preview, reschedule.preview);
+  assert.deepEqual(oldResult, updated);
 });

@@ -1,8 +1,9 @@
 import forms from '../../../apps/demo/workbench/js/app/forms.js';
 import {
-  changeOccurrence, courseTimes, projectCourseOccurrences, restoreOccurrence,
-} from '../../../apps/desktop/course-occurrences.mjs';
-import { weekdayOf } from '../../../shared/packages/core/src/semester-calendar.mjs';
+  changeOccurrence, courseTimes, projectCourseOccurrences, restoreOccurrence, validateAdjustments,
+} from '../../../shared/packages/features/courses/course-occurrences.mjs';
+import { parseCourseWeeks } from '../../../shared/packages/features/courses/course-import.mjs';
+import { currentWeek, dateForWeek, weekdayOf } from '../../../shared/packages/core/src/semester-calendar.mjs';
 
 function checkId(value) {
   if (typeof value !== 'string' || !value.trim()) throw Error('请提供课程编号。');
@@ -11,8 +12,18 @@ function checkDate(value) {
   if (typeof value !== 'string') throw Error('请提供日期（YYYY-MM-DD）。');
   weekdayOf(value);
 }
-function checkPeriod(value) {
-  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) throw Error('节次须为正整数。');
+function checkPositiveInteger(value, label) {
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < 1) {
+    throw Error(`${label}须为正整数。`);
+  }
+}
+const checkPeriod = value => checkPositiveInteger(value, '节次');
+function projectRows(state, start, end = start) {
+  return projectCourseOccurrences(state, { start, end }).map(entry => ({
+    courseId: entry.courseId, title: entry.title, date: entry.date, originalDate: entry.originalDate,
+    periodStart: entry.periodStart, periodEnd: entry.periodEnd, location: entry.location,
+    status: entry.status, movedIn: !!entry.isMovedIn, time: courseTimes(state, entry),
+  }));
 }
 function optionalText(value) {
   if (value !== undefined && typeof value !== 'string') throw Error('请填写文本。');
@@ -52,13 +63,32 @@ export function createCoursePlugin(initialTable) {
         label: '查看当天课次及调停课状态',
         usage: '/courses.on --date YYYY-MM-DD',
         params: { date: checkDate },
-        run({ date }) {
+        run: ({ date }) => projectRows(table(), date),
+      });
+      api.command('courses.show', {
+        label: '阅览一周或一天的课表',
+        usage: '/courses.show [--week 教学周 | --date YYYY-MM-DD]',
+        params: {
+          date(value) { if (value !== undefined) checkDate(value); },
+          week(value) { if (value !== undefined) checkPositiveInteger(value, '教学周'); },
+        },
+        run({ date, week }) {
+          if (date !== undefined && week !== undefined) throw Error('请只选择一个教学周或日期。');
           const state = table();
-          return projectCourseOccurrences(state, { start: date, end: date }).map(entry => ({
-            courseId: entry.courseId, title: entry.title, date: entry.date, originalDate: entry.originalDate,
-            periodStart: entry.periodStart, periodEnd: entry.periodEnd, location: entry.location,
-            status: entry.status, movedIn: !!entry.isMovedIn, time: courseTimes(state, entry),
-          }));
+          const selectedWeek = date === undefined ? Number(week ?? 1) : currentWeek(state, date);
+          const inTerm = selectedWeek >= 1 && selectedWeek <= state.totalWeeks;
+          if (date === undefined && !inTerm) throw Error(`教学周须在 1 至 ${state.totalWeeks} 之间。`);
+          const dates = date === undefined
+            ? Array.from({ length: 7 }, (_, day) => dateForWeek(state, selectedWeek, day + 1))
+            : [date];
+          const rows = projectRows(state, dates[0], dates.at(-1));
+          return {
+            view: date === undefined ? 'week' : 'day',
+            week: inTerm ? selectedWeek : null,
+            days: dates.map(day => ({
+              date: day, weekday: weekdayOf(day), lessons: rows.filter(row => row.date === day),
+            })),
+          };
         },
       });
 
@@ -98,6 +128,78 @@ export function createCoursePlugin(initialTable) {
             api.save({ ...state, courses: [...state.courses, ...added] });
           }
           return { added, skipped, bad };
+        },
+      });
+
+      api.command('courses.edit', {
+        label: '编辑整门课程的名称、教师或上课安排',
+        usage: '/courses.edit --id 课程编号 [--title 名称] [--teacher 教师] [--room 教室] [--day 星期] [--start 节次] [--end 节次] [--weeks 周次]',
+        params: {
+          id: checkId, title: optionalText, teacher: optionalText, room: optionalText, weeks: optionalText,
+          day(value) { if (value !== undefined) checkPositiveInteger(value, '星期'); },
+          start(value) { if (value !== undefined) checkPeriod(value); },
+          end(value) { if (value !== undefined) checkPeriod(value); },
+        },
+        prepare({ id, title, teacher, room, day, start, end, weeks }) {
+          const state = table();
+          const current = requireCourse(state, id);
+          const record = {
+            ...current,
+            title: title?.trim() ?? current.title,
+            teacher: teacher?.trim() ?? current.teacher,
+            location: room?.trim() ?? current.location,
+            weekday: Number(day ?? current.weekday),
+            periodStart: Number(start ?? current.periodStart),
+            periodEnd: Number(end ?? current.periodEnd),
+          };
+          if (!record.title || record.title.length > 30 || (record.teacher ?? '').length > 20 || (record.location ?? '').length > 30) {
+            throw Error('课程名称须为 1 至 30 字，教师最多 20 字，教室最多 30 字。');
+          }
+          if (record.weekday < 1 || record.weekday > 7 || record.periodEnd < record.periodStart || record.periodEnd > state.schedule.length) {
+            throw Error('星期须为 1 至 7，起止节次须在当前作息范围内。');
+          }
+          if (weeks !== undefined) {
+            record.weeks = parseCourseWeeks(weeks, state.totalWeeks);
+            if (!record.weeks.length) throw Error('周次无效。可用 1-8,10 或 全周。');
+          }
+          const fields = {
+            title: '名称', teacher: '教师', location: '教室', weekday: '星期',
+            periodStart: '起始节', periodEnd: '结束节', weeks: '周次',
+          };
+          const changes = Object.entries(fields)
+            .filter(([key]) => JSON.stringify(current[key]) !== JSON.stringify(record[key]))
+            .map(([key, label]) => `${label}  ${current[key] ?? '未设置'} → ${record[key] || '未设置'}`);
+          if (!changes.length) throw Error('课程没有变化。');
+          const next = { ...state, courses: state.courses.map(row => row.id === id ? record : row) };
+          validateAdjustments(next);
+          return { next, record, summary: [`编辑「${current.title}」`, ...changes].join('\n') };
+        },
+        commit({ next, record }) {
+          api.save(next);
+          return record;
+        },
+      });
+
+      api.command('courses.term', {
+        label: '设置学期首周周一和周数',
+        usage: '/courses.term --start YYYY-MM-DD --weeks 总周数',
+        params: { start: checkDate, weeks: value => checkPositiveInteger(value, '总周数') },
+        prepare({ start, weeks }) {
+          const state = table();
+          const totalWeeks = Number(weeks);
+          if (weekdayOf(start) !== 1 || totalWeeks > 60) throw Error('起始日期须为周一，总周数须在 1 至 60 之间。');
+          if (state.courses.some(course => course.weeks?.some(week => week > totalWeeks))) {
+            throw Error('已有课程周次超出新学期范围，请先调整课程周次。');
+          }
+          if (start === state.startDate && totalWeeks === state.totalWeeks) throw Error('学期设置没有变化。');
+          const next = { ...state, startDate: start, totalWeeks };
+          validateAdjustments(next);
+          const result = { startDate: start, totalWeeks };
+          return { next, result, summary: `学期由 ${state.startDate}（${state.totalWeeks} 周）改为 ${start}（${totalWeeks} 周）。` };
+        },
+        commit({ next, result }) {
+          api.save(next);
+          return result;
         },
       });
 
