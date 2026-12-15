@@ -1,6 +1,6 @@
 # 作业插件
 
-首条流程取材自 12 月 [PAYATHON 交付记录](../../../showcases/payathon/delivery.md)对应的本地参赛工作台。原通知在 [seed.js](../../../apps/demo/workbench/js/seed.js)，行为对应[收件箱收录逻辑](../../../apps/demo/workbench/js/app/views/inbox.js)和[教程](../../../apps/demo/workbench/js/app/guide.js)。记录中的生产回环构建是 `v20261209-43faa3cf`，提炼核对的是当前工作区源码，最终提交包的构建仍待核验。
+首条流程取材自 12 月 [PAYATHON 交付记录](../../../showcases/2026-12_PAYATHON/delivery.md)对应的本地参赛工作台。原通知在 [seed.js](../../../apps/demo/workbench/js/seed.js)，行为对应[收件箱收录逻辑](../../../apps/demo/workbench/js/app/views/inbox.js)和[教程](../../../apps/demo/workbench/js/app/guide.js)。记录中的生产回环构建是 `v20261209-43faa3cf`，提炼核对的是当前工作区源码，最终提交包的构建仍待核验。
 
 | 接口 | 提供者与消费者 | 参数与结果 |
 | --- | --- | --- |
