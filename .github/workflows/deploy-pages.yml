@@ -1,16 +1,5 @@
-# 用 GitHub 官方方式把网页版部署到 GitHub Pages
-#
-# 为什么用 Actions 而不是把构建产物提交进仓库：
-#   dist 是可再生成的文件，塞进版本库会污染历史、每次改代码都产生巨大的二进制差异。
-#   Actions 在云端构建后直接发布，仓库里只保留源码。
-#
-# 触发条件：main中的网页/共用依赖变化，或手动触发。端分支开发后按需合入main。
-#
-# 前提（在仓库 Settings 里设置一次）：
-#   Settings → Pages → Build and deployment → Source 选 "GitHub Actions"
-#   并且仓库必须是 **Public** —— 免费的 Pages 不支持私有仓库。
-
-name: 部署网页版到 GitHub Pages
+# main 推送只验证构建。发布时手动选择 main 并输入已验收的完整提交号。
+name: Web 构建与手动发布
 
 on:
   push:
@@ -24,19 +13,15 @@ on:
       - 'tsconfig.base.json'
       - 'scripts/smoke.mjs'
       - '.github/workflows/deploy-pages.yml'
-  # 允许在 Actions 页面手动触发
   workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: '确认发布到正式站点。请填写已验收的 main 完整提交 SHA'
+        required: true
+        type: string
 
-# 部署到 Pages 需要的权限
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# 同一时间只跑一个部署；新的推送不打断正在进行的部署
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
   build:
@@ -63,7 +48,7 @@ jobs:
         run: node -v && pnpm -v
 
       - name: 安装依赖
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: 类型检查
         run: pnpm typecheck
@@ -77,10 +62,8 @@ jobs:
       - name: 检查构建产物
         run: node scripts/smoke.mjs
 
-      - name: 配置 Pages
-        uses: actions/configure-pages@v5
-
       - name: 上传构建产物
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved_sha == github.sha && github.run_attempt == '1'
         uses: actions/upload-pages-artifact@v3
         with:
           path: apps/web/dist
@@ -88,6 +71,14 @@ jobs:
   deploy:
     name: 发布
     needs: build
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.approved_sha == github.sha && github.run_attempt == '1'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     environment:
       name: github-pages
