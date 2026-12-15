@@ -27,7 +27,7 @@ function createAssistantPlatform({root,safeStorage,fetcher=fetch,platform=proces
     if(action==='parse'){
       if(parsing)throw Error('上一条输入仍在处理');parsing=true;
       try {
-        const {intentRequest,normalizeDraft,parseDraftContent}=await import('./assistant-core.mjs');
+        const {intentRequest,normalizeDraft,parseDraftContent}=await import('../../shared/packages/features/assistant/assistant-core.mjs');
         if(typeof p.text!=='string'||p.text.length>4000||p.image&&(!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.image)||p.image.length>1024*1024))throw Error('输入格式或图片大小无效');
         const c=await config(),vision=Boolean(p.image),key=c[vision?'visionKey':'textKey'],model=c[vision?'visionModel':'textModel'];
         if(!key||!model)throw Error(vision?'请配置视觉模型和密钥':'请先配置 DeepSeek 密钥');

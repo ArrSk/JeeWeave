@@ -1,75 +1,34 @@
-# 几微 · JeeWeave
+# 几微 · ZWeave
 
-几微是本地优先的学习与个人工作台。桌面端用于日常开发和体验，参赛工作台用于展示通知收录、课程事项、备考、模板和助手等流程。
+> **让琐事有所归，让灵感有所留，让人专注于真正想做的事。**
+
+几微（ZWeave）是一款本地优先、可自由组装的个人工作台。先从整理琐碎信息入手，让用户随手保存、随时找回，需要行动时再安排时间。
+
+[新版主线](docs/product/PRD.md)以适配手机和电脑的网页为首版目标。下方入口与功能表描述已有版本。英文展示名已改为 `ZWeave`，仓库地址、目录和安装标识沿用原值。
 
 - **体验桌面**。使用 [桌面调试入口](apps/desktop/debug.cmd)，或查看 [Windows 已发布版本](https://github.com/ArrSk/JeeWeave/releases)。
 - **体验 Harness**。在 Windows 双击 [启动 Harness 终端](apps/cli/启动Harness终端.cmd)，输入 `/base.help` 查看命令。[终端示例](apps/cli/README.md) · [功能提炼进度](harness/plugins/payathon/README.md)
 - **查看参赛站点**。[站点体验与部署](apps/demo/README.md) · [StudyHack 与 PAYATHON 赛事档案](showcases/README.md)
-- **接手开发**。[当前进度](docs/PROGRESS.md) · [仓库演进方案](docs/development/现行流程/仓库设计与终端开发.md) · [服务端架构与迁移](docs/development/现行流程/服务端架构与迁移.md)
+- **查看设计**。[跨端设计稿和交互原型](design/README.md)
+- **参与开发**。[当前状态](docs/PROGRESS.md) · [文档导航](docs/README.md) · [开发流程](docs/development/现行流程/开发流程与桌面环境.md)
+- **了解演进**。[产品定位与三阶段路径](docs/product/整体设计/产品定位与三阶段发展路径.md) · [历次更新](docs/history/2026-12-13-项目介绍.md)
 
-2026-11-12：本地源码版本 **0.5.0-beta.2**，包含本轮事项密集阅览、无日期找回、经纬日历及助手入口优化。验证与边界见[本轮验收记录](docs/history/records/2026-11-12-本轮桌面优化验收.md)。本次仅本地 Git 提交，未生成新安装包或发布到 GitHub；下方已发布下载仍为 beta.1。
-
-2026-11-13 本地源码体验：助手可接续本次会话已确认的事项，预览后修改名称、备注、完成标准、截止及已有执行时段，也可为原事项新增执行段；每周计划可先确认原定日期，再为该次新增执行。同名事项和多段执行先选择目标，过期草稿拒绝覆盖。工作台/经纬真实模型相关路径已验证；整组重复规则、已有重复段改期和阶段安排仍用原编辑器，会话引用不跨重载保存，尚未打包发布。
-
-2026-11-12 本地体验：经纬页头增加易发现的“全局助手”按钮；对象视图名称按用户反馈恢复原名，原记录身份及助手能力不变，尚未打包发布。
-
-2026-11-12 本地源码：经纬日历增加日期跳转、实际范围和显示筛选，跨范围安排标记持续中并保留真实起止日期，课程显示停课/调出/调入状态；继续编辑原事项/课次。尚未打包发布。
-
-2026-11-12 本地源码：今天页明确显示未定日期事项数量，经纬四布局均可找回；两套日历在日期内容前提供未定日期折叠区，沿用当前对象和显示筛选，打开原事项编辑。尚未打包发布。
-
-2026-11-12 密集体验更新：事项示例扩至 131 条、8 个归属，包含长标题、无日期、逾期、重复与大量已完成记录；重复导入保留修改。工作台紧凑列表重整为清单行，分清筛选、显示和分组；两套骨架归属分组减少重复信息。`node apps/desktop/demo-items.cjs workbench` 打开新版独立密集示例。
-
-2026-11-12 补充：工作台骨架的事项页同样支持紧凑/详细切换、按归属浏览及已完成折叠与恢复。`node apps/desktop/demo-items.cjs workbench` 打开独立示例，原经纬示例入口保留。
-
-2026-11-12：桌面本地源码的经纬事项页新增紧凑阅览、按归属浏览（含无归属）、已完成折叠与恢复。点击标题仍编辑原事项。运行 `node apps/desktop/demo-items.cjs` 可打开独立示例体验，资料保存在专用手动预览目录，不影响真实工作区；本项尚未打包发布，呈现待用户反馈。
-
-2026-11-09：桌面 **0.5.0-beta.1** 已完成源码与 Windows 成品验收并发布[预发布版](https://github.com/ArrSk/JeeWeave/releases/tag/v0.5.0-beta.1)：[Windows x64 ZIP](https://github.com/ArrSk/JeeWeave/releases/download/v0.5.0-beta.1/jeeweave-0.5.0-beta.1-Windows-x64.zip) · [SHA-256](https://github.com/ArrSk/JeeWeave/releases/download/v0.5.0-beta.1/jeeweave-0.5.0-beta.1-Windows-x64.zip.sha256)。源码位于 `pc` 分支；范围和检查见[发布准备](docs/history/records/2026-11-09-0.5.0-beta.1本地发布准备.md)。下方 0.4.0 链接保留原稳定版本指向。
-
-2026-11-09：桌面本地源码完成阶段①②收尾，可从对象全貌进入按日/周/月筛选的日历，并查看关联课程所在课表；日历原位编辑保留原周，截止、执行时段与提醒分别操作。提醒支持保留原 ID 的编辑/改期。集中检查与实际边界见[验收记录](docs/history/records/2026-11-09-阶段1-2桌面验收.md)，使用 [desktop/debug.cmd](apps/desktop/debug.cmd) 体验；AI 两阶段留待下一轮。
-
-新读者和开发者先读[几微项目总纲](docs/product/整体设计/项目总纲.md)，了解产品缘起、按需组装和账户同步方向。产品体验和底层特色见[App 特色与卖点](docs/product/App特色与卖点.md)。体验、信息结构、AI 与工程取舍见[设计原则](docs/product/整体设计/设计原则.md)。收费、成本和付费验证见[营收模式](docs/product/营收模式.md)。
-
-2026-11-02 经纬今天页按修复单接入经线刻度、真实安排纸条、批注和此刻点；Ctrl+K仍为原查找，Ctrl+P打开页面面板。先交今天页体验，其它页面仍用原呈现，未开放其它布局，详见[修复记录](docs/history/records/2026-11-02-桌面骨架实施记录.md#phase-1-fix)。
-
-2026-11-02 经纬第1期接入真实桌面页面，提供三个尺度、线头导航、Ctrl+K页面面板和原资料搜索；插件开关同步导航。重开desktop/debug.cmd → 设置 → 骨架 → 经纬。其余三布局待后续，范围见[实施记录](docs/history/records/2026-11-02-桌面骨架实施记录.md#phase-1)，未打包发布。
-
-2026-11-02 桌面本地新增「设置 → 骨架」：工作台保留七布局，经纬提供可返回的底盘预览。业务导航与四套经纬布局尚未接入，见[实施记录](docs/history/records/2026-11-02-桌面骨架实施记录.md#phase-0)。运行 desktop/debug.cmd 体验，未打包发布。
-
-2026-10-31 桌面重设计已在本地源码接入：按设计规格统一纸面/细线界面、澄纸与墨夜等配色、原生输入增强、今天时间轴和柔和切页；搜索仍就地展开，完成后5秒可撤销，拖动或键盘可新增执行时段。原业务资料与接口保留，240项桌面单测及隔离界面检查通过。使用 [desktop/debug.cmd](apps/desktop/debug.cmd) 体验，详细范围见[交接说明](docs/HANDOVER.md)；尚未打包发布，手机待电脑端确认后再移植。
-
-2026-10-31 桌面本地源码：设置新增七种布局（文字侧栏、图标侧栏、顶栏、左侧悬浮栏、底部 Dock、悬浮岛、专注菜单），与八套设计精选配色独立搭配；原九套主题与自定义颜色保留。支持悬浮栏拖动/复位与可关闭的轻柔粒子，默认保留原布局与配色。通过 desktop/debug.cmd 本地体验，尚未打包或发布；手机暂不移植。
-
-
-作者：**[ArrSk](https://github.com/ArrSk)**。
-
-几微是一款按需组装的个人工作台，用户可以选择基础组件，围绕关心的主题或对象组织通知、资料和行动。课程与学习是最早落地的场景。提供 **Web/PWA**、**Windows Desktop** 和复用桌面业务的 **Android Beta**；资料默认保存在本机，教务导入与网页采集按需访问对应网站。
-
-设计正在向“围绕一件事组织日常”演进。Desktop 本地开发版的对象视图 Beta 可按课程/项目/主题关联排课、事项、笔记及网页原文，返回原功能编辑；普通事项支持多段执行安排。今天主页集中显示明确包含今天的日程，其他待处理事项放入可折叠的独立弹窗。这些功能已纳入 Windows 0.3.0 交付。先读[对象与事情设计](docs/product/整体设计/对象与事情设计.md)，全部说明按对象和用途见[文档导航](docs/README.md)。
-
-[Web 在线入口](https://arrsk.github.io/JeeWeave/) · [Web 文档](apps/web/README.md) · [Desktop 技术框架](apps/desktop/README.md) · [目录与文件说明](docs/开发目录说明.md) · [两端功能对照](docs/development/桌面与网页版功能对照.md)
-
-2026-10-24 本地源码新增：事项目标与完成标准、具体课次布置来源、阶段/重复事项的独立执行安排、跨模块查找；两端按 DeepSeek 观察报告优化导航与弹层，Web 适配手机宽度。以上尚未发布，现有 0.3.0 下载不含这些改动；体验与边界见 [HANDOVER](docs/HANDOVER.md)。
-
-项目处于持续开发阶段。英文名称现为 **JeeWeave**；GitHub 仓库统一为 **ArrSk/JeeWeave**，Pages 使用 **/JeeWeave/** 路径。本次 Windows Desktop 交付版本为 **0.4.0**，Web 保留独立的浏览器/PWA 体验。[GitHub Release](https://github.com/ArrSk/JeeWeave/releases/tag/v0.4.0) · [Windows x64 ZIP](https://github.com/ArrSk/JeeWeave/releases/download/v0.4.0/jeeweave-0.4.0-Windows-x64.zip) · [SHA-256](https://github.com/ArrSk/JeeWeave/releases/download/v0.4.0/jeeweave-0.4.0-Windows-x64.zip.sha256)。完整解压后双击“几微.exe”，保留同目录运行资源。源码通过 Git 提交，成品通过 Release 分发；两者均不包含个人资料或登录状态。
-
-2026-10-30本地桌面源码进展：设置中的v2迁移包已纳入三类提醒及处理状态，增加冲突/过期预览、完整备份与中断恢复；对象内可直接记关联笔记，今天可完成事项、指定的那次重复安排，并用小表单快速安排执行时间。尚未打包或发布，旧桌面/现有手机不能读取v2包；API密钥仍按设备配置。详见[桌面迁移说明](apps/desktop/README.md)。
-
-## Windows 0.4.0
-
-本版包含全局AI助手（默认Flash-1017、可编辑草稿、确认执行、语音/图片入口）、独立提醒（定时/静默/长期）、两个独立插件开关及此前新增的事项/笔记/对象功能。作者ArrSk。完整解压ZIP后双击几微.exe，在“设置 → AI与模型”填写自己的API配置；安装包不含个人资料或密钥。旧版业务数据可通过设置的数据迁移导入，原生提醒和API密钥目前不包含在.jiwei包中，需要另行设置。Android APK不随此次Windows发布更新。
+新版进入 1.0 设计与开发周期。[开发启动清单](docs/待完成任务库/README.md#开发启动清单)列出计划和验收条件，已发布版本以实际发布记录为准。
 
 ## 分支与共用代码
+
+下表为现行分支。已确定迁移至单一长期分支 main，配合短期任务分支与独立工作区。详见[迁移条件](docs/development/现行流程/分支协作.md#目标流程与迁移条件)。
 
 | 分支 | 用途 |
 | --- | --- |
 | [main](https://github.com/ArrSk/JeeWeave/tree/main) | 共用代码与经过验收的集成基线 |
-| [web](https://github.com/ArrSk/JeeWeave/tree/web) | 网页/PWA，主要维护web目录 |
-| [pc](https://github.com/ArrSk/JeeWeave/tree/pc) | Windows桌面，主要维护desktop目录 |
-| [mobile](https://github.com/ArrSk/JeeWeave/tree/mobile) | Android，主要维护mobile目录 |
+| [web](https://github.com/ArrSk/JeeWeave/tree/web) | 网页/PWA，主要维护 `apps/web/` |
+| [pc](https://github.com/ArrSk/JeeWeave/tree/pc) | Windows桌面，主要维护 `apps/desktop/` |
+| [mobile](https://github.com/ArrSk/JeeWeave/tree/mobile) | Android，主要维护 `apps/mobile/` |
 
 共用改动在main提交一次，端分支通过merge引用原提交，不复制文件或反复cherry-pick。各分支保留完整源码树，保证桌面/手机共用业务及工作区构建依赖可用。初次分支建立共享同一提交，后续按端独立演进。开发步骤见[三端分支协作](docs/development/现行流程/分支协作.md)。
 
-## 两个客户端
+## 现有 Web 与 Windows 客户端
 
 | 能力 | Web / PWA | Windows Desktop |
 | --- | --- | --- |
@@ -94,9 +53,9 @@
 
 本地桌面源码已加入可开关的全局AI助手和定时/静默/长期提醒；此前已发布的0.3.0包不包含它们。记账、完整知识库、第三方插件运行时、跨端同步及原生锁屏闹钟尚未实现。客户端分别保存，不会自动同步。
 
-2026-10-25 新增 [Android Beta](apps/mobile/README.md)：复用桌面端内置业务，轻顶栏、侧滑目录与触屏编辑；离线 APK 面向 Android 8.0 以上、WebView 108 以上设备，不需要 Google 服务。支持课程、事项、日历、笔记、对象和手动工作区迁移。手机教务登录/抓取已本地实现，公开网页在线抓取仍待移植，真机待验；纯鸿蒙 NEXT 不支持 APK。本地包位于 mobile/release，尚未上传 GitHub。
+2026-10-25 新增 [Android Beta](apps/mobile/README.md)：复用桌面端内置业务，轻顶栏、侧滑目录与触屏编辑；离线 APK 面向 Android 8.0 以上、WebView 108 以上设备，不需要 Google 服务。支持课程、事项、日历、笔记、对象和手动工作区迁移。手机教务登录/抓取已本地实现，公开网页在线抓取仍待移植，真机待验；纯鸿蒙 NEXT 不支持 APK。本地包位于 apps/mobile/release，尚未上传 GitHub。
 
-2026-10-21 本地开发版已加入[笔记首版](docs/product/随记功能与开发流程.md)，支持无标题记录、即时草稿、按日回看、标签/日期搜索、归档/回收站及 Markdown 导出；随同一 data 备份和迁移。新增[内置业务宿主](docs/design/插件化底座与迁移流程.md)，统一服务、命令、导航与资源清理，笔记通过它接入。10 月 22 日本地版已接通笔记对象归属、选文确认提炼事项、普通事项多段执行安排及今天/日历投影，完整第三方插件运行时尚未实现。以上改动已纳入 0.3.0；使用 Release ZIP 或 desktop/debug.cmd 体验。[总纲与愿景](docs/product/整体设计/项目总纲.md)、[待完成任务库](docs/待完成任务库/README.md)与[案例调研](docs/research/随记与插件架构案例.md)区分当前实现和后续目标。
+2026-10-21 本地开发版已加入[笔记首版](docs/product/随记功能与开发流程.md)，支持无标题记录、即时草稿、按日回看、标签/日期搜索、归档/回收站及 Markdown 导出；随同一 data 备份和迁移。新增[内置业务宿主](docs/features/插件化底座与迁移流程.md)，统一服务、命令、导航与资源清理，笔记通过它接入。10 月 22 日本地版已接通笔记对象归属、选文确认提炼事项、普通事项多段执行安排及今天/日历投影，完整第三方插件运行时尚未实现。以上改动已纳入 0.3.0；使用 Release ZIP 或 apps/desktop/debug.cmd 体验。[总纲与愿景](docs/product/整体设计/项目总纲.md)、[待完成任务库](docs/待完成任务库/README.md)与[案例调研](docs/research/随记与插件架构案例.md)区分当前实现和后续目标。
 
 ## 界面
 
@@ -131,25 +90,22 @@ flowchart LR
 
 ```text
 JeeWeave/
-├─ apps/cli/                Harness 终端示例
-├─ apps/server/             账号、支付权益、官方 AI 和同步
+├─ apps/
+│  ├─ cli/                 Harness 终端示例
+│  ├─ demo/                网页体验与公开站点前端
+│  ├─ desktop/             Windows 桌面端、封装与回归测试
+│  ├─ mobile/              Android Beta，复用桌面业务
+│  ├─ server/              账号、支付权益、官方 AI 和同步
+│  └─ web/                 独立 React / PWA 客户端
 ├─ harness/
 │  ├─ base/                 插件加载、工具注册与统一调用
 │  └─ plugins/              作业插件与参赛工作台能力的提炼
-├─ desktop/                 桌面源码、调试/封装入口与回归测试
-│  ├─ README.md             Desktop 技术框架与数据说明
-│  └─ tests/                教务模拟、交互、成品启动检查
-├─ web/                     独立 React / PWA 客户端
-│  ├─ README.md             Web 架构、开发和部署说明
-│  ├─ src/                  页面、设置、状态与样式
-│  └─ tests/                隔离浏览器交互检查
-├─ mobile/                  Android Beta，复用桌面业务
-├─ sites/jeeweave/          参赛工作台与公开体验产物
+├─ design/                  跨端设计稿、规范与原型
 ├─ showcases/              StudyHack、PAYATHON 等交付档案
-├─ shared/packages/         core、data、ui、platform
+├─ shared/packages/         core、features、data、ui、platform
 ├─ scripts/                 构建、预览与维护工具
 ├─ docs/                    使用说明、技术记录和虚构数据截图
-├─ .github/workflows/       Web 检查与 Pages 部署
+├─ .github/workflows/       客户端和共享层质量检查
 ├─ package.json             工作区命令及桌面封装配置
 ├─ pnpm-workspace.yaml      工作区与安装设置
 └─ pnpm-lock.yaml           锁定依赖版本
@@ -198,7 +154,7 @@ pnpm check:repo
 
 ## 数据与当前限制
 
-Web 资料保存在浏览器当前来源的 IndexedDB；桌面开发数据在 desktop/data，成品数据在 exe 同级 data。0.3.0 可在设置中导出单个迁移包，或选择旧数据文件夹/JSON，预览兼容情况后备份并导入；公开 0.2.1 仍使用整目录复制。步骤与边界见 [桌面数据说明](apps/desktop/DATA_FORMAT.md)。Web 和桌面 JSON 使用独立契约，不能互相恢复。
+Web 资料保存在浏览器当前来源的 IndexedDB。桌面开发数据默认在 `apps/desktop/data/`，现行目录不存在时兼容读取旧 `apps/desktop/data/`。成品数据在 exe 同级 `data/`。0.3.0 可在设置中导出单个迁移包，或选择旧数据文件夹/JSON，预览兼容情况后备份并导入。公开 0.2.1 仍使用整目录复制。Web 和桌面 JSON 使用独立契约，不能互相恢复。 [桌面数据说明](apps/desktop/DATA_FORMAT.md)
 
 教务认证由用户在学校页面手动完成，当前适配以南邮 WebVPN 实测为准。公开网页采集只处理静态文本，使用本地规则生成草稿，不调用外部 AI。Windows 成品尚未可信签名，可能显示应用信誉警告；macOS/Linux 成品、自动更新及手机真机覆盖仍待后续工作。
 

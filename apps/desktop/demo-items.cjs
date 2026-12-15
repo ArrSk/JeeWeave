@@ -5,12 +5,12 @@ const fs = require('node:fs'), path = require('node:path');
   const root = path.resolve(__dirname, '.cache/manual-preview', workbench ? 'next002-dense-workbench' : 'next002-dense');
   const file = path.join(root, 'workspace.json');
   if (!fs.existsSync(file)) {
-    const { workspaceFromStorage } = await import('./workspace-format.mjs');
+    const { workspaceFromStorage } = await import('./src/workspace/workspace-format.mjs');
     const values = new Map();
     const storage = { get length() { return values.size; }, key: i => [...values.keys()][i], getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,String(v)), removeItem: k => values.delete(k) };
     storage.setItem('jiwei-desktop-skeleton-v1', JSON.stringify({schemaVersion:1,skeleton:workbench?'workbench':'loom',loomLayout:'jingwei'}));
     storage.setItem('jiwei-desktop-developer-mode','true');
-    const { loadWorkbenchExamples } = await import('./workbench-data.mjs');
+    const { loadWorkbenchExamples } = await import('./src/shell/workbench-data.mjs');
     loadWorkbenchExamples(storage,'items');
     fs.mkdirSync(root,{recursive:true});
     fs.writeFileSync(file,JSON.stringify(workspaceFromStorage(storage),null,2),'utf8');

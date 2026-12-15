@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 module.exports = async ({ run, click, disk, shot, window, note }) => {
   const { today } = await import('../../../../shared/packages/core/src/semester-calendar.mjs');
-  const { addDays } = await import('../../calendar.mjs');
+  const { addDays } = await import('../../src/features/calendar/calendar.mjs');
   const day = today(), tomorrow = addDays(day, 1), due = addDays(day, 3);
   const file = path.join(process.env.JEEWEAVE_DATA_DIR, 'workspace.json');
   const article = `[data-journal-id="${note.id}"]`;

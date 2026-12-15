@@ -1,0 +1,89 @@
+.today-top,.day-label,.day-label button,.priority-btn,.check-list button,.presets,.nav-preview,.edit-nav{display:flex;align-items:center}
+.today-top,.day-label{justify-content:space-between}
+.today-top{padding-top:8px}
+body #screen .today-top h1{font-size:23px;line-height:1.4;margin:0;letter-spacing:0}
+.day-label{margin:9px 0 2px;font-size:14px}
+.day-label button{color:var(--ink);gap:3px;font-size:13px}
+.day-label svg,.priority-btn svg{width:15px}
+.priority,.day-list,.check-list{background:var(--surface);border-radius:var(--curve);overflow:hidden}
+.priority{padding:16px 17px;position:relative}
+.priority p{font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.priority small{color:var(--ink)}
+.priority-btn{margin:12px 0 0;background:var(--ink);color:var(--fg,#fff);min-height:44px;justify-content:center;gap:5px;width:100%;border-radius:12px;font-weight:600;font-size:14px}
+body[data-style] #screen .priority-btn:hover{background:var(--ink);color:var(--fg,#fff);filter:brightness(.92)}
+.day-list .line:last-child,.check-list button:last-child{border:0}
+#screen .day-list .line{padding-inline:13px}
+.check-list button{width:100%;gap:12px;min-height:48px;padding:6px 16px;border-bottom:1px solid var(--faint);border-radius:0;font-size:14px}
+.check-list i{width:19px;height:19px;border:1px solid var(--secondary);border-radius:50%;display:grid;place-items:center;color:var(--fg,#fff)}
+.check-list svg{width:14px;height:14px}
+.check-list [aria-pressed=true] i{background:var(--ink);border-color:transparent}
+.check-list [aria-pressed=true] span{color:var(--secondary);text-decoration:line-through}
+[data-style="1"] .priority .priority-btn{border-radius:24px}
+[data-style="2"] .today-top+.campus{height:60px;margin:4px auto 0}
+[data-style="2"] .priority{border-block:1px solid #ad9a79;background:none;padding:13px 4px 6px}
+[data-style="2"] .priority p{line-height:26px;background:repeating-linear-gradient(transparent 0 25px,#dfd8c6 25px 26px)}
+[data-style="2"] .priority .priority-btn{background:transparent;color:var(--ink);width:auto;margin:2px 0 0 auto}
+.priority .pet{position:absolute;width:68px;height:61px;right:11px;top:5px}
+[data-style="4"] .priority h2{padding-right:49px}
+[data-style="4"] .priority-btn{border-radius:30px}
+.edit-nav{background:var(--surface);border:1px solid var(--faint);color:var(--ink);gap:6px;padding:0 11px;font-size:13px}
+.edit-nav svg{width:17px}
+.nav-preview{padding:9px 3px;background:var(--surface);border-radius:var(--curve);margin:17px 0 0}
+.nav-preview>*{flex:1;display:grid;justify-items:center;gap:6px;padding:9px 0;font-size:12px;color:var(--secondary)}
+.nav-preview button{color:var(--ink);font-weight:bold}
+.nav-preview .editing,.route-options .selected{background:var(--tint);box-shadow:inset 0 0 0 2px var(--ink)}
+.route-options{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.pick-route{background:var(--surface);display:grid;text-align:center;justify-items:center;gap:4px;padding:10px 0 6px;font-size:14px}
+.pick-route svg,.pick-route small{color:var(--ink)}
+.pick-route small{min-height:17px;font-size:11px}
+.presets{gap:6px}
+.presets button{flex:1;text-align:center;font-size:13px;background:var(--surface);border:1px solid var(--faint)}
+.nav-tip{text-align:center;margin:12px 0}
+#screen .nav-preview+.subline,#screen .route-options+.subline{margin:6px 0}
+header select{font:inherit;font-size:13px;border:0;color:var(--ink);background:transparent;min-height:40px}
+header option{background:var(--paper,#fff)}
+@media(prefers-reduced-motion:no-preference){
+ .nav-preview .editing,.check-list [aria-pressed=true] i{animation:resolve .2s ease-out}
+ @keyframes resolve{from{transform:scale(.95)}to{transform:scale(1)}}
+}
+/* Section edges stay outside the grid so row baselines never move. */
+body{
+ --rim:#d0daea;--under:#b6cbed;--outline:#47649a24;--shade:#213e7319;
+ --sheet-edge:0 0 0 1px var(--outline),0 4px 0 -1px var(--rim),0 8px 15px -6px var(--shade);
+
+}
+body[data-style="2"]{--rim:#e9dec3;--under:#cdbb96;--outline:#6c52322e;--shade:#6c462020}
+body[data-style="3"]{--rim:#294455;--under:#346260;--outline:#a4ddec30;--shade:#03081080}
+body[data-style="4"]{--rim:#c6dfc6;--under:#a3c8aa;--outline:#406c462b;--shade:#17412822}
+body[data-style="5"]{--rim:#d9d6ce;--under:#aeaaa2;--outline:#33261730;--shade:#2d271f18}
+:is(#screen,aside) :is(.day-list,.check-list,.days,.schedule,.project,.tile-grid,.nav-preview,.apple.rows,.summary,.source){
+ box-shadow:var(--sheet-edge)
+}
+#screen :is(.priority,.apple:not(.rows),.letter,.signal,.deck){
+ --stack-edge:0 0 0 1px var(--outline),0 8px 0 -4px var(--rim),0 16px 0 -8px var(--under),0 17px 20px -10px var(--shade);
+ box-shadow:var(--stack-edge);margin-bottom:17px
+}
+body[data-style="4"] #screen :is(.priority,.deck){--rim:#ffdfa0;--under:#a4ccac}
+body[data-style="4"] #screen .deck{margin-bottom:27px}
+body[data-style="2"] #screen :is(.letter,.priority){
+ background-color:#fffdf5;padding-inline:14px;border-radius:var(--curve)
+}
+#screen .signal{background:var(--surface);padding:15px;border-radius:var(--curve)}
+#screen :is(.pick-route:not(.selected),.find-tool,.edit-nav,.scopes,.soft){
+ box-shadow:0 0 0 1px var(--outline),0 3px 0 -1px var(--rim)
+}
+#screen .day-label{margin-top:12px}
+#screen .try-change{margin-top:5px}
+#screen .priority-btn:not(:disabled),#planner .primary:not(:disabled){
+ box-shadow:inset 0 1px 0 #ffffff38,0 2px 0 color-mix(in srgb,var(--ink),black 24%),0 5px 9px -4px var(--shade)
+}
+body[data-style="2"] #screen .priority .priority-btn{box-shadow:none}
+#screen .priority-btn:not(:disabled):active,#planner .primary:not(:disabled):active{
+ box-shadow:inset 0 2px 3px #0002;translate:0 2px
+}
+#planner .picks button[aria-pressed=false]{background:var(--surface);box-shadow:0 0 0 1px var(--outline),0 3px 0 -1px var(--rim)}
+#planner .picks button[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--ink),inset 0 3px 6px var(--shade)}
+#planner .fields input{box-shadow:inset 0 2px 4px var(--shade)}
+@media(hover:hover) and (pointer:fine){
+ #planner .picks button[aria-pressed=false]:hover{background:var(--wash)}
+}

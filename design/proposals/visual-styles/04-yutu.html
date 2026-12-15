@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案四 · 舆图 | 几微多端视觉方案</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* ——— 方案令牌：舆图 / Atlas ——— */
+:root{
+  --bg:#efe9dc; --surface:#f7f3e8; --elev:#fdfbf4; --sunken:#e7e0cf;
+  --line:#d8cfbc; --line-2:#b8ab92;
+  --ink-1:#23201a; --ink-2:#5d5648; --ink-3:#8a8171;
+  --accent:#4a5a3f; --accent-2:#a8452f; --accent-soft:#e3e5d6; --on-accent:#fdfbf4;
+  --ok:#4a5a3f; --bad:#a8452f; --warn:#8a6f4e;
+  --r-1:3px; --r-2:4px; --r-3:6px; --r-4:8px; --r-check:2px;
+  --font-ui:"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --font-display:"Songti SC","STSong","SimSun","Georgia",serif;
+  --shadow-3:0 16px 32px -24px rgba(35,32,26,.6);
+  --m-fs:12.5px; --side-w:96px; --rail-w:320px; --top-h:52px; --bottom-h:30px;
+}
+
+/* 顶栏 */
+.at-top{height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;border-bottom:1px solid var(--line-2);background:var(--surface)}
+.at-seal{width:26px;height:26px;background:var(--accent-2);color:#fdfbf4;display:grid;place-items:center;font-family:var(--font-display);font-size:14px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(253,251,244,.4)}
+.at-brand{font-family:var(--font-display);font-size:16px;letter-spacing:.14em}
+.at-slash{color:var(--line-2);font-family:var(--font-num);font-size:11px}
+.at-crumb{font-family:var(--font-display);font-size:12.5px;color:var(--ink-2);letter-spacing:.06em}
+.at-nav{display:flex;gap:1px;margin-left:14px}
+.at-nav a{font-size:11.5px;color:var(--ink-2);padding:5px 9px;border-radius:2px;letter-spacing:.04em}
+.at-nav a.on{background:var(--accent-soft);color:var(--ink-1);box-shadow:inset 0 0 0 1px var(--line-2)}
+.at-tools{margin-left:auto;display:flex;align-items:center;gap:0;border:1px solid var(--line-2);border-radius:2px;overflow:hidden;font-size:10.5px;color:var(--ink-2);background:var(--elev)}
+.at-tools span{padding:4px 10px;letter-spacing:.08em}
+.at-tools span+span{border-left:1px solid var(--line)}
+.at-tools .on{background:var(--accent);color:var(--on-accent)}
+.at-coord{font-family:var(--font-num);font-size:10px;color:var(--ink-3);letter-spacing:.06em;margin-left:12px}
+
+/* 图例栏 */
+.at-legend{width:96px;flex:0 0 auto;background:var(--surface);border-right:1px solid var(--line-2);padding:14px 9px;display:flex;flex-direction:column;gap:4px}
+.at-legend .lg-t{font-family:var(--font-num);font-size:8.5px;letter-spacing:.22em;color:var(--ink-3);margin:2px 0 6px}
+.at-lg{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--ink-2);padding:3px 2px}
+.at-lg i{width:12px;height:12px;flex:0 0 auto;display:block}
+.at-lg i.pl{background:var(--accent-soft);border:1px solid var(--accent)}
+.at-lg i.lm{background:var(--accent-2);border-radius:2px;transform:rotate(45deg);width:9px;height:9px;margin:0 1.5px}
+.at-lg i.dn{background:repeating-linear-gradient(45deg,var(--line-2) 0 1px,transparent 1px 4px);border:1px dashed var(--line-2)}
+.at-lg i.ov{background:var(--sunken);border:1px solid var(--line-2);border-top:3px solid var(--accent-2)}
+.at-lg-tip{margin-top:auto;font-size:9.5px;line-height:1.6;color:var(--ink-3);border-top:1px solid var(--line);padding-top:8px}
+
+/* 画布 */
+.at-canvas{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 18px 0;min-height:0}
+.at-chead{display:flex;align-items:flex-end;gap:14px;padding-bottom:10px}
+.at-chead h2{font-family:var(--font-display);font-size:21px;font-weight:400;letter-spacing:.08em}
+.at-chead p{font-size:10.5px;color:var(--ink-3);margin-top:3px;letter-spacing:.04em}
+.at-metrics{margin-left:auto;display:flex;gap:14px;font-size:10px;color:var(--ink-3);letter-spacing:.06em}
+.at-metrics b{font-family:var(--font-num);font-size:14px;font-weight:500;color:var(--ink-1);margin-right:3px}
+.at-metrics .bad b{color:var(--accent-2)}
+
+.at-rule{display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr));gap:0;border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);background:var(--surface)}
+.at-rule span{font-size:10px;letter-spacing:.1em;color:var(--ink-2);padding:5px 6px;border-left:1px dashed var(--line)}
+.at-rule span:first-child{border-left:0}
+.at-rule span.ax{border:0;background:var(--bg);color:var(--ink-3);font-family:var(--font-num);font-size:8px;letter-spacing:.14em;padding-left:8px}
+.at-rule span b{font-family:var(--font-num);font-size:11px;font-weight:500;color:var(--ink-1);margin-left:5px}
+.at-rule span.on{background:var(--accent-soft);color:var(--ink-1);font-weight:600}
+
+.at-map{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr));gap:0;
+  background-image:linear-gradient(90deg,rgba(184,171,146,.16) 1px,transparent 1px),linear-gradient(0deg,rgba(184,171,146,.18) 1px,transparent 1px);
+  background-size:22px 14.2857%;overflow:hidden}
+.at-hours{position:relative;border-right:1px solid var(--line);background:var(--surface)}
+.at-hours span{position:absolute;left:6px;transform:translateY(-50%);font-family:var(--font-num);font-size:8px;color:var(--ink-3);letter-spacing:.04em}
+.at-col{padding:0 5px;border-left:1px dashed var(--line);display:flex;flex-direction:column;gap:5px;min-height:0}
+.at-col:first-child{border-left:0}
+.at-col.on{background:rgba(74,90,63,.045)}
+.at-plot{border:1px solid var(--line-2);border-left:3px solid var(--accent);border-radius:2px;background:var(--elev);padding:5px 7px;overflow:hidden;box-shadow:0 1px 0 rgba(35,32,26,.06)}
+.at-plot .p-t{font-size:11.5px;font-weight:600;line-height:1.35;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.at-plot .p-s{font-family:var(--font-num);font-size:9px;color:var(--ink-3);margin-top:2px;letter-spacing:.02em}
+.at-plot.task{border-left-color:var(--accent-2)}
+.at-plot.done{border-style:dashed;border-left-width:1px;background:repeating-linear-gradient(45deg,rgba(184,171,146,.12) 0 2px,transparent 2px 6px);opacity:.72}
+.at-plot.done .p-t{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--line-2)}
+.at-plot.over{border-left-color:var(--accent-2);background:#f6e6dc}
+.at-plot .bar{height:3px;background:var(--sunken);margin-top:5px;position:relative}
+.at-plot .bar i{position:absolute;left:0;top:0;bottom:0;display:block;background:var(--accent);width:var(--w,50%)}
+.at-mark{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--accent-2);padding:3px 2px;letter-spacing:.04em}
+.at-mark::before{content:"";width:7px;height:7px;background:var(--accent-2);transform:rotate(45deg);flex:0 0 auto}
+.at-gap{border:1px dashed var(--line-2);border-radius:2px;background:rgba(184,171,146,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-family:var(--font-num);font-size:8.5px;color:var(--ink-3);letter-spacing:.04em}
+.at-nowline{position:absolute;left:0;right:0;top:29%;border-top:1px dashed var(--accent-2);pointer-events:none}
+.at-nowline span{position:absolute;right:8px;top:-9px;background:var(--accent-2);color:#fdfbf4;font-family:var(--font-num);font-size:8.5px;padding:1px 5px;letter-spacing:.06em}
+
+.at-caption{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:7px 2px;font-size:9.5px;color:var(--ink-3);letter-spacing:.05em;border-top:1px solid var(--line)}
+.at-scale{display:flex;align-items:flex-end;gap:0}
+.at-scale i{display:block;width:22px;height:6px;border:1px solid var(--ink-2);border-right:0}
+.at-scale i:last-child{border-right:1px solid var(--ink-2);background:var(--ink-1)}
+.at-scale em{font-style:normal;font-family:var(--font-num);font-size:8.5px;margin-left:5px}
+
+/* 检视栏 */
+.at-rail{display:flex;flex-direction:column;min-height:0;background:var(--surface);border-left:1px solid var(--line-2)}
+.at-rail-head{padding:12px 14px 10px;border-bottom:1px solid var(--line-2);display:flex;align-items:baseline;gap:8px}
+.at-rail-head .lg-t{font-family:var(--font-num);font-size:8.5px;letter-spacing:.22em;color:var(--ink-3)}
+.at-rail-head b{margin-left:auto;font-family:var(--font-display);font-size:13px;font-weight:400;letter-spacing:.1em;
+  border:1px solid var(--accent-2);color:var(--accent-2);padding:1px 6px;transform:rotate(-2deg)}
+.at-rail-body{padding:14px;display:flex;flex-direction:column;gap:12px;min-height:0;overflow:hidden}
+.at-title{font-family:var(--font-display);font-size:20px;font-weight:400;line-height:1.35;letter-spacing:.04em}
+.at-sub{font-size:10.5px;color:var(--ink-3);margin-top:4px;letter-spacing:.04em}
+.at-field{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;font-size:11px;align-items:baseline}
+.at-field span{color:var(--ink-3);letter-spacing:.1em;font-size:10px}
+.at-field b{font-weight:500;border-bottom:1px dotted var(--line-2);padding-bottom:1px}
+.at-field b .m-num{font-weight:500}
+.at-note{background:var(--sunken);border-left:2px solid var(--line-2);padding:8px 10px;font-size:10.5px;line-height:1.7;color:var(--ink-2)}
+.at-stamp{margin-top:auto;border:1px solid var(--line-2);background:var(--elev);padding:11px;display:flex;flex-direction:column;gap:7px;position:relative}
+.at-stamp .st{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.14em;color:var(--ink-3)}
+.at-stamp .st b{font-family:var(--font-display);font-size:11.5px;letter-spacing:.06em;color:var(--ink-1)}
+.at-stamp p{font-size:10.5px;line-height:1.68;color:var(--ink-2)}
+.at-stamp .act{display:flex;gap:6px}
+.at-seal-s{width:26px;height:26px;border:1.5px solid var(--accent-2);color:var(--accent-2);display:grid;place-items:center;
+  font-family:var(--font-display);font-size:12px;border-radius:2px;transform:rotate(-6deg);margin-left:auto;opacity:.9}
+.at-foot{flex:0 0 auto;border-top:1px solid var(--line);padding:9px 14px;display:flex;gap:6px}
+
+/* 纸面按钮 */
+.at-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;padding:0 12px;border:1px solid var(--ink-1);border-radius:2px;background:transparent;color:var(--ink-1);font-size:11.5px;letter-spacing:.06em;white-space:nowrap}
+.at-btn.fill{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.at-btn.min{height:24px;padding:0 9px;font-size:10.5px}
+.at-btn.ghost{border-color:transparent;color:var(--ink-2)}
+.at-btn.hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.at-btn.active{transform:translate(1px,1px);box-shadow:inset 0 0 0 1px rgba(35,32,26,.35)}
+.at-btn.disabled{border-color:var(--line-2);color:var(--ink-3);background:repeating-linear-gradient(45deg,rgba(184,171,146,.2) 0 2px,transparent 2px 6px)}
+
+/* 网页端 */
+.aw-top{height:54px;display:flex;align-items:center;gap:12px;padding:0 40px;border-bottom:1px solid var(--line-2);background:var(--surface)}
+.aw-shell{flex:1;min-height:0;display:flex}
+.aw-legend{width:120px;padding:18px 12px}
+.aw-main{flex:1;min-width:0;padding:22px 40px 0;display:flex;flex-direction:column;min-height:0}
+.aw-inner{width:100%;max-width:1560px;margin:0 auto;display:flex;flex-direction:column;flex:1;min-height:0}
+.aw-band{display:flex;align-items:flex-end;gap:24px;padding:0 0 14px;border-bottom:1px solid var(--line-2)}
+.aw-band h2{font-family:var(--font-display);font-size:28px;font-weight:400;letter-spacing:.1em}
+.aw-band p{font-size:11px;color:var(--ink-3);margin-top:5px;letter-spacing:.06em}
+.aw-kpi{margin-left:auto;display:flex;gap:0;border:1px solid var(--line-2);background:var(--surface)}
+.aw-kpi div{padding:8px 16px;border-left:1px solid var(--line)}
+.aw-kpi div:first-child{border-left:0}
+.aw-kpi em{font-style:normal;display:block;font-family:var(--font-num);font-size:8.5px;letter-spacing:.18em;color:var(--ink-3)}
+.aw-kpi b{display:block;font-family:var(--font-display);font-size:19px;font-weight:400;margin-top:2px}
+.aw-body{flex:1;min-height:0;display:flex;gap:26px;padding-top:14px}
+.aw-mapwrap{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.aw-rail{width:360px;flex:0 0 auto;border-left:1px solid var(--line-2)}
+
+/* 手机端 */
+.ap-status{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 5px;font-size:10px;color:var(--ink-3)}
+.ap-head{padding:8px 18px 0;display:flex;align-items:flex-end;gap:10px}
+.ap-head h2{font-family:var(--font-display);font-size:22px;font-weight:400;letter-spacing:.08em}
+.ap-head .seal{width:22px;height:22px;background:var(--accent-2);color:#fdfbf4;display:grid;place-items:center;font-family:var(--font-display);font-size:11px;border-radius:2px;margin-left:auto}
+.ap-ladder{display:grid;grid-template-columns:repeat(7,1fr);gap:0;margin:12px 16px 0;border:1px solid var(--line-2);background:var(--surface)}
+.ap-ladder div{padding:6px 0;text-align:center;font-size:9px;color:var(--ink-3);border-left:1px dotted var(--line)}
+.ap-ladder div:first-child{border-left:0}
+.ap-ladder b{display:block;font-family:var(--font-num);font-size:12px;font-weight:500;color:var(--ink-1);margin-top:2px}
+.ap-ladder div.on{background:var(--accent);color:var(--on-accent)}
+.ap-ladder div.on b{color:var(--on-accent)}
+.ap-ladder .dot{display:block;width:3px;height:3px;background:var(--accent-2);margin:2px auto 0}
+.ap-ladder .on .dot{background:var(--on-accent)}
+.ap-sec{display:flex;align-items:baseline;padding:11px 18px 5px;font-size:9.5px;letter-spacing:.2em;color:var(--ink-3);font-family:var(--font-num)}
+.ap-sec span{margin-left:auto;letter-spacing:.04em;font-family:var(--font-ui);font-size:9.5px}
+.ap-list{padding:0 16px;display:flex;flex-direction:column;gap:0;min-height:0;overflow:hidden}
+.ap-plot{border:1px solid var(--line-2);border-left:3px solid var(--accent);background:var(--elev);padding:8px 10px;margin-bottom:5px;border-radius:2px}
+.ap-plot .t{display:flex;align-items:baseline;gap:6px;font-size:12px;font-weight:600}
+.ap-plot .t .m-num{font-size:9.5px;color:var(--ink-3);font-weight:400}
+.ap-plot .s{font-size:9.5px;color:var(--ink-3);margin-top:2px;display:flex;gap:8px}
+.ap-plot.task{border-left-color:var(--accent-2)}
+.ap-plot.done{border-style:dashed;border-left-width:1px;opacity:.7;background:repeating-linear-gradient(45deg,rgba(184,171,146,.12) 0 2px,transparent 2px 6px)}
+.ap-plot.done .t{text-decoration:line-through;color:var(--ink-3)}
+.ap-add{margin:2px 16px 0;border:1px dashed var(--line-2);border-radius:2px;height:34px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:11px;color:var(--ink-3);letter-spacing:.08em}
+.ap-note{margin:8px 16px 0;border-left:2px solid var(--accent);background:var(--sunken);padding:6px 9px;font-size:9.5px;color:var(--ink-2);letter-spacing:.04em}
+.ap-drawer{margin-top:auto;border-top:1px solid var(--line-2);background:var(--surface);padding:8px 16px 0}
+.ap-drawer .hd{display:flex;align-items:center;gap:8px;font-family:var(--font-num);font-size:8.5px;letter-spacing:.2em;color:var(--ink-3)}
+.ap-drawer .hd i{width:26px;height:3px;background:var(--line-2);display:block;margin:0 auto;border-radius:2px}
+.ap-drawer .row{display:flex;gap:14px;font-size:10px;color:var(--ink-2);padding:7px 0 9px}
+.ap-drawer .row span{display:flex;align-items:center;gap:5px}
+.ap-drawer .row i{width:9px;height:9px;display:block;background:var(--accent-soft);border:1px solid var(--accent)}
+.ap-drawer .row .lm{background:var(--accent-2);transform:rotate(45deg);width:7px;height:7px;border:0}
+.ap-drawer .row .dn{background:repeating-linear-gradient(45deg,var(--line-2) 0 1px,transparent 1px 4px);border:1px dashed var(--line-2)}
+.ap-tabs{height:56px;display:flex;border-top:1px solid var(--line-2);background:var(--surface);margin:0 -16px}
+.ap-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9px;color:var(--ink-3);letter-spacing:.08em}
+.ap-tab i{width:14px;height:14px;border:1.3px solid currentColor;display:block;border-radius:1px}
+.ap-tab.on{color:var(--accent-2)}
+
+/* 演示面 */
+.demo-sheet{background:var(--bg);border:1px solid var(--g-line);border-radius:10px;padding:18px;color:var(--ink-1);display:flex;flex-direction:column;gap:12px;min-height:150px}
+.demo-title{font-size:10px;letter-spacing:.2em;color:var(--ink-3);margin-bottom:2px}
+.bp-list{display:flex;flex-direction:column;gap:9px}
+.bp{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;font-size:12px;color:var(--ink-2)}
+.bp b{font-family:var(--font-num);font-size:10.5px;color:var(--g-ink);letter-spacing:.05em}
+.at-li{display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line-2);background:var(--elev);border-radius:2px;font-size:11.5px}
+.at-li small{display:block;font-size:9.5px;color:var(--ink-3);margin-top:1px}
+.at-li.sel{box-shadow:inset 0 0 0 1px var(--accent),0 0 0 2px rgba(74,90,63,.14)}
+.at-swatch{display:flex;gap:8px;flex-wrap:wrap}
+.at-swatch div{flex:1 1 60px;min-width:60px;text-align:center;font-family:var(--font-num);font-size:8.5px;color:var(--ink-3);letter-spacing:.04em}
+.at-swatch i{display:block;height:26px;margin-bottom:4px}
+</style>
+</head>
+<body data-scheme="yutu">
+
+<header class="topbar">
+  <a class="brand" href="index.html"><i></i>几微 · 风格方案</a>
+  <nav class="tabs">
+    <a href="01-chenzhi.html">01 澄纸</a>
+    <a href="02-zhiye.html">02 织夜</a>
+    <a href="03-lianyi.html">03 涟漪</a>
+    <a href="04-yutu.html" class="on">04 舆图</a>
+    <a href="05-fengxian.html">05 锋线</a>
+  </nav>
+  <a class="back" href="index.html">总览 ↗</a>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <p class="kicker"><i></i>方案 四 / SCHEME 04</p>
+    <h1>舆图<em>ATLAS · 把一周摊成一张可读的图</em></h1>
+    <p class="lede">
+      课程是地块，事项是界标，逾期的是还没闭合的边界。几微的“对象”在这里第一次有了位置：
+      <b>不是列表里的条目，而是图上的疆域</b>。左侧图例、中央图幅、右侧检视，像翻一张自己的地籍册：
+      先看全局，再点开一处，读到它的来历与下一步。
+    </p>
+    <ul class="hero-tags">
+      <li>纸张与测绘</li><li>空间化信息</li><li>对象 / 归属优先</li><li>长周期学业规划</li><li>克制、耐看</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">01</span><h2>定位</h2><p>把“这一周我在做什么”变成可以一眼看完的地形</p></div>
+    <div class="cols four">
+      <div class="panel spec">
+        <h3>核心设计理念</h3>
+        <p><b>空间替代排序。</b>时间不再是把事情排成一列，而是铺成一张有边界的图：横轴是日，纵轴是负担，颜色是归属对象。看得见“哪块地荒着”，才谈得上调整。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用场景</h3>
+        <p>学期规划、论文与竞赛的长线推进、周复盘、需要向他人说明“我这周有多满”的时刻。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用人群</h3>
+        <p>研究生与高年级本科生、做长期项目的人、习惯纸笔与图表思维的规划型用户。</p>
+      </div>
+      <div class="panel spec">
+        <h3>与产品的关系</h3>
+        <p>强化<b>对象（Object）</b>与<b>周视图</b>两条主线，适合作为“进阶视图”，与澄纸共用同一套数据与命令。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">02</span><h2>色彩系统</h2><p>土纸与墨为底，苔绿作主、赭石作注、朱砂只用于越界</p></div>
+    <div class="sw-grid">
+      <div class="sw"><i style="background:#efe9dc"></i><div><b>canvas 土纸</b><span>#EFE9DC</span><em>画布</em></div></div>
+      <div class="sw"><i style="background:#f7f3e8"></i><div><b>surface 纸</b><span>#F7F3E8</span><em>栏、面板</em></div></div>
+      <div class="sw"><i style="background:#fdfbf4"></i><div><b>elev 亮纸</b><span>#FDFBF4</span><em>地块、卡片</em></div></div>
+      <div class="sw"><i style="background:#e7e0cf"></i><div><b>sunken 阴影纸</b><span>#E7E0CF</span><em>备注、内嵌</em></div></div>
+      <div class="sw"><i style="background:#d8cfbc"></i><div><b>line 折痕</b><span>#D8CFBC</span><em>1px 分隔</em></div></div>
+      <div class="sw"><i style="background:#b8ab92"></i><div><b>line-strong</b><span>#B8AB92</span><em>图框、边界</em></div></div>
+      <div class="sw"><i style="background:#23201a"></i><div><b>ink-1 墨</b><span>#23201A</span><em>标题正文</em></div></div>
+      <div class="sw"><i style="background:#5d5648"></i><div><b>ink-2 灰墨</b><span>#5D5648</span><em>说明</em></div></div>
+      <div class="sw"><i style="background:#8a8171"></i><div><b>ink-3 淡墨</b><span>#8A8171</span><em>坐标、注记</em></div></div>
+      <div class="sw"><i style="background:#4a5a3f"></i><div><b>accent 苔绿</b><span>#4A5A3F</span><em>课程地块、主操作</em></div></div>
+      <div class="sw"><i style="background:#e3e5d6"></i><div><b>accent-soft</b><span>#E3E5D6</span><em>地块底、选中</em></div></div>
+      <div class="sw"><i style="background:#a8452f"></i><div><b>accent-2 朱砂</b><span>#A8452F</span><em>逾期、批注、印章</em></div></div>
+      <div class="sw"><i style="background:#8a6f4e"></i><div><b>warn 赭石</b><span>#8A6F4E</span><em>待确认、提醒</em></div></div>
+      <div class="sw"><i style="background:#6b7d5c"></i><div><b>ok 生绿</b><span>#6B7D5C</span><em>已完成</em></div></div>
+    </div>
+    <div class="panel" style="margin-top:14px;overflow:auto">
+      <table class="tokens">
+        <tr><th>语义令牌</th><th>取值</th><th>使用范围</th><th>约束</th></tr>
+        <tr><td><code>--accent</code></td><td>#4A5A3F 苔绿</td><td>课程地块左边线、主按钮、当前日</td><td>饱和度低，不能用于警示</td></tr>
+        <tr><td><code>--accent-2</code></td><td>#A8452F 朱砂</td><td>事项界标、逾期、印章、批注</td><td>面积小、频率低，一周最多三处</td></tr>
+        <tr><td><code>--line-2</code></td><td>#B8AB92</td><td>图框、栏边界、字段下划线</td><td>比正文浅，但必须能看见</td></tr>
+        <tr><td>地块底纹</td><td>repeating-linear-gradient 45°</td><td>已完成 / 停用</td><td>只用纹理不用彩色，避免与逾期混淆</td></tr>
+        <tr><td>阴影</td><td>0 1px 0 rgba(35,32,26,.06)</td><td>地块卡</td><td>不做多层大阴影，保持纸面平</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">03</span><h2>字体层级</h2><p>标题用衬线（宋），界面与数字用无衬线；字号整体偏小、字距偏松</p></div>
+    <div class="panel">
+      <div class="type-row"><span class="t-name">DISPLAY / 图幅</span><span class="t-demo" style="font-family:var(--font-display);font-size:28px;letter-spacing:.1em">本周疆域</span><span class="t-spec">28 / 36 · 400 · .1em</span></div>
+      <div class="type-row"><span class="t-name">TITLE / 地块</span><span class="t-demo" style="font-family:var(--font-display);font-size:20px;letter-spacing:.04em">中期报告 · 第 2 阶段</span><span class="t-spec">20 / 30 · 400</span></div>
+      <div class="type-row"><span class="t-name">HEADING / 卡题</span><span class="t-demo" style="font-size:11.5px;font-weight:600">给导师回信</span><span class="t-spec">11.5 / 16 · 600</span></div>
+      <div class="type-row"><span class="t-name">BODY / 正文</span><span class="t-demo">把组会通知拆成回信、材料清单与周三提醒三步。</span><span class="t-spec">12.5 / 21 · 400</span></div>
+      <div class="type-row"><span class="t-name">META / 注记</span><span class="t-demo" style="font-family:var(--font-num);font-size:9.5px;color:var(--ink-3);letter-spacing:.06em">08:00 · 教 2-201 · 剩 40 分</span><span class="t-spec">9.5 / 14 · tabular</span></div>
+      <div class="type-row"><span class="t-name">LABEL / 图例</span><span class="t-demo" style="font-family:var(--font-num);font-size:8.5px;letter-spacing:.22em;color:var(--ink-3)">LEGEND · 图例</span><span class="t-spec">8.5 / 12 · .22em</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">04</span><h2>间距、圆角与线条</h2><p>几乎无圆角；用 1px 线、虚线格与纹理区分层级</p></div>
+    <div class="cols two">
+      <div class="panel">
+        <div class="demo-title">SPACING SCALE · 4px 基准，偏紧凑</div>
+        <div class="scale-row">
+          <div class="unit"><b style="width:4px;height:4px"></b><span>4</span></div>
+          <div class="unit"><b style="width:6px;height:6px"></b><span>6</span></div>
+          <div class="unit"><b style="width:9px;height:9px"></b><span>9</span></div>
+          <div class="unit"><b style="width:14px;height:14px"></b><span>14</span></div>
+          <div class="unit"><b style="width:18px;height:18px"></b><span>18</span></div>
+          <div class="unit"><b style="width:26px;height:26px"></b><span>26</span></div>
+          <div class="unit"><b style="width:40px;height:40px"></b><span>40</span></div>
+        </div>
+        <p style="margin-top:14px;font-size:11.5px;color:var(--ink-3)">地块内 5 / 7，地块间 5，图框内边距 16–18。</p>
+      </div>
+      <div class="panel">
+        <div class="demo-title">RADIUS · 2 / 3 / 4 / 6 / 0</div>
+        <div class="radius-row">
+          <div class="unit"><i style="border-radius:0"></i><span>0 直角</span></div>
+          <div class="unit"><i style="border-radius:2px"></i><span>2 地块</span></div>
+          <div class="unit"><i style="border-radius:3px"></i><span>3 控件</span></div>
+          <div class="unit"><i style="border-radius:6px"></i><span>6 浮层</span></div>
+        </div>
+        <p style="margin-top:14px;font-size:11.5px;color:var(--ink-3)">勾选框为 2px 方角，印章为方章；圆角只出现在系统 Toast。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">05</span><h2>组件样式</h2><p>按钮像盖章，字段像填空，图示像地图注记</p></div>
+    <div class="cols three">
+      <div class="demo-sheet">
+        <div class="demo-title">BUTTONS</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="at-btn fill">记为地块</span><span class="at-btn">稍后</span><span class="at-btn ghost">跳过</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="at-btn min">标界</span><span class="at-btn min disabled">已闭合</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FIELDS · 点线下划线</div>
+        <div style="font-size:11px;color:var(--ink-2)"><span style="color:var(--ink-3);font-size:10px;letter-spacing:.1em">名称</span>
+          <div style="border-bottom:1px dotted var(--line-2);padding:4px 0 3px;font-size:12px">中期报告 · 第 2 阶段</div></div>
+        <div style="font-size:11px;color:var(--ink-2)"><span style="color:var(--accent-2);font-size:10px;letter-spacing:.1em">截止</span>
+          <div style="border-bottom:1px dotted var(--accent-2);padding:4px 0 3px;font-size:12px">12 月 19 日 周五</div></div>
+        <div style="font-size:11px;color:var(--ink-3)"><span style="font-size:10px;letter-spacing:.1em">归属</span>
+          <div style="border-bottom:1px dotted var(--line);padding:4px 0 3px;font-size:12px">未标注</div></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">LEGEND · 图例</div>
+        <div class="at-lg"><i class="pl"></i>课程地块</div>
+        <div class="at-lg"><i class="lm"></i>事项界标</div>
+        <div class="at-lg"><i class="dn"></i>已完成 / 停用</div>
+        <div class="at-lg"><i class="ov"></i>逾期未闭合</div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">PLOT · 地块卡</div>
+        <div class="at-li"><span style="width:3px;height:26px;background:var(--accent)"></span><span style="flex:1"><span style="font-weight:600">高等数学</span><small>08:00 · 教 2-201</small></span></div>
+        <div class="at-li" style="border-left:3px solid var(--accent-2)"><span style="flex:1"><span style="font-weight:600">竞赛报名截止</span><small>19:00 · 已设提醒</small></span><span class="m-tag">界标</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">STAMP · 批注</div>
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <div class="at-stamp" style="flex:1;margin:0"><div class="st"><b>助手批注</b><span class="at-seal-s" style="width:22px;height:22px;font-size:10px">批</span></div>
+            <p>周五前的初稿可拆成两段，避免与竞赛报名撞在同一晚。</p>
+            <div class="act"><span class="at-btn min fill">采纳</span><span class="at-btn min">不改</span></div></div>
+        </div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">SCALE / 坐标</div>
+        <div class="at-scale"><i></i><i></i><i></i><i></i><i></i><em>1 格 = 1 小时</em></div>
+        <div style="font-family:var(--font-num);font-size:9px;color:var(--ink-3);letter-spacing:.06em;margin-top:10px">W15 · 12/08 – 12/14 · 已存 12:04</div>
+        <div class="at-swatch" style="margin-top:10px">
+          <div><i style="background:var(--accent)"></i>苔绿</div>
+          <div><i style="background:var(--accent-2)"></i>朱砂</div>
+          <div><i style="background:var(--warn)"></i>赭石</div>
+          <div><i style="background:var(--ok)"></i>生绿</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">06</span><h2>电脑端设计稿</h2><p>1440 × 900 · 图例栏 96 / 疆域画布 / 检视 320 / 比例尺</p></div>
+    <div class="device">
+      <div class="device-cap"><b>电脑端 · 主界面「本周疆域」</b><span>1440 × 900 · Electron</span><em>图例 96 / 检视 320 / 比例尺 30</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">几微 · 舆图 · 本周</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport">
+          <div class="stage desktop">
+            <div class="m-app">
+              <header class="at-top">
+                <span class="at-seal">几</span><span class="at-brand">几微</span>
+                <span class="at-slash">/</span><span class="at-crumb">图幅 · 本周</span>
+                <nav class="at-nav"><a class="on">今天</a><a>事项</a><a>日历</a><a>对象</a><a>课程表</a><a>笔记</a></nav>
+                <div class="at-tools"><span class="on">本周</span><span>本月</span><span>学期</span></div>
+                <span class="at-coord">W15 · 12/08–12/14</span>
+              </header>
+
+              <div class="m-body">
+                <aside class="at-legend">
+                  <div class="lg-t">LEGEND</div>
+                  <div class="at-lg"><i class="pl"></i>课程地块</div>
+                  <div class="at-lg"><i class="lm"></i>事项界标</div>
+                  <div class="at-lg"><i class="dn"></i>已闭合</div>
+                  <div class="at-lg"><i class="ov"></i>逾期</div>
+                  <div class="lg-t" style="margin-top:14px">对象</div>
+                  <div class="at-lg"><i style="background:var(--accent);border:0"></i>毕业论文</div>
+                  <div class="at-lg"><i style="background:var(--accent-2);border:0"></i>竞赛 2026</div>
+                  <div class="at-lg"><i style="background:var(--warn);border:0"></i>课程</div>
+                  <div class="at-lg"><i style="background:var(--ok);border:0"></i>生活</div>
+                  <div class="at-lg-tip">点地块看来历<br>按 <span style="font-family:var(--font-num)">M</span> 换图幅</div>
+                </aside>
+
+                <div class="m-main">
+                  <div class="at-canvas">
+                    <div class="at-chead">
+                      <div>
+                        <h2>本周疆域</h2>
+                        <p>12 月 8 日 – 12 月 14 日 · 第 15 周 · 已勘 7 处</p>
+                      </div>
+                      <div class="at-metrics">
+                        <span><b>4</b>地块</span><span><b>3</b>界标</span><span class="bad"><b>1</b>逾期</span>
+                      </div>
+                    </div>
+
+                    <div class="at-rule">
+                      <span class="ax">时</span>
+                      <span>周一<b>8</b></span><span>周二<b>9</b></span><span>周三<b>10</b></span><span>周四<b>11</b></span>
+                      <span>周五<b>12</b></span><span class="on">周六<b>13</b></span><span>周日<b>14</b></span>
+                    </div>
+
+                    <div class="at-map">
+                      <div class="at-hours">
+                        <span style="top:0">08</span><span style="top:14.2857%">10</span><span style="top:28.5714%">12</span>
+                        <span style="top:42.8571%">14</span><span style="top:57.1429%">16</span><span style="top:71.4286%">18</span>
+                        <span style="top:85.7143%">20</span>
+                      </div>
+                      <div class="at-col">
+                        <div class="at-plot" style="height:82px;margin-top:2px"><div class="p-t">高等数学</div><div class="p-s">08:00 · 教 2-201</div></div>
+                        <div class="at-plot" style="height:78px"><div class="p-t">数据结构</div><div class="p-s">10:00 · 教 4-108</div></div>
+                        <div class="at-plot done" style="height:40px"><div class="p-t">取快递</div><div class="p-s">12:10</div></div>
+                        <div class="at-plot" style="height:72px"><div class="p-t">自习 · 作业 4</div><div class="p-s">14:00 · 图书馆</div></div>
+                        <div class="at-plot" style="height:64px"><div class="p-t">健身</div><div class="p-s">18:30 · 40 分</div></div>
+                        <div class="at-plot" style="height:58px"><div class="p-t">晚自习</div><div class="p-s">20:00 · 图书馆</div></div>
+                      </div>
+                      <div class="at-col">
+                        <div class="at-plot task" style="height:74px;margin-top:2px"><div class="p-t">给导师回信</div><div class="p-s">截止 15:00 · 剩 2 时</div></div>
+                        <div class="at-mark">组会 · 14:00</div>
+                        <div class="at-plot" style="height:70px"><div class="p-t">线性代数</div><div class="p-s">16:00 · 教 1-305</div></div>
+                        <div class="at-plot" style="height:52px"><div class="p-t">整理纪要</div><div class="p-s">19:00 · 20 分</div></div>
+                        <div class="at-plot" style="height:50px"><div class="p-t">睡前阅读</div><div class="p-s">22:00 · 无截止</div></div>
+                      </div>
+                      <div class="at-col">
+                        <div class="at-plot" style="height:96px;margin-top:2px"><div class="p-t">中期报告 · 2/4</div><div class="p-s">毕业论文 · 周四前</div><div class="bar"><i style="--w:50%"></i></div></div>
+                        <div class="at-plot task over" style="height:64px"><div class="p-t">竞赛报名截止</div><div class="p-s">逾期 1 天 · 未交</div></div>
+                        <div class="at-plot" style="height:58px"><div class="p-t">概率论复习</div><div class="p-s">15:00 · 1 小时</div></div>
+                        <div class="at-plot" style="height:72px"><div class="p-t">写提纲</div><div class="p-s">毕业论文 · 17:00</div></div>
+                        <div class="at-plot" style="height:46px"><div class="p-t">散步</div><div class="p-s">21:00 · 20 分</div></div>
+                      </div>
+                      <div class="at-col">
+                        <div class="at-plot" style="height:80px;margin-top:2px"><div class="p-t">概率论</div><div class="p-s">09:00 · 教 3-210</div></div>
+                        <div class="at-plot" style="height:62px"><div class="p-t">文献 3 篇</div><div class="p-s">毕业论文 · 摘要</div></div>
+                        <div class="at-plot" style="height:48px"><div class="p-t">健身</div><div class="p-s">18:30 · 40 分</div></div>
+                        <div class="at-plot" style="height:54px"><div class="p-t">复习 · 概率论</div><div class="p-s">20:00 · 1 小时</div></div>
+                      </div>
+                      <div class="at-col">
+                        <div class="at-plot" style="height:88px;margin-top:2px"><div class="p-t">初稿 · 周五</div><div class="p-s">毕业论文 · 剩 2 天</div><div class="bar"><i style="--w:35%"></i></div></div>
+                        <div class="at-mark">材料清单</div>
+                        <div class="at-plot" style="height:54px"><div class="p-t">小组讨论</div><div class="p-s">16:00 · 线上</div></div>
+                        <div class="at-plot" style="height:64px"><div class="p-t">交稿前检查</div><div class="p-s">19:00 · 30 分</div></div>
+                        <div class="at-plot" style="height:44px"><div class="p-t">周复盘</div><div class="p-s">21:00 · 20 分</div></div>
+                      </div>
+                      <div class="at-col on">
+                        <div class="at-plot task" style="height:86px;margin-top:2px"><div class="p-t">给导师回信</div><div class="p-s">15:00 · 剩 2 小时</div></div>
+                        <div class="at-plot" style="height:70px"><div class="p-t">整理组会纪要</div><div class="p-s">笔记 · 12/11</div></div>
+                        <div class="at-plot done" style="height:38px"><div class="p-t">取快递</div><div class="p-s">已闭合</div></div>
+                        <div class="at-plot" style="height:56px"><div class="p-t">周复盘</div><div class="p-s">20:00 · 20 分</div></div>
+                      </div>
+                      <div class="at-col">
+                        <div class="at-plot" style="height:52px;margin-top:2px"><div class="p-t">写周记</div><div class="p-s">生活 · 无截止</div></div>
+                        <div class="at-plot" style="height:60px;opacity:.5;border-style:dashed;border-left-width:1px"><div class="p-t" style="color:var(--ink-3)">未勘</div><div class="p-s">留白</div></div>
+                      </div>
+                      <div class="at-nowline"><span>现在 12:04</span></div>
+                    </div>
+
+                    <div class="at-caption">
+                      <div class="at-scale"><i></i><i></i><i></i><i></i><i></i><em>1 格 ≈ 1 小时</em></div>
+                      <span>格距 22 px</span>
+                      <span>纵轴 = 负担</span>
+                      <span style="margin-left:auto">拖动地块可改期 · 双击空白处新建</span>
+                    </div>
+                  </div>
+                </div>
+
+                <aside class="m-rail at-rail">
+                  <div class="at-rail-head"><span class="lg-t">INSPECT</span><b>检视</b></div>
+                  <div class="at-rail-body">
+                    <div>
+                      <div class="at-title">中期报告 · 第 2 阶段</div>
+                      <div class="at-sub">毕业论文 / 周五前初稿</div>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:7px">
+                      <div class="at-field"><span>归属</span><b>毕业论文（9 件）</b></div>
+                      <div class="at-field"><span>位置</span><b>周三 · 第 2 段</b></div>
+                      <div class="at-field"><span>截止</span><b>12 月 19 日 周五</b></div>
+                      <div class="at-field"><span>界桩</span><b><span class="m-num">2 / 4</span> 已闭合</b></div>
+                      <div class="at-field"><span>来源</span><b>组会通知 · 12/11</b></div>
+                    </div>
+                    <div class="at-note">组会要求：先交文献综述，再补实验设计。上一阶段延期两天，本阶段需提前一天收口。</div>
+                    <div class="at-stamp">
+                      <div class="st"><b>助手批注</b><span class="at-seal-s">批</span></div>
+                      <p>周三与周五各有一段空档，建议把“文献 3 篇”移到周四，避免与竞赛撞车。</p>
+                      <div class="act"><span class="at-btn min fill">采纳</span><span class="at-btn min">不改</span></div>
+                    </div>
+                  </div>
+                  <div class="at-foot">
+                    <span class="at-btn min" style="flex:1">标记界桩</span>
+                    <span class="at-btn min fill" style="flex:1">改期</span>
+                  </div>
+                </aside>
+              </div>
+
+              <footer class="m-bottom" style="padding:0 16px;letter-spacing:.06em">
+                <span>已存 12:04</span><span>W15</span><span>12/08–12/14</span>
+                <span style="margin-left:auto">本地优先</span><span style="font-family:var(--font-num)">M 图幅</span><span style="font-family:var(--font-num)">⌘K 记录</span>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">07</span><h2>网页端设计稿</h2><p>1920 × 1080 · 图例 120 / 画布满幅 / 检视 360，KPI 条替代问候语</p></div>
+    <div class="device">
+      <div class="device-cap"><b>网页端 · 标准浏览器 1920</b><span>1920 × 1080 · React / PWA</span><em>图例 120 / 检视 360 / 画布自适应</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">ZWeave 本地预览 · 本周疆域</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport web">
+          <div class="stage web">
+            <div class="m-app">
+              <header class="aw-top">
+                <span class="at-seal">几</span><span class="at-brand" style="font-size:17px">几微</span>
+                <nav class="at-nav" style="margin-left:20px"><a class="on">今天</a><a>事项</a><a>日历</a><a>对象</a><a>课程表</a><a>笔记</a><a>社区</a></nav>
+                <div class="at-tools" style="margin-left:auto"><span>本周</span><span class="on">本月</span><span>学期</span></div>
+                <span class="at-coord">W15 · 2026 秋</span>
+              </header>
+              <div class="aw-shell">
+                <aside class="at-legend aw-legend">
+                  <div class="lg-t">LEGEND</div>
+                  <div class="at-lg"><i class="pl"></i>课程地块</div>
+                  <div class="at-lg"><i class="lm"></i>事项界标</div>
+                  <div class="at-lg"><i class="dn"></i>已闭合</div>
+                  <div class="at-lg"><i class="ov"></i>逾期</div>
+                  <div class="lg-t" style="margin-top:16px">对象</div>
+                  <div class="at-lg"><i style="background:var(--accent);border:0"></i>毕业论文</div>
+                  <div class="at-lg"><i style="background:var(--accent-2);border:0"></i>竞赛 2026</div>
+                  <div class="at-lg"><i style="background:var(--warn);border:0"></i>课程</div>
+                  <div class="at-lg"><i style="background:var(--ok);border:0"></i>生活</div>
+                  <div class="lg-t" style="margin-top:16px">图幅</div>
+                  <div class="at-lg"><i style="background:transparent;border:1px solid var(--line-2)"></i>周</div>
+                  <div class="at-lg"><i style="background:transparent;border:1px solid var(--line-2)"></i>月</div>
+                  <div class="at-lg"><i style="background:transparent;border:1px solid var(--line-2)"></i>学期</div>
+                </aside>
+                <div class="aw-main">
+                  <div class="aw-inner">
+                    <div class="aw-band">
+                      <div>
+                        <h2>本学期疆域</h2>
+                        <p>2026 秋 · 第 15 周 / 共 18 周 · 已闭合 62 处</p>
+                      </div>
+                      <div class="aw-kpi">
+                        <div><em>本周地块</em><b>11</b></div>
+                        <div><em>界标</em><b>7</b></div>
+                        <div><em>逾期</em><b style="color:var(--accent-2)">1</b></div>
+                        <div><em>对象</em><b>4</b></div>
+                      </div>
+                    </div>
+                    <div class="aw-body">
+                      <div class="aw-mapwrap">
+                        <div class="at-rule" style="border-left:1px solid var(--line-2)">
+                          <span class="ax">时</span>
+                          <span>周一<b>8</b></span><span>周二<b>9</b></span><span>周三<b>10</b></span><span>周四<b>11</b></span>
+                          <span>周五<b>12</b></span><span class="on">周六<b>13</b></span><span>周日<b>14</b></span>
+                        </div>
+                        <div class="at-map" style="flex:1">
+                          <div class="at-hours">
+                            <span style="top:0">08</span><span style="top:14.2857%">10</span><span style="top:28.5714%">12</span>
+                            <span style="top:42.8571%">14</span><span style="top:57.1429%">16</span><span style="top:71.4286%">18</span>
+                            <span style="top:85.7143%">20</span>
+                          </div>
+                          <div class="at-col">
+                            <div class="at-plot" style="height:104px;margin-top:2px"><div class="p-t">高等数学</div><div class="p-s">08:00 · 教 2-201</div></div>
+                            <div class="at-plot" style="height:96px"><div class="p-t">数据结构</div><div class="p-s">10:00 · 教 4-108</div></div>
+                            <div class="at-plot done" style="height:56px"><div class="p-t">取快递</div><div class="p-s">12:10</div></div>
+                            <div class="at-plot" style="height:92px"><div class="p-t">自习 · 作业 4</div><div class="p-s">14:00 · 图书馆</div></div>
+                            <div class="at-gap" style="height:96px"><span>空档 4 时</span><span>16:00–20:00</span></div>
+                          </div>
+                          <div class="at-col">
+                            <div class="at-plot task" style="height:96px;margin-top:2px"><div class="p-t">给导师回信</div><div class="p-s">截止 15:00 · 剩 2 时</div></div>
+                            <div class="at-mark">组会 · 14:00</div>
+                            <div class="at-plot" style="height:88px"><div class="p-t">线性代数</div><div class="p-s">16:00 · 教 1-305</div></div>
+                            <div class="at-plot" style="height:64px"><div class="p-t">整理纪要</div><div class="p-s">19:00 · 20 分</div></div>
+                          </div>
+                          <div class="at-col">
+                            <div class="at-plot" style="height:124px;margin-top:2px"><div class="p-t">中期报告 · 2/4</div><div class="p-s">毕业论文 · 周四前</div><div class="bar"><i style="--w:50%"></i></div></div>
+                            <div class="at-plot task over" style="height:82px"><div class="p-t">竞赛报名截止</div><div class="p-s">逾期 1 天 · 未交</div></div>
+                            <div class="at-plot" style="height:72px"><div class="p-t">概率论复习</div><div class="p-s">15:00 · 1 小时</div></div>
+                          </div>
+                          <div class="at-col">
+                            <div class="at-plot" style="height:102px;margin-top:2px"><div class="p-t">概率论</div><div class="p-s">09:00 · 教 3-210</div></div>
+                            <div class="at-plot" style="height:78px"><div class="p-t">文献 3 篇</div><div class="p-s">毕业论文 · 摘要</div></div>
+                            <div class="at-mark">材料清单</div>
+                            <div class="at-plot" style="height:62px"><div class="p-t">健身</div><div class="p-s">18:30 · 40 分</div></div>
+                          </div>
+                          <div class="at-col">
+                            <div class="at-plot" style="height:112px;margin-top:2px"><div class="p-t">初稿 · 周五</div><div class="p-s">毕业论文 · 剩 2 天</div><div class="bar"><i style="--w:35%"></i></div></div>
+                            <div class="at-mark">材料清单</div>
+                            <div class="at-plot" style="height:70px"><div class="p-t">小组讨论</div><div class="p-s">16:00 · 线上</div></div>
+                            <div class="at-gap" style="height:78px"><span>空档</span><span>19:00 起</span></div>
+                          </div>
+                          <div class="at-col on">
+                            <div class="at-plot task" style="height:108px;margin-top:2px"><div class="p-t">给导师回信</div><div class="p-s">15:00 · 剩 2 小时</div></div>
+                            <div class="at-plot" style="height:88px"><div class="p-t">整理组会纪要</div><div class="p-s">笔记 · 12/11</div></div>
+                            <div class="at-plot done" style="height:52px"><div class="p-t">取快递</div><div class="p-s">已闭合</div></div>
+                            <div class="at-plot" style="height:72px"><div class="p-t">周复盘</div><div class="p-s">20:00 · 20 分</div></div>
+                          </div>
+                          <div class="at-col">
+                            <div class="at-plot" style="height:64px;margin-top:2px"><div class="p-t">写周记</div><div class="p-s">生活 · 无截止</div></div>
+                            <div class="at-plot" style="height:76px;opacity:.5;border-style:dashed;border-left-width:1px"><div class="p-t" style="color:var(--ink-3)">未勘</div><div class="p-s">留白</div></div>
+                            <div class="at-gap" style="height:150px"><span>未勘</span><span>可容纳 3 时</span></div>
+                          </div>
+                          <div class="at-nowline"><span>现在 12:04</span></div>
+                        </div>
+                        <div class="at-caption" style="padding:10px 2px 14px">
+                          <div class="at-scale"><i></i><i></i><i></i><i></i><i></i><em>1 格 ≈ 1 小时</em></div>
+                          <span>格距 22 px</span>
+                          <span>纵轴 = 负担</span>
+                          <span style="margin-left:auto">拖动地块可改期 · 双击空白处新建</span>
+                        </div>
+                      </div>
+                      <aside class="at-rail aw-rail">
+                        <div class="at-rail-head"><span class="lg-t">INSPECT</span><b>检视</b></div>
+                        <div class="at-rail-body" style="gap:14px">
+                          <div>
+                            <div class="at-title" style="font-size:24px">中期报告 · 第 2 阶段</div>
+                            <div class="at-sub">毕业论文 / 周五前初稿</div>
+                          </div>
+                          <div style="display:flex;flex-direction:column;gap:9px">
+                            <div class="at-field"><span>归属</span><b>毕业论文（9 件 · 闭合 6）</b></div>
+                            <div class="at-field"><span>位置</span><b>周三 · 第 2 段</b></div>
+                            <div class="at-field"><span>截止</span><b>12 月 19 日 周五</b></div>
+                            <div class="at-field"><span>界桩</span><b><span class="m-num">2 / 4</span> 已闭合</b></div>
+                            <div class="at-field"><span>来源</span><b>组会通知 · 12/11</b></div>
+                            <div class="at-field"><span>关联</span><b>文献 3 篇 · 材料清单</b></div>
+                          </div>
+                          <div class="at-note" style="font-size:11.5px">组会要求：先交文献综述，再补实验设计。上一阶段延期两天，本阶段需提前一天收口。</div>
+                          <div class="at-stamp">
+                            <div class="st"><b>助手批注</b><span class="at-seal-s">批</span></div>
+                            <p>周三与周五各有一段空档，建议把“文献 3 篇”移到周四，避免与竞赛撞车。</p>
+                            <div class="act"><span class="at-btn min fill">采纳</span><span class="at-btn min">不改</span><span class="at-btn min ghost">看来源</span></div>
+                          </div>
+                          <div style="font-size:9px;letter-spacing:.2em;color:var(--ink-3);font-family:var(--font-num);margin-top:4px">RECENT</div>
+                          <div class="at-li" style="border:0;border-bottom:1px dotted var(--line);background:transparent;padding:5px 0"><span style="flex:1;font-size:11px">12/11 组会通知入档</span><span class="m-tag">收件</span></div>
+                          <div class="at-li" style="border:0;border-bottom:1px dotted var(--line);background:transparent;padding:5px 0"><span style="flex:1;font-size:11px">12/10 阶段 1 闭合</span><span class="m-tag">对象</span></div>
+                        </div>
+                        <div class="at-foot"><span class="at-btn min" style="flex:1">标记界桩</span><span class="at-btn min fill" style="flex:1">改期</span></div>
+                      </aside>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="demo-title" style="margin-bottom:10px">RESPONSIVE · 图幅列数与检视栏随宽度收放</div>
+      <div class="bp-list">
+        <div class="bp"><b>≥ 1600</b><span>图例 120 常驻，画布 7 列满幅，检视 360 并排。</span></div>
+        <div class="bp"><b>1280–1599</b><span>检视降到 320，图例改为 88 图标栏，画布列宽自适应。</span></div>
+        <div class="bp"><b>1024–1279</b><span>检视收为抽屉，点击地块从右侧滑出；画布保留 7 列但格距缩到 16。</span></div>
+        <div class="bp"><b>768–1023</b><span>图幅切到 3 列（昨天 / 今天 / 明天），其余日期用梯子切换。</span></div>
+        <div class="bp"><b>&lt; 768</b><span>手机骨架：日期梯 + 地块卡列表 + 底部图例抽屉。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">08</span><h2>手机端设计稿</h2><p>390 × 844 · 日期梯 + 地块卡 + 图例抽屉；不用悬浮按钮，用页内“标界”</p></div>
+    <div class="device">
+      <div class="device-cap"><b>手机端 · 竖版主界面</b><span>390 × 844 · 复用桌面 HTML/CSS</span><em>日期梯 56 / 图例抽屉 64 / tab 56</em></div>
+      <div class="phone-shell">
+        <div class="notch"></div>
+        <div class="viewport phone">
+          <div class="stage phone" style="display:flex;flex-direction:column">
+            <div class="ap-status"><span>9:41</span><span>5G ▪ 82%</span></div>
+            <div class="ap-head"><h2>本周</h2><span style="font-size:9.5px;color:var(--ink-3);letter-spacing:.06em">W15 · 12/08–12/14</span><span class="seal">几</span></div>
+
+            <div class="ap-ladder">
+              <div>一<b>8</b></div><div>二<b>9</b></div><div>三<b>10</b></div><div>四<b>11</b></div>
+              <div>五<b>12</b></div><div class="on">六<b>13</b><span class="dot"></span></div><div>日<b>14</b></div>
+            </div>
+
+            <div class="ap-sec">今天 · 3 处<span>逾期 1</span></div>
+            <div class="ap-list">
+              <div class="ap-plot task">
+                <div class="t">给导师回信 <span class="m-num">15:00</span></div>
+                <div class="s"><span>毕业论文</span><span>剩 2 小时</span></div>
+              </div>
+              <div class="ap-plot">
+                <div class="t">中期报告 · 2/4 <span class="m-num">周三</span></div>
+                <div class="s"><span>毕业论文</span><span>界桩 2/4</span></div>
+              </div>
+              <div class="ap-plot task" style="background:#f6e6dc">
+                <div class="t">竞赛报名截止 <span class="m-num">逾期 1 天</span></div>
+                <div class="s"><span>竞赛 2026</span><span>未交</span></div>
+              </div>
+            </div>
+            <div class="ap-sec">明天 · 2 处<span>未排 2</span></div>
+            <div class="ap-list">
+              <div class="ap-plot">
+                <div class="t">数据结构 · 作业 4 <span class="m-num">周一</span></div>
+                <div class="s"><span>课程</span><span>剩余 2 天</span></div>
+              </div>
+              <div class="ap-plot">
+                <div class="t">文献 3 篇 <span class="m-num">未排</span></div>
+                <div class="s"><span>毕业论文</span><span>可放周四</span></div>
+              </div>
+            </div>
+            <div class="ap-add"><span style="font-size:14px">＋</span>标一处新地块</div>
+            <div class="ap-note">本周留白 3 处 · 可容纳约 8 小时</div>
+
+            <div class="ap-drawer">
+              <div class="hd"><i></i>图例</div>
+              <div class="row"><span><i></i>课程</span><span><i class="lm"></i>事项</span><span><i class="dn"></i>已闭合</span><span style="margin-left:auto">1 格 ≈ 1 时</span></div>
+              <div class="ap-tabs">
+                <div class="ap-tab on"><i></i>今天</div>
+                <div class="ap-tab"><i></i>事项</div>
+                <div class="ap-tab"><i></i>对象</div>
+                <div class="ap-tab"><i></i>我的</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">09</span><h2>交互状态示意</h2><p>反馈靠线宽、纹理与位置，不靠大阴影；按下像盖印</p></div>
+    <div class="state-grid">
+      <div class="state"><div class="demo"><span class="at-btn">默认</span><span class="at-btn hover">悬停</span><span class="at-btn active">按下</span></div><div class="cap"><b>按钮三态</b>悬停填充苔绿，按下整体位移 1px，模拟压印。</div></div>
+      <div class="state"><div class="demo"><span class="at-btn" style="outline:2px solid var(--accent);outline-offset:2px">焦点</span><span class="at-btn disabled">禁用</span></div><div class="cap"><b>焦点 / 禁用</b>焦点为 2px 实线外框；禁用用斜纹理，不只降透明度。</div></div>
+      <div class="state"><div class="demo" style="flex-direction:column;align-items:stretch;gap:10px"><div style="border-bottom:1px dotted var(--line-2);padding:4px 0;font-size:11.5px">中期报告</div><div style="border-bottom:1px dotted var(--accent-2);padding:4px 0;font-size:11.5px">12 月 19 日</div></div><div class="cap"><b>字段聚焦</b>点线由折痕色变朱砂，不出现方框。</div></div>
+      <div class="state"><div class="demo"><div class="at-li sel" style="width:100%"><span style="width:3px;height:24px;background:var(--accent)"></span><span style="flex:1"><span style="font-weight:600">中期报告</span><small>周三 · 第 2 段</small></span></div></div><div class="cap"><b>地块选中</b>内描边 + 2px 苔绿光圈，地块尺寸不变。</div></div>
+      <div class="state"><div class="demo"><div class="at-li" style="width:100%;opacity:.7;background:repeating-linear-gradient(45deg,rgba(184,171,146,.14) 0 2px,transparent 2px 6px)"><span style="flex:1"><span style="text-decoration:line-through;color:var(--ink-3)">取快递</span><small>已闭合 · 撤销 5 秒</small></span></div></div><div class="cap"><b>闭合</b>虚线边 + 斜纹理 + 划线，仍可撤销。</div></div>
+      <div class="state"><div class="demo"><div style="width:100%;border:1px dashed var(--accent);background:rgba(74,90,63,.06);padding:10px;font-size:10.5px;color:var(--ink-2)">松手放到周四<br><span style="color:var(--ink-3)">空档 2 小时 · 可容纳</span></div></div><div class="cap"><b>拖拽改期</b>目标列整列浅绿，虚线框提示可放下。</div></div>
+      <div class="state"><div class="demo"><div class="m-toast" style="border-color:var(--line-2);background:var(--elev)"><span style="font-size:10px;color:var(--accent-2)">▣</span>已记入收件箱 · 未归档<u>撤销</u></div></div><div class="cap"><b>记录反馈</b>说明“已存但未归类”，避免误以为完成。</div></div>
+      <div class="state"><div class="demo"><div class="m-empty" style="width:100%;color:var(--ink-3)"><div style="width:34px;height:34px;border:1px dashed var(--line-2);position:relative"><span style="position:absolute;left:50%;top:50%;width:1px;height:26px;background:var(--line);transform:translate(-50%,-50%) rotate(45deg)"></span></div><div style="font-size:11.5px;color:var(--ink-2)">这一片还没勘测</div><div style="font-size:10px">先标一处，再谈安排</div></div></div><div class="cap"><b>空态</b>用“未勘”代替“暂无数据”，保持地图语汇。</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">10</span><h2>可落地性</h2><p>视觉改动集中在壳层与周视图，数据与命令零改动</p></div>
+    <div class="notes">
+      <div class="note"><h3>优势</h3><p>信息空间化，一眼看出负载与留白；“对象”有归属感，适合长周期项目；纸张质感耐看，不像通用待办工具。</p></div>
+      <div class="note"><h3>适用人群</h3><p>研究生、高年级本科生、做长期项目的人；喜欢纸笔、甘特图与复盘的人。</p></div>
+      <div class="note"><h3>后续迭代</h3><p>学期总图（18 周缩略）、对象图层叠加、周复盘导出为单页 PDF、手写批注层。</p></div>
+      <div class="note"><h3>代价与风险</h3><p>学习成本最高，新手可能不知道地块怎么拖；小字号（9–11px）在高分屏外接显示器上偏吃力；衬线字体依赖系统宋体，需准备回退。</p></div>
+    </div>
+    <div class="panel" style="margin-top:16px;overflow:auto">
+      <table class="tokens">
+        <tr><th>端</th><th>落地方式</th><th>改动范围</th><th>验证</th></tr>
+        <tr><td>电脑端</td><td>新增“周图幅”视图，复用 Occurrence 与 Block 数据，按日分列渲染</td><td>壳层、周视图、对象面板</td><td>桌面隔离交互、1440 与 1280 宽度</td></tr>
+        <tr><td>网页端</td><td>Token 映射 Tailwind；画布用 CSS Grid 7 列，拖拽复用现有 DnD</td><td>壳层、栅格、检视抽屉</td><td>1920 / 1440 / 1024 三档</td></tr>
+        <tr><td>手机端</td><td>日期梯横滑，地块卡改为纵向列表；检视以底部抽屉呈现</td><td>手势、抽屉、键盘避让</td><td>真机触控与长列表滚动</td></tr>
+        <tr><td>字体</td><td>标题用系统宋体栈，正文保持系统无衬线</td><td>无需外链字体</td><td>Windows / macOS / Android 三端目测</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="site-foot"><span>几微 · 多端视觉方案 · 04 舆图</span><span>示例资料均为虚构 · 静态稿未接入业务数据</span></footer>
+</main>
+</body>
+</html>

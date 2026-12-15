@@ -353,7 +353,7 @@ app.on('browser-window-created',(_,win)=>{if(main)return;main=win;win.webContent
     await assert.rejects(run('jeeWeaveAssistantActions({action:"call",name:"unregistered.destroy",args:[],title:"无效"})'));
     await assert.rejects(run('jeeWeaveAssistantActions({action:"delete",title:"all"})'));
 
-    await run('(async()=>{const {runDraft}=await import("./assistant-core.mjs");await runDraft({action:"draft",steps:[{action:"call",name:"courses.create",args:[{name:"助手课程草稿测试",totalWeeks:20,startDate:"2026-10-26"}]},{action:"call",name:"courses.saveCourse",args:[{title:"推断课程",weekday:2,periodStart:1,periodEnd:2,weeksText:"每周"}]},{action:"call",name:"objects.assign",args:['+JSON.stringify(newObject.id)+',{collection:"courseEntry",id:"@1.id",containerId:"@0.id"}]}]},jeeWeaveAssistantActions);})()');
+    await run('(async()=>{const {runDraft}=await import("../../shared/packages/features/assistant/assistant-core.mjs");await runDraft({action:"draft",steps:[{action:"call",name:"courses.create",args:[{name:"助手课程草稿测试",totalWeeks:20,startDate:"2026-10-26"}]},{action:"call",name:"courses.saveCourse",args:[{title:"推断课程",weekday:2,periodStart:1,periodEnd:2,weeksText:"每周"}]},{action:"call",name:"objects.assign",args:['+JSON.stringify(newObject.id)+',{collection:"courseEntry",id:"@1.id",containerId:"@0.id"}]}]},jeeWeaveAssistantActions);})()');
     const courseDetail=await run('jeeWeaveAssistantActions({action:"call",name:"objects.detail",args:['+JSON.stringify(newObject.id)+'],title:"核对课程关联"})');
     assert.ok(courseDetail.entries.some(entry=>entry.ref.collection==='courseEntry'));
     const basketball=await run('jeeWeaveAssistantActions({action:"call",name:"courses.saveCourse",args:[{title:"篮球",weekday:3,periodStart:3,periodEnd:4,weeksText:"每周"}]})');

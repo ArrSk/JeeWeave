@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>几微 · 同一条通知，三种处理方式</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#ededea;color:#191918;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}button,input{font:inherit;color:inherit}button{border:none;background:none;cursor:pointer;padding:0;min-height:44px;text-align:left}button:hover{background:#ededeb}button:focus-visible,input:focus-visible{outline:2px solid #555;outline-offset:-3px}button:disabled{cursor:default;color:#797976;background:#efefee}h2:focus{outline:none}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.6px}h2{font-size:29px;line-height:1.25;margin:13px 0 21px;letter-spacing:-.7px}h3{font-size:18px}small,.muted{color:#646460;font-size:13px}strong,b{font-weight:630}header,main,footer{max-width:1320px;margin:auto;padding:0 30px}header,.bar,.row,.toolbar,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding-top:24px;padding-bottom:19px}header p{margin-top:4px}header button{white-space:nowrap;padding:0 10px}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}footer{margin:17px auto 24px}article{min-width:0}.caption{margin:0 3px 10px;font-size:14px}.caption b{margin-right:10px}.phone{background:white;border-radius:26px;border:1px solid #d2d2cf;height:clamp(610px,calc(100dvh - 200px),825px);overflow:hidden;display:flex;flex-direction:column}.body{padding:15px 22px 24px;flex:1;overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:#ccc transparent}.toolbar{min-height:44px}.toolbar button{display:flex;align-items:center;gap:6px}.toolbar button:last-child{justify-content:center;width:44px;margin-right:-9px}svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}nav{padding:6px 10px 9px;border-top:1px solid #ddd;gap:0}nav button{flex:1;display:grid;justify-items:center;gap:4px;color:#666;font-size:12px;padding:5px 0}nav [aria-current=true]{color:black;font-weight:bold}nav [aria-current=true] svg{stroke-width:2.5}nav .create{background:#181818;border-radius:50%;color:white;flex:0 0 44px;place-items:center;margin:0 9px}.section{font-size:13px;font-weight:600;margin-top:26px;padding:0 0 9px;border-bottom:1px solid #ddd;display:flex;align-items:center;justify-content:space-between}.row{width:100%;padding:14px 0;border-bottom:1px solid #e7e7e5}.row>span{flex:1;min-width:0}.row small,.event small{display:block;margin-top:3px}.row svg{width:17px;color:#666}.cta,.option{display:flex;width:100%;align-items:center;justify-content:center;background:#1d1d1c;color:white;border-radius:12px;min-height:49px;font-weight:600;margin:16px 0 0;gap:8px;padding:9px}.cta:hover,.option.chosen:hover,nav .create:hover{background:#393938}.option{background:#f2f2f0;color:#222;margin-top:9px;font-weight:500}.chosen{background:#222;color:#fff}.lead{border-left:3px solid #20201f;padding-left:15px;margin:20px 0}.lead h3{margin:7px 0}.lead p{font-size:15px;line-height:1.8}.dot{display:inline-block;border-radius:50%;background:#191919;width:8px;height:8px;margin-right:7px}.big{font-size:40px;line-height:1.2;font-weight:520;letter-spacing:-1px;margin:9px 0}.event{display:flex;align-items:stretch;gap:14px;width:100%;padding:0;text-align:left}.event time{font-size:13px;width:44px;text-align:right;padding-top:16px}.event span{flex:1;position:relative;padding:14px 0 21px 20px;border-left:1px solid #aaa}.event span:before{content:"";position:absolute;left:-5px;top:21px;width:7px;height:7px;border:1px solid black;background:white;border-radius:50%}.event.live span:before{background:black}.event.live{font-weight:630}.event.live small{font-weight:400}.week{display:flex;justify-content:space-between;margin-bottom:20px}.week button{display:grid;justify-items:center;flex:1;padding:7px 0;border-radius:10px}.week .chosen small{color:#ddd}.space{background:#f3f3f1;border-radius:16px;margin-bottom:12px;padding:15px 17px}.space .row:last-child{border:0;padding-bottom:0}.space h3{font-size:16px}.space .bar{min-height:35px}.space .bar button{min-width:44px;text-align:center}.meter{display:flex;gap:4px;margin:12px 0}.meter i{height:4px;background:#d3d3d0;flex:1}.meter i.on{background:#262625}.field{display:block;width:100%;background:#f5f5f4;border:none;border-radius:10px;padding:13px;margin:10px 0}.back{margin-top:14px;display:block;text-align:center;width:100%;text-decoration:underline;text-underline-offset:4px}.notice{padding:12px 0;font-size:14px;font-weight:600}.switch{display:none}details{margin-top:14px}summary{cursor:pointer;padding:8px 0}blockquote{margin:12px 0;padding:14px;background:#f4f4f2;border-radius:10px}a{color:inherit}button .right{flex:none;font-size:13px;color:#555}button .light{font-weight:400}label{display:block;margin-top:15px}
+@media(max-width:1030px){body{max-width:480px;margin:auto}header,main,footer{padding:0 12px}header{height:47px}h1{font-size:16px}header p,.caption,article:not(.active),footer{display:none}main{display:block}.switch{display:flex;gap:4px;padding:0 12px 8px}.switch button{flex:1;text-align:center;border-radius:11px;font-size:14px}.phone{height:calc(100dvh - 105px);border-radius:19px}.body{padding:9px 18px 18px}nav{padding-bottom:max(7px,env(safe-area-inset-bottom))}h2{font-size:26px;margin:7px 0 18px}}
+@media(max-width:500px){main{padding:0}.phone{border:0;border-radius:19px 19px 0 0;height:calc(100dvh - 99px)}}
+</style>
+<header><div><h1>几微　<span style="font-weight:400">一条通知，三种入口</span></h1><p class="muted">试着安排答辩彩排，再处理临时改期。每套独立体验，均为虚构数据。</p></div><button id="reset">重置示例</button></header>
+<div class="switch"></div><main></main>
+<footer class="muted">原型只在当前页面保留改动，不会发送提醒或读取个人资料。　<a href="README.md">功能盘点与方案说明</a></footer>
+<script>
+const $=s=>document.querySelector(s), labels=['待处理','时间线','项目空间'], slogans=['先清理未处理信息','先看日程和空档','先看项目进展'];
+const paths={back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',plus:'M12 4v16M4 12h16',find:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6',inbox:'M3 14l3-10h12l3 10v6H3zM3 14h5l2 3h4l2-3h5',time:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',calendar:'M3 6h18v15H3zM7 3v6m10-6v6M3 11h18M8 16h3',folder:'M2 6h8l2 3h10v11H2z',check:'M4 12l5 5L20 6',edit:'M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4'};
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>';
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const btn=(a,t,c='')=>'<button data-a="'+a+'" class="'+c+'">'+t+'</button>';
+const row=(a,t,b='',r='')=>btn(a,'<span><b>'+t+'</b>'+(b?'<small>'+b+'</small>':'')+'</span>'+(r?'<span class="right">'+r+'</span>':'')+icon('next'),'row');
+const section=t=>'<div class="section">'+t+'</div>';
+const title=t=>'<h2>'+t+'</h2>';
+const note='今天 15:00 在图书馆 302 彩排，记得带上演示稿。', update='教室临时占用，彩排推迟到今天 16:00，地点不变。', task='大创答辩彩排';
+const times=['14:00','15:00','16:00','17:00','18:00'];
+const library=[['今天','查看课程、安排和待办'],['日历','按日、周、月查安排'],['事项','待办、事件、考试、重复和阶段计划'],['课程表','多课表、周次、作息、调停课与 CSV'],['教务导入','依赖课程表，需手动登录'],['笔记','草稿、标签、归档、回收站和导出'],['对象视图','按课程、项目、主题聚合资料'],['网页采集','保留原文、提炼重点与行动'],['全局助手','文字、语音、图片与可核对草稿'],['提醒','系统通知、静默提示与长期注意事项'],['查找与整理','筛选类型、归属和原记录'],['插件管理','启停、依赖与新装功能'],['设置','外观、布局、数据备份与恢复'],['总览','查看各模块入口和状态']];
+let active=0, states=[];
+const init=()=>({page:'home',stack:[],time:'',pending:false,changed:false,pick:'',done:false,day:0,extra:[],order:[0,1,2],editing:false,read:[],count:0});
+function results(s,q=''){
+const list=library.concat(Array.from({length:s.count},(_,i)=>['扩展 '+(i+1),'模拟新装功能']));
+return list.map(([t,b],i)=>[t,b,i]).filter(([t,b])=>(t+b).includes(q)).map(([t,b,i])=>row('lib'+i,t,b)).join('')||'<p class="notice">没有匹配项，试试“课”或“笔记”。</p>'}
+function render(i){
+const s=states[i], p=s.page, phone=document.querySelectorAll('.phone')[i],home=p==='home', src=s.pending?update:note;
+const call=(a,t)=>btn(a,t,'cta'), secondary=(a,t)=>btn(a,t,'option');
+const lead=(t,b,tag)=>'<div class="lead"><small><i class="dot"></i>'+tag+'</small><h3>'+t+'</h3><p>'+b+'</p></div>';
+const nm=s.pending?'彩排临时改期':task, route=!s.time||s.pending?'message':'record';
+const action=s.pending?'查看改期通知':s.time?'查看安排':'查看通知';
+const more=[['实验报告格式','物理实验 · 附录请统一使用 PDF。'],['读书会选题','读书会 · 本月阅读《乡土中国》。']];
+const count=Number(!s.time||s.pending)+2-s.read.length+s.extra.length;
+const nudge=()=>s.pending?row('message','● 彩排临时改期','组长发来新时间','刚刚'):'';
+const records=()=>s.time?row('record',(s.done?'✓ ':'')+task,'今天 '+s.time+' · 图书馆 302',s.changed?'已改期':'已安排'):'';
+const inbox=()=>title('待处理 <small>'+count+'</small>')+
+(!s.time||s.pending?lead(nm,src,'大创项目组　·　'+(s.pending?'刚刚':'13:05'))+call('message',s.pending?'核对改期':'安排彩排'):'')+
+(s.time?records():'')+section('其他消息')+s.extra.map((v,j)=>row('quick'+j,esc(v),'随手记')).join('')+more.map(([a,b],j)=>s.read.includes(j)?'':row('msg'+j,a,b)).join('')+(count?'':'<p class="notice">所有消息都处理完了。</p>')+(s.read.length?btn('restore','恢复已读消息','back'):'');
+const event=(t,n,b,a='')=>'<'+(a?'button data-a="'+a+'"':'div')+' class="event '+(a?'live':'')+'"><time>'+t+'</time><span>'+n+'<small>'+b+'</small></span></'+(a?'button':'div')+'>';
+const timeline=()=>title('今天的安排')+nudge()+(!s.time?row('message','● 新通知 · 大创答辩彩排','组长建议 15:00 开始','安排'):'')+section('12 月 14 日　周一')+event('13:10','下一节课还有 50 分钟','可以先整理演示稿')+event('14:00','高等数学','至 15:00 · 教学楼 203')+(!s.time?event('15:00','空档 · 4 小时','放入彩排安排','message'):(s.time!=='15:00'?event('15:00','空档','至 '+s.time):'')+event(s.time,(s.done?'✓ ':'')+task,'图书馆 302 · 30 分钟'+(s.changed?' · 已改期':''),'record'))+event('19:00','英语读书会','至 20:00 · 线上')+row('inbox','待处理信息',count+' 条');
+const projects=()=>title('我的空间')+'<div class="bar"><small>常用项目</small>'+btn('edit',s.editing?'完成排序':'调整顺序')+'</div>'+s.order.map((k,j)=>'<section class="space"><div class="bar"><h3>'+['大创项目','课程学习','随手收集'][k]+'</h3>'+(s.editing?btn('move'+j,j?'置顶':'移至末尾'):icon(['folder','calendar','inbox'][k]))+'</div>'+[
+'<div class="meter">'+[1,2,3].map(n=>'<i class="'+(n<=1+Number(!!s.time)+Number(s.done)?'on':'')+'"></i>').join('')+'</div><small>准备演示稿　 /　 排期　 /　 彩排</small>'+(!s.time?row('message','● 组内新通知','答辩彩排 · 待安排'):nudge()+records())+row('files','演示稿与笔记','项目资料'),
+row('calendar','今天 14:00　高等数学','查看课程与空档'),row('inbox','待处理信息',count+' 条')][k]+'</section>').join('');
+let html='';
+if(home)html=[inbox,timeline,projects][i]();
+else if(p==='inbox')html=inbox();
+else if(p==='message')html=title(nm)+lead('组长',src,'大创项目组　·　'+(s.pending?'13:12':'13:05'))+(s.pending?records():'')+section('建议时间 · 今天')+'<div class="big">'+(s.pending?'16:00':'15:00')+'</div><p>图书馆 302　·　30 分钟</p>'+call('plan',s.pending?'修改原安排':'选择时间')+btn('home','稍后处理','back');
+else if(p==='plan'){
+const conflict=s.pick==='14:00';
+html=title(s.time?'调整时间':'安排时间')+'<h3>'+task+'</h3><p class="muted">今天 · 图书馆 302 · 30 分钟</p>'+section(s.time?'原安排 '+s.time+'　→　'+s.pick:'开始时间')+times.map(t=>btn('pick'+t,t+(t==='14:00'?'　高等数学':t===(s.pending?'16:00':'15:00')?'　通知建议':'')+(s.pick===t?icon('check'):''),'option'+(s.pick===t?' chosen':''))).join('')+'<div role="status" class="notice">'+(conflict?'与高等数学冲突，请选择其他时间。':s.pick===s.time?(s.pending?'与已有安排相同，可直接确认。':'时间未变，返回可保留原安排。'):'这段时间没有其他安排。')+'</div><button class="cta" data-a="save" '+(conflict||(!s.pending&&s.pick===s.time)?'disabled':'')+'>'+(s.pick===s.time?'保留原时间':s.time?'确认改期':'确认安排')+'</button>'+btn('back','取消','back');
+}
+else if(p==='record')html=title(s.done?'已完成':s.changed?'已改期':'已安排')+'<h3>'+task+'</h3><div class="big">'+s.time+'</div><p>今天　·　图书馆 302　·　30 分钟</p>'+(s.prev?'<p class="muted">原定 '+s.prev+'，已更新同一条安排</p>':'')+section('消息来源 · 大创项目组')+'<blockquote>'+note+'</blockquote>'+(s.seen?'<blockquote>'+update+'</blockquote>':'')+(!s.seen&&!s.done?call('receive','模拟收到改期通知'):s.pending?call('message','查看改期通知'):'')+(!s.done?secondary('plan','手动改期'):'')+secondary('done',s.done?'撤销完成':'标记完成')+btn('home','返回'+labels[i],'back');
+else if(p==='calendar')html=title('日历')+'<div class="week">'+[...'一二三四五六日'].map((x,j)=>btn('day'+j,'<small>'+x+'</small>'+(14+j),j===s.day?'chosen':'')).join('')+'</div>'+section('12 月 '+(14+s.day)+' 日')+(s.day?'<p class="notice">这一天暂无安排。</p>':event('14:00','高等数学','教学楼 203 · 60 分钟')+records()+event('19:00','英语读书会','线上')+(!s.time||s.pending?row('message',nm,'待处理通知'):''));
+else if(p==='files')html=title('大创项目')+lead('演示稿 · 第三版','已更新用户访谈部分。彩排时重点检查讲解时长。','项目笔记')+row(route,nm,s.time||'待安排');
+else if(p==='tools')html=title('功能库')+'<input class="field" type="search" placeholder="搜索功能或用途" aria-label="搜索功能或用途">'+btn('expand',s.count?'收起 100 个模拟功能':'试加 100 个模拟功能','option')+'<div id="list'+i+'">'+results(s)+'</div>';
+else if(p==='add')html=title('快速记录')+'<label>先存入待处理<input class="field" maxlength="80" placeholder="写下一件事"></label>'+call('addsave','保存记录')+'<div role="status" class="notice"></div>';
+else if(p.startsWith('quick'))html=title('随手记')+'<blockquote>'+esc(s.extra[+p.slice(5)])+'</blockquote>'+call('clear','处理完毕');
+else if(p.startsWith('msg')){let [a,b]=more[+p.slice(3)];html=title(a)+'<blockquote>'+b+'</blockquote>'+call('read','标为已读')}
+else if(p.startsWith('lib')){const n=+p.slice(3),[t,b]=library[n]||['扩展 '+(n-library.length+1),'用于测试大量功能的查找体验'];html=title(t)+'<p>'+b+'</p>'+section('功能入口示意')+'<p class="notice">此页只展示功能位置。原型可试用收件、排期、改期和项目整理。</p>'+btn('back','回到功能库','option')}
+const toolbar='<div class="toolbar">'+(home?'<small>12 月 14 日　星期一</small>':btn('back',icon('back')+'返回'))+'<button data-a="tools" aria-label="搜索功能">'+icon('find')+'</button></div>';
+const nav=(a,t,k)=>'<button data-a="'+a+'" aria-current="'+(a===p)+'">'+icon(k)+t+'</button>';
+phone.innerHTML='<div class="body">'+toolbar+html+'</div><nav>'+nav('home',labels[i],['inbox','time','folder'][i])+nav('calendar','日历','calendar')+'<button class="create" data-a="add" aria-label="快速记录">'+icon('plus')+'</button>'+nav('tools','功能库','grid')+'</nav>';
+const input=phone.querySelector('input');
+if(p==='tools'){input.value=s.query||'';input.oninput=()=>{s.query=input.value;phone.querySelector('#list'+i).innerHTML=results(s,input.value.trim())}}
+phone.onclick=e=>{
+const el=e.target.closest('button');if(!el||el.disabled)return;let a=el.dataset.a;
+const go=x=>{if(x==='home'||x==='calendar'||x==='tools'){s.stack=[];if(x==='tools')s.query='';if(x==='calendar')s.day=0}else if(x!==p)s.stack.push(p);s.page=x};
+if(a==='back')s.page=s.stack.pop()||'home';
+else if(a==='plan'){s.pick=s.pending?'16:00':s.time||'15:00';go('plan')}
+else if(a.startsWith('pick'))s.pick=a.slice(4);
+else if(a==='save'){if(s.pick!==s.time){s.prev=s.time;s.changed=!!s.time;s.time=s.pick;}s.pending=false;s.stack=['home'];s.page='record'}
+else if(a==='receive'){s.pending=s.seen=true;go('home')}
+else if(a==='done')s.done=!s.done;
+else if(a==='edit')s.editing=!s.editing;
+else if(a.startsWith('move')){const j=+a.slice(4),k=s.order.splice(j,1)[0];if(j)s.order.unshift(k);else s.order.push(k)}
+else if(a.startsWith('day'))s.day=+a.slice(3);
+else if(a==='expand')s.count=s.count?0:100;
+else if(a==='addsave'){if(!input.value.trim()){phone.querySelector('.notice').textContent='请先写下内容。';input.focus();return}s.extra.unshift(input.value.trim());go('home');if(i)go('inbox')}
+else if(a==='read'||a==='clear'){if(a==='read')s.read.push(+p.slice(3));else s.extra.splice(+p.slice(5),1);s.page=s.stack.pop()||'home'}
+else if(['lib0','lib1','lib2','lib3','lib6'].includes(a))go(({lib0:'home',lib1:'calendar',lib2:'inbox',lib3:'calendar',lib6:'files'})[a]);
+else go(a);
+render(i);
+const focus=phone.querySelector('[data-a="'+a+'"]');
+if(a.startsWith('pick')||a.startsWith('day')||a==='edit'||a==='expand')focus?.focus({preventScroll:true});
+else if(s.page==='add')phone.querySelector('input').focus();
+else{const h=phone.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
+}
+}
+function switchTo(i){active=i;document.querySelectorAll('article').forEach((x,j)=>x.classList.toggle('active',i===j));document.querySelectorAll('.switch button').forEach((x,j)=>{x.classList.toggle('chosen',j===i);x.setAttribute('aria-pressed',i===j)})}
+function start(){states=labels.map(init);$('main').innerHTML=labels.map((t,i)=>'<article aria-label="'+t+'"><div class="caption"><b>0'+(i+1)+'　'+t+'</b><small>'+slogans[i]+'</small></div><div class="phone"></div></article>').join('');states.forEach((s,i)=>render(i));switchTo(active)}
+$('.switch').innerHTML=labels.map((t,i)=>btn('tab'+i,t)).join('');$('.switch').onclick=e=>{if(e.target.dataset.a)switchTo(+e.target.dataset.a.slice(3))};$('#reset').onclick=start;start();
+</script></html>

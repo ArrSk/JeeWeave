@@ -24,7 +24,7 @@ try {
   if($WithDesktopRoundtrip){
     if($DesktopRoundtrip){throw 'Choose either DesktopRoundtrip or WithDesktopRoundtrip'}
     $env:JEEWEAVE_NATIVE_TEST_OUTPUT=$runRoot
-    & node --test "$mobileRoot/transfer-compat.test.mjs"
+    & node --test "$mobileRoot/tests/transfer-compat.test.mjs"
     if($LASTEXITCODE -ne 0){throw 'Desktop compatibility check failed'}
     & "$javaBin/java.exe" -classpath "$classes;$jsonJar" cn.jeeweave.mobile.WorkspaceFilesChecks $runRoot "$runRoot/desktop-returned.jiwei"
     if($LASTEXITCODE -ne 0){throw 'Native return check failed'}

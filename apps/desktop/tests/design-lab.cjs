@@ -61,7 +61,7 @@ if (!process.versions.electron) {
         fs.writeFileSync(path.join(shots, name + '.png'), (await win.webContents.capturePage()).toPNG());
       };
       const open = async (file) => {
-        await win.loadFile(path.join(__dirname, '../design-lab/' + file));
+        await win.loadFile(path.join(__dirname, '../../../design/prototypes/design-lab/' + file));
         await delay(1000);
       };
 

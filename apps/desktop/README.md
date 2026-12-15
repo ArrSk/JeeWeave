@@ -1,4 +1,6 @@
-# 几微 · JeeWeave Desktop
+# 几微 · ZWeave Desktop
+
+[设计中心](../../design/README.md) · [统一检查入口](../../docs/development/现行流程/开发流程与桌面环境.md)。课程、事项、日历、笔记、对象和采集在 `src/features/`，工作区在 `src/workspace/`，插件在 `src/plugins/`。[多端共享规则](../../shared/packages/features/README.md)单独维护。正式界面在 `src/ui/`，织机在 `src/shell/loom/`，样式在 `src/styles/`，单测在 `tests/unit/`。`prototype.html` 仍是桌面入口。
 
 本地源码版本 **0.5.0-beta.2**。2026-11-12：本轮事项、日历和经纬助手入口优化已获用户同意作为小版本本地提交；详细检查见[本轮验收记录](../../docs/history/records/2026-11-12-本轮桌面优化验收.md)及 HANDOVER 顶部。未打包或上传，既有 beta.1 下载保持不变。
 
@@ -12,7 +14,7 @@
 
 2026-11-02 骨架第0期本地预览：正常退出旧窗口后运行 debug.cmd → 设置 → 骨架。工作台保留七布局与配色；经纬仅有底盘说明和「返回工作台」，业务导航与四套布局待后续接入。选择随本地保存，保存失败保留旧骨架，编辑弹层打开时拒绝切换。范围见[第0期记录](../../docs/history/records/2026-11-02-桌面骨架实施记录.md#phase-0)，未打包发布。
 
-2026-10-31 按[设计规格](../../docs/design/交互与视觉重设计-交付规格.md)重设计：纸面与细线、今天时间轴、课程毛线边、设置二级导航、原生字段增强和可打断的380ms进入/180ms退出。完成5秒内可撤销，拖动把手或Ctrl/Alt方向键可新增执行时段（保留原截止，不移动旧时段）。织尘仅在搜索展开、完成成功、拖放提交时出现；减少动态效果时不创建画布。七种布局与配色仍独立选择，已有资料/接口不变。入口 debug.cmd；已打开的旧窗口正常退出后重开。验证与边界见[实施记录](../../docs/history/records/2026-10-31-桌面重设计实施记录.md)。
+2026-10-31 按[设计规格](../../docs/features/交互与视觉重设计-交付规格.md)重设计：纸面与细线、今天时间轴、课程毛线边、设置二级导航、原生字段增强和可打断的380ms进入/180ms退出。完成5秒内可撤销，拖动把手或Ctrl/Alt方向键可新增执行时段（保留原截止，不移动旧时段）。织尘仅在搜索展开、完成成功、拖放提交时出现；减少动态效果时不创建画布。七种布局与配色仍独立选择，已有资料/接口不变。入口 debug.cmd；已打开的旧窗口正常退出后重开。验证与边界见[实施记录](../../docs/history/records/2026-10-31-桌面重设计实施记录.md)。
 
 2026-10-31 导航调整：AI助手与设置各保留一个导航入口，助手与其他功能同尺寸，用强调色区分；查找在工具栏就地展开输入框、下方显示结果。Ctrl+K打开，上下键选择，Enter打开首条，Esc先清空输入/筛选，再收起并返回入口，点击空白或切页也可收起。正在编辑弹窗时先保存或关闭再查找，保留原筛选与原记录跳转。
 
@@ -24,7 +26,7 @@
 
 面向 Windows 的本地工作台。当前提供课程表、今天、统一事项（待办、事件/考试及计划）、南邮教务课表导入、公开网页整理与待办/计划日历；界面与 Web 客户端分别维护。群消息开发暂停，入口与接收已停用，代码及历史资料保留。
 
-2026-10-21 本地开发版已实现[笔记首版](../../docs/product/随记功能与开发流程.md)及[内置业务宿主的首片适配](../../docs/design/插件化底座与迁移流程.md)。笔记独立记录和保存，其他业务保留原模型；10 月 22 日已接通对象归属/确认提炼事项与普通事项多段安排。以上功能已纳入 0.3.0 Windows 交付，也可使用 debug.cmd 运行源码。
+2026-10-21 本地开发版已实现[笔记首版](../../docs/product/随记功能与开发流程.md)及[内置业务宿主的首片适配](../../docs/features/插件化底座与迁移流程.md)。笔记独立记录和保存，其他业务保留原模型；10 月 22 日已接通对象归属/确认提炼事项与普通事项多段安排。以上功能已纳入 0.3.0 Windows 交付，也可使用 debug.cmd 运行源码。
 
 ![桌面课程表示例](../../docs/assets/desktop-timetable.png)
 
@@ -40,7 +42,7 @@
 
 提醒也可直接填写表单，不消耗API。数据保存在同一data/reminders.json，注册为当前Windows用户的JeeWeave任务；窗口关闭后由系统在到期时启动短生命周期提醒，30秒后自动关闭，没有常驻后台进程。每日使用当地钟点，关机/未登录/休眠及企业策略可能影响时效，不是必达闹钟。取消会删除系统任务；“重新注册提醒”可用于升级后修复。整个data文件夹及任务路径应保持稳定；已发布0.4.0的迁移包不含提醒；当前开发源码的v2包已包含提醒和处理状态，导入规则见下文。密钥仍需按设备单独配置。PowerShell仅对子进程设置执行策略，不更改系统全局策略。
 
-验证入口：node --test desktop/assistant-platform.test.mjs；node desktop/tests/assistant-check.mjs。后者在独立目录使用虚构数据，结束会取消测试OS任务并清理profile/截图。本轮没有真实密钥，未发送付费API请求；Windows听写由用户实际体验。当前已发布0.3.0 exe不含此功能，需要debug.cmd运行本地源码；未改手机端、未封装或推送。
+验证入口：node --test apps/desktop/tests/unit/assistant-platform.test.mjs；node apps/desktop/tests/assistant-check.mjs。后者在独立目录使用虚构数据，结束会取消测试OS任务并清理profile/截图。本轮没有真实密钥，未发送付费API请求；Windows听写由用户实际体验。当前已发布0.3.0 exe不含此功能，需要debug.cmd运行本地源码；未改手机端、未封装或推送。
 
 ## 技术框架
 
@@ -144,7 +146,7 @@ ICS 导入按当前学期和作息还原具体课程，支持 UTC、北京时间
 
 添加和设置面板限制在课表可见区域内，宽窗口只覆盖一部分课表，窄窗口自适应宽度；支持 Escape、关闭按钮与点击遮罩取消，键盘焦点留在面板中，关闭返回原入口。课程标题 13px、课程信息 12px、时间刻度至少 11px，普通说明/表单为 13px。
 
-课程卡片参照[已部署网页版](https://arrsk.github.io/JeeWeave/)的七组浅底同色系文字，深色/自定义主题继续适配对比度。课名居中，教师、教室、周次和节次分行显示，长文字完整换行，不加省略号；网格每节至少 64px，随内容增高，同节次课程并排而不遮盖。添加/编辑采用标签行、起止节次下拉、自动/七色选项、全周/单周/双周及逐周按钮；取消不保存，非法周次或保存失败保留草稿，编辑保留课程 ID 与创建时间。
+课程卡片参照[网页版](../web/README.md)的七组浅底同色系文字，深色/自定义主题继续适配对比度。课名居中，教师、教室、周次和节次分行显示，长文字完整换行，不加省略号；网格每节至少 64px，随内容增高，同节次课程并排而不遮盖。添加/编辑采用标签行、起止节次下拉、自动/七色选项、全周/单周/双周及逐周按钮；取消不保存，非法周次或保存失败保留草稿，编辑保留课程 ID 与创建时间。
 
 「课表设置 → 作息时间」可批量安排上午、午后、晚间的开始时间与节数，以及每节课长、普通课间隔、大课间频次和总间隔。先生成时间预览，可逐节微调，最后保存到当前课表；不影响其他课表。某时段填 0 节可关闭，大课间会替代普通间隔并按时段重新计数。重叠、跨午夜或减少节数影响已有课程时会阻止保存。
 
@@ -219,7 +221,7 @@ pnpm desktop:run
 如果 pnpm 包装器受本地网络/权限影响，可从仓库根目录直接使用已安装工具：
 
 ```sh
-node node_modules/electron/cli.js desktop/main.cjs
+node node_modules/electron/cli.js apps/desktop/main.cjs
 ```
 
 本机 Node.js 是开发/打包工具；最终免安装成品自带运行时，使用者无需安装 Node.js 或 Python。
@@ -262,7 +264,7 @@ pnpm desktop:package
 
 公开下载：[0.3.0 Release](https://github.com/ArrSk/JeeWeave/releases/tag/v0.3.0) · [Windows x64 ZIP](https://github.com/ArrSk/JeeWeave/releases/download/v0.3.0/jeeweave-0.3.0-Windows-x64.zip)。下载后完整解压，双击文件夹内的“几微.exe”。
 
-当前 0.3.0：`apps/desktop/release/几微-0.3.0-Windows-20261023-070339/几微.exe`。最终目录连续两次普通启动与退出通过；ZIP 解压副本验证见[打包记录](README.md)。升级优先使用迁移包或旧文件夹导入，分发 data 为空；本机 0.2.1 保留作回退，含数据的 0.1.0 目录保留。
+历史交付 0.3.0：`apps/desktop/release/几微-0.3.0-Windows-20261023-070339/几微.exe`。最终目录连续两次普通启动与退出通过；ZIP 解压副本验证见[打包记录](README.md)。升级优先使用迁移包或旧文件夹导入，分发 data 为空；本机 0.2.1 保留作回退，含数据的 0.1.0 目录保留。
 
 成品在 `apps/desktop/release/几微-版本-Windows-UTC时间/`，双击其中的 `几微.exe`。打包脚本使用本机已安装的 Electron 分发，复制配套 DLL/资源，按白名单生成 `app.asar`，并附使用说明、BUILD-INFO.json（版本与运行源码指纹）、SHA256SUMS.txt（exe/asar 校验）。完成两次原目录普通启动后清除探测资料，生成完整 ZIP 及其 .sha256；latest-build.json 记录本机最新产物。仅删除本次生成的 staging，不清理旧 data。
 
@@ -288,8 +290,8 @@ pnpm desktop:test:reset
 最终成品可额外运行（将路径替换为实际成品目录，并先关闭该成品）：
 
 ```powershell
-powershell.exe -NoProfile -File desktop/tests/package-native.ps1 -PackageDirectory "desktop/release/实际成品目录"
-node desktop/tests/package-smoke.cjs "desktop/release/实际成品目录"
+powershell.exe -NoProfile -File apps/desktop/tests/package-native.ps1 -PackageDirectory "apps/desktop/release/实际成品目录"
+node apps/desktop/tests/package-smoke.cjs "apps/desktop/release/实际成品目录"
 ```
 
 隔离交互测试使用虚构数据和本地 HTTP 页面，不应填入真实账号。新增 workspace 回归运行实际主进程/preload，覆盖新增编辑、阶段、数据文件落盘、重启、清缓存恢复、复制 data 至新版本及确认恢复/备份；各轮实际检查范围见 [HANDOVER](../../docs/HANDOVER.md)。
@@ -351,7 +353,7 @@ API地址、模型和密钥全部移到“设置 → AI 与模型”；助手面
 
 ### 本地封装检查
 
-运行desktop/package.cmd会强制禁止发布（--publish never），生成可直接双击的完整Windows文件夹及ZIP、使用说明、构建指纹和SHA256。ZIP生成前检查普通启动/退出，以及成品副本中的功能、插件开关、提醒、目录移动与持久化；测试副本/资料/OS任务自动清理，分发data保持空白。最新本地路径记录在desktop/release/latest-build.json。打开成品时请保留exe旁的运行资源；迁移原资料使用设置中的数据迁移，或退出后整体复制原data，勿将个人data一起分发。
+运行 apps/desktop/package.cmd会强制禁止发布（--publish never），生成可直接双击的完整Windows文件夹及ZIP、使用说明、构建指纹和SHA256。ZIP生成前检查普通启动/退出，以及成品副本中的功能、插件开关、提醒、目录移动与持久化；测试副本/资料/OS任务自动清理，分发data保持空白。最新本地路径记录在apps/desktop/release/latest-build.json。打开成品时请保留exe旁的运行资源；迁移原资料使用设置中的数据迁移，或退出后整体复制原data，勿将个人data一起分发。
 
 ### 对象内记录与今天推进（2026-10-30本地源码）
 

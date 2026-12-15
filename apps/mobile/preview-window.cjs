@@ -10,7 +10,7 @@ else {
   app.on('second-instance',()=>{if(win){if(win.isMinimized())win.restore();win.show();win.focus();}});
   app.whenReady().then(async()=>{
     Menu.setApplicationMenu(null);
-    win=new BrowserWindow({width:414,height:844,useContentSize:true,minWidth:320,minHeight:480,title:'JeeWeave · 手机预览',autoHideMenuBar:true,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
+    win=new BrowserWindow({width:414,height:844,useContentSize:true,minWidth:320,minHeight:480,title:'ZWeave · 手机预览',autoHideMenuBar:true,webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}});
     win.removeMenu();win.on('page-title-updated',event=>event.preventDefault());
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',(event,url)=>{if(new URL(url).origin!==origin)event.preventDefault();});

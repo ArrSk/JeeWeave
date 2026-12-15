@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案五 · 锋线 | 几微多端视觉方案</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* ——— 方案令牌：锋线 / Frontline ——— */
+:root{
+  --bg:#f6f7f9; --surface:#ffffff; --elev:#ffffff; --sunken:#eef0f3;
+  --line:#e2e5ea; --line-2:#c5cad2;
+  --ink-1:#12161c; --ink-2:#4b535f; --ink-3:#7b848f;
+  --accent:#2457e6; --accent-2:#d9480f; --accent-soft:#e6ecfd; --on-accent:#ffffff;
+  --ok:#1f8a52; --bad:#c92a2a; --warn:#a16207;
+  --r-1:4px; --r-2:5px; --r-3:6px; --r-4:8px; --r-check:3px;
+  --font-ui:"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --font-display:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --shadow-3:0 20px 40px -26px rgba(18,22,28,.45);
+  --m-fs:12px; --side-w:220px; --rail-w:340px; --top-h:42px; --bottom-h:34px;
+}
+
+/* 顶栏 */
+.fx-top{height:42px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.fx-mark{width:20px;height:20px;border-radius:4px;background:var(--ink-1);position:relative;flex:0 0 auto}
+.fx-mark::before,.fx-mark::after{content:"";position:absolute;background:var(--surface)}
+.fx-mark::before{left:5px;top:4px;width:1.5px;height:12px;transform:rotate(18deg)}
+.fx-mark::after{left:11px;top:4px;width:1.5px;height:12px;transform:rotate(-18deg)}
+.fx-brand{font-size:12.5px;font-weight:600;letter-spacing:.04em}
+.fx-nav{display:flex;gap:0;margin-left:10px;height:100%}
+.fx-nav a{display:flex;align-items:center;padding:0 11px;font-size:12px;color:var(--ink-2);border-bottom:2px solid transparent;height:41px}
+.fx-nav a.on{color:var(--ink-1);font-weight:600;border-bottom-color:var(--accent)}
+.fx-cmd{margin-left:auto;display:flex;align-items:center;gap:7px;height:24px;padding:0 9px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:10.5px;color:var(--ink-3)}
+.fx-cmd kbd{font-family:var(--font-num);font-size:9.5px;border:1px solid var(--line-2);border-radius:3px;padding:0 4px;background:var(--surface);color:var(--ink-2)}
+.fx-sync{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--ink-3)}
+.fx-sync i{width:6px;height:6px;border-radius:50%;background:var(--ok);display:block}
+.fx-avatar{width:22px;height:22px;border-radius:4px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:10px;font-weight:700}
+
+/* 左侧树 */
+.fx-tree{width:var(--side-w);flex:0 0 auto;border-right:1px solid var(--line);background:var(--bg);padding:10px 8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.fx-grp{font-size:9px;letter-spacing:.16em;color:var(--ink-3);padding:8px 7px 4px;display:flex;align-items:center}
+.fx-grp span{margin-left:auto;font-family:var(--font-num);letter-spacing:0;font-size:9px}
+.fx-item{display:flex;align-items:center;gap:7px;height:25px;padding:0 7px;border-radius:4px;font-size:11.5px;color:var(--ink-2);white-space:nowrap}
+.fx-item .n{margin-left:auto;font-family:var(--font-num);font-size:10px;color:var(--ink-3)}
+.fx-item .car{width:9px;font-size:8px;color:var(--ink-3);flex:0 0 auto;font-family:var(--font-num)}
+.fx-item.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.fx-item.on .n{color:var(--accent)}
+.fx-item:hover{background:var(--sunken)}
+.fx-item.sub{padding-left:22px;font-size:11px}
+.fx-dot{width:6px;height:6px;border-radius:1.5px;flex:0 0 auto}
+.fx-tree-foot{margin-top:auto;border-top:1px solid var(--line);padding:8px 7px 2px;font-size:10px;color:var(--ink-3);display:flex;flex-direction:column;gap:4px}
+.fx-tree-foot div{display:flex}
+.fx-tree-foot b{margin-left:auto;font-family:var(--font-num);color:var(--ink-2);font-weight:500}
+
+/* 主表格 */
+.fx-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;background:var(--surface)}
+.fx-bar{flex:0 0 auto;height:38px;display:flex;align-items:center;gap:8px;padding:0 12px;border-bottom:1px solid var(--line)}
+.fx-crumb{font-size:11.5px;color:var(--ink-3)}
+.fx-crumb b{color:var(--ink-1);font-weight:600}
+.fx-crumb i{font-style:normal;margin:0 5px;opacity:.5}
+.fx-filters{display:flex;gap:5px;margin-left:12px}
+.fx-f{height:21px;display:inline-flex;align-items:center;gap:4px;padding:0 7px;border:1px solid var(--line);border-radius:3px;background:var(--surface);font-size:10.5px;color:var(--ink-2)}
+.fx-f.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
+.fx-bar-r{margin-left:auto;display:flex;gap:6px;align-items:center;font-size:10.5px;color:var(--ink-3)}
+
+.fx-thead,.fx-tr{display:grid;grid-template-columns:26px minmax(0,1fr) 108px 88px 66px 44px;gap:0;align-items:center}
+.fx-thead{flex:0 0 auto;height:27px;background:var(--bg);border-bottom:1px solid var(--line-2);font-size:9.5px;letter-spacing:.1em;color:var(--ink-3)}
+.fx-thead span{padding:0 8px;border-left:1px solid var(--line)}
+.fx-thead span:first-child{border-left:0}
+.fx-thead .r{text-align:right}
+.fx-rows{flex:1;min-height:0;overflow:hidden}
+.fx-tr{height:31px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-2);position:relative}
+.fx-tr>span{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:1px solid transparent}
+.fx-tr .t{color:var(--ink-1);font-weight:500;display:flex;align-items:center;gap:6px}
+.fx-tr .t em{font-style:normal;font-size:9px;color:var(--ink-3);font-family:var(--font-num)}
+.fx-tr .obj{color:var(--ink-2);font-size:11px;display:flex;align-items:center;gap:5px}
+.fx-tr .due{font-family:var(--font-num);font-size:10.5px;color:var(--ink-2)}
+.fx-tr .due.late{color:var(--bad);font-weight:600}
+.fx-tr .due.today{color:var(--accent);font-weight:600}
+.fx-tr .left{font-family:var(--font-num);font-size:10px;color:var(--ink-3);text-align:right}
+.fx-tr .pri{text-align:center}
+.fx-tr .pri i{display:inline-block;width:3px;height:12px;border-radius:1px;background:var(--line-2)}
+.fx-tr .pri.h i{background:var(--accent-2)}
+.fx-tr .pri.m i{background:var(--warn)}
+.fx-tr .pri.l i{background:var(--line-2)}
+.fx-tr.sel{background:var(--accent-soft)}
+.fx-tr.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--accent)}
+.fx-tr.done .t{color:var(--ink-3);text-decoration:line-through;text-decoration-color:var(--line-2)}
+.fx-tr.done{opacity:.62}
+.fx-tr.grp{background:var(--bg);height:24px;font-size:9.5px;letter-spacing:.14em;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.fx-tr.grp>span{border:0}
+.fx-check{width:14px;height:14px;border:1.4px solid var(--line-2);border-radius:3px;margin-left:8px;flex:0 0 auto}
+.fx-check.on{background:var(--accent);border-color:var(--accent);position:relative}
+.fx-check.on::after{content:"";position:absolute;left:3.5px;top:2px;width:5px;height:8px;border-right:1.6px solid #fff;border-bottom:1.6px solid #fff;transform:rotate(38deg)}
+.fx-add{display:flex;align-items:center;gap:6px;height:31px;padding:0 12px;font-size:11px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+
+/* 检查器 */
+.fx-insp{width:var(--rail-w);flex:0 0 auto;border-left:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+.fx-insp-head{padding:11px 14px 10px;border-bottom:1px solid var(--line)}
+.fx-insp-head .k{font-size:9px;letter-spacing:.18em;color:var(--ink-3);display:flex}
+.fx-insp-head .k span{margin-left:auto;font-family:var(--font-num);letter-spacing:.04em}
+.fx-insp-title{font-size:14px;font-weight:600;line-height:1.45;margin-top:5px;color:var(--ink-1)}
+.fx-insp-tags{display:flex;gap:5px;margin-top:7px;flex-wrap:wrap}
+.fx-insp-body{padding:11px 14px;display:flex;flex-direction:column;gap:11px;min-height:0;overflow:hidden}
+.fx-rows2{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 8px;font-size:11px;align-items:baseline}
+.fx-rows2 dt{color:var(--ink-3);font-size:10.5px}
+.fx-rows2 dd{margin:0;color:var(--ink-1)}
+.fx-sec{font-size:9px;letter-spacing:.18em;color:var(--ink-3);display:flex;align-items:center;padding-top:2px}
+.fx-sec span{margin-left:auto;font-family:var(--font-num);letter-spacing:0}
+.fx-sub{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--ink-2);height:23px}
+.fx-sub .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx-sub.done .tt{color:var(--ink-3);text-decoration:line-through}
+.fx-log{font-family:var(--font-num);font-size:9.5px;color:var(--ink-3);line-height:1.85;letter-spacing:.01em}
+.fx-log b{color:var(--ink-2);font-weight:500}
+.fx-tip{border:1px solid var(--line);border-left:2px solid var(--accent);border-radius:0 4px 4px 0;background:var(--bg);padding:8px 10px;font-size:10.5px;line-height:1.65;color:var(--ink-2)}
+.fx-tip .h{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.16em;color:var(--ink-3);margin-bottom:4px}
+.fx-insp-foot{margin-top:auto;border-top:1px solid var(--line);padding:9px 14px;display:flex;gap:6px}
+
+/* 命令行 */
+.fx-cli{flex:0 0 auto;height:34px;display:flex;align-items:center;gap:10px;padding:0 12px;border-top:1px solid var(--line-2);background:var(--bg);font-size:10.5px;color:var(--ink-3)}
+.fx-cli .p{font-family:var(--font-num);color:var(--accent);font-weight:700}
+.fx-cli .in{flex:1;font-family:var(--font-num);font-size:11px;color:var(--ink-2)}
+.fx-cli .in u{text-decoration:none;display:inline-block;width:1px;height:12px;background:var(--accent);vertical-align:-2px;margin-left:1px}
+.fx-cli .hint{font-family:var(--font-num);font-size:9.5px}
+.fx-cli .hint b{color:var(--ink-2);font-weight:500}
+
+/* 网页端 */
+.fw-top{height:46px;display:flex;align-items:center;gap:16px;padding:0 26px;border-bottom:1px solid var(--line);background:var(--surface)}
+.fw-shell{flex:1;min-height:0;display:flex}
+.fw-tree{width:260px;padding:14px 10px}
+.fw-insp{width:380px}
+.fw-main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.fw-band{flex:0 0 auto;display:flex;align-items:center;gap:0;border-bottom:1px solid var(--line);background:var(--surface)}
+.fw-band div{padding:11px 20px;border-left:1px solid var(--line)}
+.fw-band div:first-child{border-left:0}
+.fw-band em{display:block;font-style:normal;font-size:9px;letter-spacing:.18em;color:var(--ink-3)}
+.fw-band b{display:block;font-family:var(--font-num);font-size:17px;font-weight:600;margin-top:2px;letter-spacing:-.01em}
+.fw-band b span{font-size:10px;color:var(--ink-3);font-weight:400;margin-left:4px;letter-spacing:0}
+.fw-band .sp{flex:1;border:0;padding:0 20px;font-size:10.5px;color:var(--ink-3);text-align:right}
+.fw-thead,.fw-tr{grid-template-columns:28px minmax(0,1fr) 140px 104px 74px 52px 78px}
+.fw-tr{height:29px}
+.fw-thead{height:28px}
+
+/* 手机端 */
+.fp-status{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 18px 5px;font-size:10px;color:var(--ink-3)}
+.fp-head{padding:6px 16px 10px;display:flex;align-items:center;gap:8px}
+.fp-head h2{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.fp-head .n{font-family:var(--font-num);font-size:10.5px;color:var(--ink-3);margin-top:3px}
+.fp-head .ic{margin-left:auto;display:flex;gap:6px}
+.fp-head .ic i{width:26px;height:26px;border:1px solid var(--line);border-radius:5px;display:grid;place-items:center;font-size:11px;color:var(--ink-2);font-style:normal;background:var(--surface)}
+.fp-seg{display:flex;gap:0;margin:0 16px 10px;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:var(--surface)}
+.fp-seg span{flex:1;height:27px;line-height:27px;text-align:center;font-size:11px;color:var(--ink-2)}
+.fp-seg span+span{border-left:1px solid var(--line)}
+.fp-seg span.on{background:var(--ink-1);color:#fff;font-weight:600}
+.fp-seg span b{font-family:var(--font-num);font-size:9.5px;margin-left:3px;opacity:.7}
+.fp-list{padding:0;min-height:0;overflow:hidden;border-top:1px solid var(--line)}
+.fp-row{display:flex;align-items:flex-start;gap:9px;padding:9px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+.fp-row .ck{margin-top:1px}
+.fp-row .bd{flex:1;min-width:0}
+.fp-row .tt{font-size:12px;font-weight:500;color:var(--ink-1);display:flex;align-items:center;gap:6px}
+.fp-row .mt{font-size:9.5px;color:var(--ink-3);margin-top:3px;display:flex;gap:8px;font-family:var(--font-num)}
+.fp-row .mt .late{color:var(--bad);font-weight:600}
+.fp-row .mt .today{color:var(--accent);font-weight:600}
+.fp-row .flag{width:3px;height:12px;border-radius:1px;background:var(--line-2);margin-top:1px}
+.fp-row .flag.h{background:var(--accent-2)}
+.fp-row .flag.m{background:var(--warn)}
+.fp-row.done{opacity:.6}
+.fp-row.done .tt{text-decoration:line-through;color:var(--ink-3)}
+.fp-grp{padding:5px 16px;background:var(--bg);font-size:9px;letter-spacing:.16em;color:var(--ink-3);border-bottom:1px solid var(--line)}
+.fp-cli{margin-top:auto;border-top:1px solid var(--line-2);background:var(--surface);padding:9px 12px 0}
+.fp-cli .box{display:flex;align-items:center;gap:7px;height:32px;border:1px solid var(--line);border-radius:5px;background:var(--bg);padding:0 9px;font-size:11px;color:var(--ink-3)}
+.fp-cli .box .p{font-family:var(--font-num);color:var(--accent);font-weight:700}
+.fp-cli .box u{text-decoration:none;width:1px;height:12px;background:var(--accent);display:block}
+.fp-cli .box kbd{margin-left:auto;font-family:var(--font-num);font-size:9px;border:1px solid var(--line-2);border-radius:3px;padding:0 4px;color:var(--ink-3)}
+.fp-tabs{height:52px;display:flex;margin:0 -12px}
+.fp-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9px;color:var(--ink-3)}
+.fp-tab i{width:13px;height:13px;border:1.3px solid currentColor;border-radius:2px;display:block}
+.fp-tab.on{color:var(--accent)}
+
+/* 演示面 */
+.demo-sheet{background:var(--bg);border:1px solid var(--g-line);border-radius:10px;padding:18px;color:var(--ink-1);display:flex;flex-direction:column;gap:12px;min-height:150px}
+.demo-title{font-size:10px;letter-spacing:.2em;color:var(--ink-3);margin-bottom:2px}
+.bp-list{display:flex;flex-direction:column;gap:9px}
+.bp{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;font-size:12px;color:var(--ink-2)}
+.bp b{font-family:var(--font-num);font-size:10.5px;color:var(--g-ink);letter-spacing:.05em}
+.fx-demo-row{display:flex;align-items:center;gap:8px;height:28px;padding:0 6px;font-size:11.5px;border-bottom:1px solid var(--line);background:var(--surface)}
+.fx-demo-row.sel{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.fx-demo-row .n{margin-left:auto;font-family:var(--font-num);font-size:10px;color:var(--ink-3)}
+.fx-kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:17px;padding:0 4px;font-family:var(--font-num);font-size:9.5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:3px;background:var(--surface);color:var(--ink-2)}
+</style>
+</head>
+<body data-scheme="fengxian">
+
+<header class="topbar">
+  <a class="brand" href="index.html"><i></i>几微 · 风格方案</a>
+  <nav class="tabs">
+    <a href="01-chenzhi.html">01 澄纸</a>
+    <a href="02-zhiye.html">02 织夜</a>
+    <a href="03-lianyi.html">03 涟漪</a>
+    <a href="04-yutu.html">04 舆图</a>
+    <a href="05-fengxian.html" class="on">05 锋线</a>
+  </nav>
+  <a class="back" href="index.html">总览 ↗</a>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <p class="kicker"><i></i>方案 五 / SCHEME 05</p>
+    <h1>锋线<em>FRONTLINE · 一切都在一行里解决</em></h1>
+    <p class="lede">
+      这一套不谈氛围，只谈速度。表格是主界面，键盘是第一输入，命令行常驻底部：
+      <b>手不离键盘，眼不离行</b>。左侧树管归属，中间表格管状态，右侧检查器管细节，任何一条都能在 30 毫秒内被选中、改期、闭合。
+    </p>
+    <ul class="hero-tags">
+      <li>高密度</li><li>键盘优先</li><li>专业工具感</li><li>重度使用者</li><li>大屏与多窗口</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">01</span><h2>定位</h2><p>给已经认可“用工具管自己”的人，减少每一次点击</p></div>
+    <div class="cols four">
+      <div class="panel spec">
+        <h3>核心设计理念</h3>
+        <p><b>密度即效率。</b>一屏看到 20 条以上，状态用符号与颜色走到列的最左，决策不需要打开详情。命令、快捷键、批量操作与表格同权。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用场景</h3>
+        <p>期末周、项目冲刺、需要按对象与截止批量调整的时段；外接显示器与多窗口并行使用。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用人群</h3>
+        <p>重度个人工具用户、开发者、习惯 Things / Linear / Obsidian 快捷键的人；对“好看”要求低于“快”。</p>
+      </div>
+      <div class="panel spec">
+        <h3>与产品的关系</h3>
+        <p>作为<b>专业视图</b>存在：与澄纸共享同一数据，切换只改呈现；也是网页端大屏与桌面多窗口的主推外观。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">02</span><h2>色彩系统</h2><p>冷灰底 + 纯白面 + 单一蓝；橙只标记风险，不做装饰</p></div>
+    <div class="sw-grid">
+      <div class="sw"><i style="background:#f6f7f9"></i><div><b>canvas 冷灰</b><span>#F6F7F9</span><em>树、命令行</em></div></div>
+      <div class="sw"><i style="background:#ffffff"></i><div><b>surface 白</b><span>#FFFFFF</span><em>表格、检查器</em></div></div>
+      <div class="sw"><i style="background:#eef0f3"></i><div><b>sunken 浅槽</b><span>#EEF0F3</span><em>悬停、内嵌</em></div></div>
+      <div class="sw"><i style="background:#e2e5ea"></i><div><b>line 行线</b><span>#E2E5EA</span><em>表格分隔</em></div></div>
+      <div class="sw"><i style="background:#c5cad2"></i><div><b>line-strong</b><span>#C5CAD2</span><em>表头、边界</em></div></div>
+      <div class="sw"><i style="background:#12161c"></i><div><b>ink-1 墨黑</b><span>#12161C</span><em>标题、正文</em></div></div>
+      <div class="sw"><i style="background:#4b535f"></i><div><b>ink-2 次级</b><span>#4B535F</span><em>对象列</em></div></div>
+      <div class="sw"><i style="background:#7b848f"></i><div><b>ink-3 弱</b><span>#7B848F</span><em>表头、剩余</em></div></div>
+      <div class="sw"><i style="background:#2457e6"></i><div><b>accent 蓝</b><span>#2457E6</span><em>选中、主操作</em></div></div>
+      <div class="sw"><i style="background:#e6ecfd"></i><div><b>accent-soft</b><span>#E6ECFD</span><em>选中行</em></div></div>
+      <div class="sw"><i style="background:#d9480f"></i><div><b>accent-2 橙</b><span>#D9480F</span><em>高优先级、危险操作</em></div></div>
+      <div class="sw"><i style="background:#1f8a52"></i><div><b>ok 绿</b><span>#1F8A52</span><em>已保存、完成</em></div></div>
+      <div class="sw"><i style="background:#c92a2a"></i><div><b>bad 红</b><span>#C92A2A</span><em>逾期、失败</em></div></div>
+      <div class="sw"><i style="background:#a16207"></i><div><b>warn 金</b><span>#A16207</span><em>中优先级、待确认</em></div></div>
+    </div>
+    <div class="panel" style="margin-top:14px;overflow:auto">
+      <table class="tokens">
+        <tr><th>语义令牌</th><th>取值</th><th>使用范围</th><th>约束</th></tr>
+        <tr><td><code>--accent</code></td><td>#2457E6</td><td>选中行、主按钮、链接、焦点描边</td><td>全屏只允许一处大面积（选中行）</td></tr>
+        <tr><td><code>--accent-2</code></td><td>#D9480F</td><td>高优先级竖条、删除确认</td><td>仅 3px 竖条或文字，不做填充块</td></tr>
+        <tr><td>优先级</td><td>橙 / 金 / 线灰</td><td>行末 3px 竖条</td><td>不用圆点，避免与在线状态混淆</td></tr>
+        <tr><td>数字</td><td>tabular-nums</td><td>截止、剩余、计数</td><td>必须等宽，禁止比例数字</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">03</span><h2>字体层级</h2><p>12 / 32 的行高节奏；表头 9.5 大写；数字全部等宽</p></div>
+    <div class="panel">
+      <div class="type-row"><span class="t-name">DISPLAY / 页题</span><span class="t-demo" style="font-size:19px;font-weight:600;letter-spacing:-.01em">今天 · 12 月 13 日</span><span class="t-spec">19 / 26 · 600</span></div>
+      <div class="type-row"><span class="t-name">TITLE / 检查器</span><span class="t-demo" style="font-size:14px;font-weight:600">给导师回信</span><span class="t-spec">14 / 20 · 600</span></div>
+      <div class="type-row"><span class="t-name">BODY / 行</span><span class="t-demo">中期报告 · 第 2 阶段</span><span class="t-spec">11.5 / 31 · 500</span></div>
+      <div class="type-row"><span class="t-name">SMALL / 对象</span><span class="t-demo" style="font-size:11px;color:var(--ink-2)">毕业论文 · 已闭合 6 / 9</span><span class="t-spec">11 / 16 · 400</span></div>
+      <div class="type-row"><span class="t-name">NUM / 截止</span><span class="t-demo m-num" style="font-size:10.5px">12-19 18:00 &nbsp; 剩 5 天</span><span class="t-spec">10.5 · tabular</span></div>
+      <div class="type-row"><span class="t-name">LABEL / 表头</span><span class="t-demo" style="font-size:9.5px;letter-spacing:.1em;color:var(--ink-3)">事项 / 对象 / 截止 / 剩余 / 优先级</span><span class="t-spec">9.5 / 13 · .1em</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">04</span><h2>间距、圆角与网格</h2><p>4px 基准，行高压到 31；圆角 4–6，几乎没有阴影</p></div>
+    <div class="cols two">
+      <div class="panel">
+        <div class="demo-title">SPACING SCALE · 4px 基准</div>
+        <div class="scale-row">
+          <div class="unit"><b style="width:2px;height:2px"></b><span>2</span></div>
+          <div class="unit"><b style="width:4px;height:4px"></b><span>4</span></div>
+          <div class="unit"><b style="width:7px;height:7px"></b><span>7</span></div>
+          <div class="unit"><b style="width:11px;height:11px"></b><span>11</span></div>
+          <div class="unit"><b style="width:14px;height:14px"></b><span>14</span></div>
+          <div class="unit"><b style="width:20px;height:20px"></b><span>20</span></div>
+          <div class="unit"><b style="width:26px;height:26px"></b><span>26</span></div>
+        </div>
+        <p style="margin-top:14px;font-size:11.5px;color:var(--ink-3)">单元格左右 8，行高 31，检查器段落间距 11。</p>
+      </div>
+      <div class="panel">
+        <div class="demo-title">RADIUS · 3 / 4 / 5 / 6</div>
+        <div class="radius-row">
+          <div class="unit"><i style="border-radius:3px"></i><span>3 复选</span></div>
+          <div class="unit"><i style="border-radius:4px"></i><span>4 控件</span></div>
+          <div class="unit"><i style="border-radius:5px"></i><span>5 面板</span></div>
+          <div class="unit"><i style="border-radius:6px"></i><span>6 浮层</span></div>
+        </div>
+        <p style="margin-top:14px;font-size:11.5px;color:var(--ink-3)">只有命令面板与 Toast 用 6px；表格与检查器接近直角。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">05</span><h2>组件样式</h2><p>控件小、边框细、键盘提示随时可见</p></div>
+    <div class="cols three">
+      <div class="demo-sheet">
+        <div class="demo-title">BUTTONS · 26 / 30</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="m-btn primary sm">新建</span><span class="m-btn sm">改期</span><span class="m-btn ghost sm">取消</span><span class="m-btn sm is-disabled">闭合</span></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap"><span class="fx-kbd">N</span><span class="fx-kbd">E</span><span class="fx-kbd">D</span><span style="font-size:10px;color:var(--ink-3);margin-left:2px">新建 / 编辑 / 完成</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">ROWS · 行状态</div>
+        <div class="fx-demo-row"><span class="fx-check"></span><span>给导师回信</span><span class="n">15:00</span></div>
+        <div class="fx-demo-row sel"><span class="fx-check"></span><span style="color:var(--accent);font-weight:600">中期报告</span><span class="n">周五</span></div>
+        <div class="fx-demo-row" style="opacity:.6"><span class="fx-check on"></span><span style="text-decoration:line-through;color:var(--ink-3)">取快递</span><span class="n">11:30</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FIELDS</div>
+        <div class="m-input" style="height:26px;font-size:11px">给导师回信</div>
+        <div class="m-input is-focus" style="height:26px;font-size:11px;border-radius:4px">周五前交初稿</div>
+        <div class="m-input" style="height:26px;font-size:11px;border-color:var(--bad);color:var(--bad)">截止不能早于开始</div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FILTER CHIPS</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap"><span class="fx-f on">今天 6</span><span class="fx-f">本周 11</span><span class="fx-f">逾期 1</span><span class="fx-f">未排期 3</span></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap"><span class="m-chip" style="height:20px;font-size:10px">毕业论文</span><span class="m-chip line" style="height:20px;font-size:10px">竞赛 2026</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">COMMAND LINE</div>
+        <div style="height:32px;border:1px solid var(--line-2);border-radius:4px;background:var(--bg);display:flex;align-items:center;gap:8px;padding:0 9px;font-family:var(--font-num);font-size:10.5px;color:var(--ink-2)"><span style="color:var(--accent);font-weight:700">:</span>/done 中期报告<span style="width:1px;height:12px;background:var(--accent);display:block"></span></div>
+        <div style="border:1px solid var(--line);border-radius:4px;background:var(--surface);font-size:10.5px;overflow:hidden">
+          <div style="padding:5px 9px;background:var(--accent-soft);color:var(--accent);font-weight:600">/done 闭合所选事项</div>
+          <div style="padding:5px 9px;color:var(--ink-2);border-top:1px solid var(--line)">/move 改期到…</div>
+          <div style="padding:5px 9px;color:var(--ink-2);border-top:1px solid var(--line)">/obj 归入对象…</div>
+        </div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">STATUS · 状态行</div>
+        <div style="display:flex;align-items:center;gap:10px;font-size:10px;color:var(--ink-3);font-family:var(--font-num)"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok);display:block"></span>已保存 12:04<span style="margin-left:auto">6 条 · 1 逾期</span></div>
+        <div class="m-toast" style="height:30px;border-radius:4px;font-size:11px"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>已闭合 1 条<u>撤销</u><span style="font-family:var(--font-num);font-size:9.5px;color:var(--ink-3)">Ctrl Z</span></div>
+        <p style="font-size:10.5px;color:var(--ink-3)">状态行常驻底部，比 Toast 更可靠。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">06</span><h2>电脑端设计稿</h2><p>1440 × 900 · 树 220 / 表格 / 检查器 340 / 命令行 34</p></div>
+    <div class="device">
+      <div class="device-cap"><b>电脑端 · 主界面「今天」</b><span>1440 × 900 · Electron</span><em>树 220 / 检查器 340 / 命令行 34 / 行高 31</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">几微 · 今天 · 表格</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport">
+          <div class="stage desktop">
+            <div class="m-app">
+              <header class="fx-top">
+                <span class="fx-mark"></span><span class="fx-brand">几微</span>
+                <nav class="fx-nav"><a class="on">今天</a><a>事项</a><a>日历</a><a>对象</a><a>课程表</a><a>笔记</a></nav>
+                <span class="fx-cmd">搜索或命令<kbd>⌘K</kbd></span>
+                <span class="fx-sync"><i></i>已存 12:04</span>
+                <span class="fx-avatar">A</span>
+              </header>
+
+              <div class="m-body">
+                <aside class="fx-tree">
+                  <div class="fx-grp">视图<span>6</span></div>
+                  <div class="fx-item on"><span class="car">▾</span>今天<span class="n">6</span></div>
+                  <div class="fx-item"><span class="car"></span>本周<span class="n">11</span></div>
+                  <div class="fx-item"><span class="car"></span>逾期<span class="n" style="color:var(--bad)">1</span></div>
+                  <div class="fx-item"><span class="car"></span>未排期<span class="n">3</span></div>
+                  <div class="fx-grp" style="margin-top:6px">对象<span>4</span></div>
+                  <div class="fx-item"><span class="car">▾</span><span class="fx-dot" style="background:#2457e6"></span>毕业论文<span class="n">9</span></div>
+                  <div class="fx-item sub"><span class="car">·</span>阶段 1 · 文献<span class="n">4</span></div>
+                  <div class="fx-item sub"><span class="car">·</span>阶段 2 · 报告<span class="n">3</span></div>
+                  <div class="fx-item sub"><span class="car">·</span>阶段 3 · 实验<span class="n">2</span></div>
+                  <div class="fx-item"><span class="car">▸</span><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026<span class="n">4</span></div>
+                  <div class="fx-item"><span class="car">▸</span><span class="fx-dot" style="background:#a16207"></span>课程<span class="n">6</span></div>
+                  <div class="fx-item"><span class="car">▸</span><span class="fx-dot" style="background:#1f8a52"></span>生活<span class="n">7</span></div>
+                  <div class="fx-grp" style="margin-top:6px">标签</div>
+                  <div class="fx-item"><span class="car">#</span>截止<span class="n">3</span></div>
+                  <div class="fx-item"><span class="car">#</span>待确认<span class="n">2</span></div>
+                  <div class="fx-tree-foot">
+                    <div>今日完成<b>2 / 6</b></div>
+                    <div>本周完成<b>9 / 11</b></div>
+                    <div>逾期<b style="color:var(--bad)">1</b></div>
+                  </div>
+                </aside>
+
+                <div class="fx-main">
+                  <div class="fx-bar">
+                    <span class="fx-crumb">视图<i>/</i><b>今天</b></span>
+                    <div class="fx-filters"><span class="fx-f on">全部 6</span><span class="fx-f">事项 3</span><span class="fx-f">课程 3</span></div>
+                    <div class="fx-bar-r"><span>按截止 ↑</span><span style="color:var(--line-2)">|</span><span>列</span></div>
+                  </div>
+                  <div class="fx-thead"><span></span><span>事项</span><span>对象</span><span>截止</span><span style="text-align:right">剩余</span><span style="text-align:center">优先</span></div>
+                  <div class="fx-rows">
+                    <div class="fx-tr grp"><span></span><span style="grid-column:2 / span 5">今天 · 12 月 13 日 周六</span></div>
+                    <div class="fx-tr sel"><span><span class="fx-check"></span></span><span class="t">给导师回信<em>#312</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due today">15:00</span><span class="left">2 时</span><span class="pri h"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">中期报告 · 第 2 阶段<em>#298</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due">12-19</span><span class="left">5 天</span><span class="pri m"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">竞赛报名<em>#305</em></span><span class="obj"><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026</span><span class="due late">12-12</span><span class="left" style="color:var(--bad)">−1 天</span><span class="pri h"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">数据结构 · 作业 4<em>#309</em></span><span class="obj"><span class="fx-dot" style="background:#a16207"></span>课程</span><span class="due">12-15</span><span class="left">2 天</span><span class="pri m"><i></i></span></div>
+                    <div class="fx-tr done"><span><span class="fx-check on"></span></span><span class="t">取快递<em>#307</em></span><span class="obj"><span class="fx-dot" style="background:#1f8a52"></span>生活</span><span class="due">11:30</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr done"><span><span class="fx-check on"></span></span><span class="t">高等数学 · 第 15 讲<em>#301</em></span><span class="obj"><span class="fx-dot" style="background:#a16207"></span>课程</span><span class="due">08:00</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr grp"><span></span><span style="grid-column:2 / span 5">未排期 · 3</span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">整理组会纪要<em>#313</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due" style="color:var(--ink-3)">未排</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">文献 3 篇<em>#311</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due" style="color:var(--ink-3)">未排</span><span class="left">—</span><span class="pri m"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">报名表备份<em>#310</em></span><span class="obj"><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026</span><span class="due" style="color:var(--ink-3)">未排</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr grp"><span></span><span style="grid-column:2 / span 5">本周稍后 · 5</span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">概率论 · 第 8 章<em>#316</em></span><span class="obj"><span class="fx-dot" style="background:#a16207"></span>课程</span><span class="due">12-17</span><span class="left">4 天</span><span class="pri m"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">小组讨论 · 线上<em>#314</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due">12-16</span><span class="left">3 天</span><span class="pri m"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">竞赛材料上传<em>#317</em></span><span class="obj"><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026</span><span class="due">12-18</span><span class="left">5 天</span><span class="pri h"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">健身<em>#318</em></span><span class="obj"><span class="fx-dot" style="background:#1f8a52"></span>生活</span><span class="due">12-14</span><span class="left">1 天</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr"><span><span class="fx-check"></span></span><span class="t">周复盘<em>#319</em></span><span class="obj"><span class="fx-dot" style="background:#1f8a52"></span>生活</span><span class="due">12-14</span><span class="left">1 天</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr grp"><span></span><span style="grid-column:2 / span 5">最近闭合 · 4</span></div>
+                    <div class="fx-tr done"><span><span class="fx-check on"></span></span><span class="t">小组作业提交<em>#290</em></span><span class="obj"><span class="fx-dot" style="background:#a16207"></span>课程</span><span class="due">12-12</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr done"><span><span class="fx-check on"></span></span><span class="t">文献 2 篇 · 摘要<em>#288</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due">12-11</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr done"><span><span class="fx-check on"></span></span><span class="t">交电费<em>#286</em></span><span class="obj"><span class="fx-dot" style="background:#1f8a52"></span>生活</span><span class="due">12-11</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-tr done"><span><span class="fx-check on"></span></span><span class="t">组会汇报<em>#284</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due">12-10</span><span class="left">—</span><span class="pri l"><i></i></span></div>
+                    <div class="fx-add">＋ 新建事项 <span class="fx-kbd" style="margin-left:4px">N</span></div>
+                  </div>
+                </div>
+
+                <aside class="fx-insp">
+                  <div class="fx-insp-head">
+                    <div class="k">INSPECTOR<span>#312</span></div>
+                    <div class="fx-insp-title">给导师回信</div>
+                    <div class="fx-insp-tags"><span class="m-chip" style="height:19px;font-size:10px">毕业论文</span><span class="m-chip line" style="height:19px;font-size:10px">截止</span><span class="m-tag">今天 15:00</span></div>
+                  </div>
+                  <div class="fx-insp-body">
+                    <dl class="fx-rows2">
+                      <dt>状态</dt><dd>待办 · 未开始</dd>
+                      <dt>所属</dt><dd>毕业论文 / 阶段 2</dd>
+                      <dt>截止</dt><dd class="m-num">2026-12-13 15:00</dd>
+                      <dt>提醒</dt><dd>提前 30 分钟</dd>
+                      <dt>来源</dt><dd>组会通知 · 12/11 收件</dd>
+                      <dt>创建</dt><dd class="m-num">12-11 14:22</dd>
+                    </dl>
+                    <div>
+                      <div class="fx-sec">子项<span>1 / 3</span></div>
+                      <div class="fx-sub done"><span class="fx-check on" style="margin-left:0;width:12px;height:12px"></span><span class="tt">写好提纲</span></div>
+                      <div class="fx-sub"><span class="fx-check" style="margin-left:0;width:12px;height:12px"></span><span class="tt">补材料清单</span></div>
+                      <div class="fx-sub"><span class="fx-check" style="margin-left:0;width:12px;height:12px"></span><span class="tt">确认中期时间</span></div>
+                    </div>
+                    <div class="fx-tip">
+                      <div class="h">建议 · 基于 3 条来源</div>
+                      周五与竞赛报名同一天，建议把回信拆到 14:00 前完成。
+                    </div>
+                    <div>
+                      <div class="fx-sec">活动<span>最近 3</span></div>
+                      <div class="fx-log">
+                        <div><b>12-13 12:04</b> 从收件箱生成</div>
+                        <div><b>12-12 21:10</b> 截止改为 15:00</div>
+                        <div><b>12-11 14:22</b> 归入毕业论文</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="fx-insp-foot"><span class="m-btn sm" style="flex:1">改期</span><span class="m-btn primary sm" style="flex:1">完成</span><span class="m-btn sm is-disabled">删除</span></div>
+                </aside>
+              </div>
+
+              <footer class="fx-cli">
+                <span class="p">:</span><span class="in">done 中期报告<u></u></span>
+                <span class="hint"><b>Tab</b> 补全</span><span class="hint"><b>↑↓</b> 历史</span>
+                <span style="margin-left:auto">6 条 · 1 逾期</span><span style="color:var(--line-2)">|</span><span>本地优先</span>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">07</span><h2>网页端设计稿</h2><p>1920 × 1080 · 树 260 / 统计条 / 表格 / 检查器 380</p></div>
+    <div class="device">
+      <div class="device-cap"><b>网页端 · 标准浏览器 1920</b><span>1920 × 1080 · React / PWA</span><em>树 260 / 检查器 380 / 行高 29</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">ZWeave 本地预览 · 今天</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport web">
+          <div class="stage web">
+            <div class="m-app">
+              <header class="fw-top">
+                <span class="fx-mark"></span><span class="fx-brand" style="font-size:13px">几微</span>
+                <nav class="fx-nav" style="margin-left:14px"><a class="on">今天</a><a>事项</a><a>日历</a><a>对象</a><a>课程表</a><a>笔记</a><a>社区</a></nav>
+                <span class="fx-cmd" style="width:300px;margin-left:auto"><span style="opacity:.6">搜索、跳转或输入命令</span><kbd>⌘K</kbd></span>
+                <span class="fx-sync"><i></i>已存 12:04</span>
+                <span class="fx-avatar">A</span>
+              </header>
+              <div class="fw-shell">
+                <aside class="fx-tree fw-tree">
+                  <div class="fx-grp">视图<span>6</span></div>
+                  <div class="fx-item on"><span class="car">▾</span>今天<span class="n">6</span></div>
+                  <div class="fx-item"><span class="car"></span>本周<span class="n">11</span></div>
+                  <div class="fx-item"><span class="car"></span>逾期<span class="n" style="color:var(--bad)">1</span></div>
+                  <div class="fx-item"><span class="car"></span>未排期<span class="n">3</span></div>
+                  <div class="fx-item"><span class="car"></span>已完成<span class="n">62</span></div>
+                  <div class="fx-grp" style="margin-top:8px">对象<span>4</span></div>
+                  <div class="fx-item"><span class="car">▾</span><span class="fx-dot" style="background:#2457e6"></span>毕业论文<span class="n">9</span></div>
+                  <div class="fx-item sub"><span class="car">·</span>阶段 1 · 文献<span class="n">4</span></div>
+                  <div class="fx-item sub"><span class="car">·</span>阶段 2 · 报告<span class="n">3</span></div>
+                  <div class="fx-item sub"><span class="car">·</span>阶段 3 · 实验<span class="n">2</span></div>
+                  <div class="fx-item"><span class="car">▸</span><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026<span class="n">4</span></div>
+                  <div class="fx-item"><span class="car">▸</span><span class="fx-dot" style="background:#a16207"></span>课程<span class="n">6</span></div>
+                  <div class="fx-item"><span class="car">▸</span><span class="fx-dot" style="background:#1f8a52"></span>生活<span class="n">7</span></div>
+                  <div class="fx-grp" style="margin-top:8px">标签</div>
+                  <div class="fx-item"><span class="car">#</span>截止<span class="n">3</span></div>
+                  <div class="fx-item"><span class="car">#</span>待确认<span class="n">2</span></div>
+                  <div class="fx-item"><span class="car">#</span>复盘<span class="n">5</span></div>
+                  <div class="fx-tree-foot">
+                    <div>今日完成<b>2 / 6</b></div>
+                    <div>本周完成<b>9 / 11</b></div>
+                    <div>逾期<b style="color:var(--bad)">1</b></div>
+                  </div>
+                </aside>
+
+                <div class="fw-main">
+                  <div class="fw-band">
+                    <div><em>今天</em><b>6<span>条</span></b></div>
+                    <div><em>已闭合</em><b>2<span>/ 33%</span></b></div>
+                    <div><em>逾期</em><b style="color:var(--bad)">1<span>条</span></b></div>
+                    <div><em>本周负载</em><b>11<span>条 · 待 9</span></b></div>
+                    <div class="sp">12 月 13 日 周六 · 第 15 周 · 距期末 3 周</div>
+                  </div>
+                  <div class="fx-bar">
+                    <span class="fx-crumb">视图<i>/</i><b>今天</b></span>
+                    <div class="fx-filters"><span class="fx-f on">全部 6</span><span class="fx-f">事项 3</span><span class="fx-f">课程 3</span><span class="fx-f">高优先 2</span></div>
+                    <div class="fx-bar-r"><span>按截止 ↑</span><span style="color:var(--line-2)">|</span><span>按对象分组</span><span style="color:var(--line-2)">|</span><span>列</span></div>
+                  </div>
+                  <div class="fx-thead fw-thead"><span></span><span>事项</span><span>对象</span><span>截止</span><span style="text-align:right">剩余</span><span style="text-align:center">优先</span><span>来源</span></div>
+                  <div class="fx-rows">
+                    <div class="fx-tr grp fw-tr"><span></span><span style="grid-column:2 / span 6">今天 · 12 月 13 日 周六</span></div>
+                    <div class="fx-tr sel fw-tr"><span><span class="fx-check"></span></span><span class="t">给导师回信<em>#312</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due today">15:00</span><span class="left">2 时</span><span class="pri h"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">组会通知</span></div>
+                    <div class="fx-tr fw-tr"><span><span class="fx-check"></span></span><span class="t">中期报告 · 第 2 阶段<em>#298</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due">12-19</span><span class="left">5 天</span><span class="pri m"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">手动</span></div>
+                    <div class="fx-tr fw-tr"><span><span class="fx-check"></span></span><span class="t">竞赛报名<em>#305</em></span><span class="obj"><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026</span><span class="due late">12-12</span><span class="left" style="color:var(--bad)">−1 天</span><span class="pri h"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">群消息</span></div>
+                    <div class="fx-tr fw-tr"><span><span class="fx-check"></span></span><span class="t">数据结构 · 作业 4<em>#309</em></span><span class="obj"><span class="fx-dot" style="background:#a16207"></span>课程</span><span class="due">12-15</span><span class="left">2 天</span><span class="pri m"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">课程表</span></div>
+                    <div class="fx-tr done fw-tr"><span><span class="fx-check on"></span></span><span class="t">取快递<em>#307</em></span><span class="obj"><span class="fx-dot" style="background:#1f8a52"></span>生活</span><span class="due">11:30</span><span class="left">—</span><span class="pri l"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">手动</span></div>
+                    <div class="fx-tr done fw-tr"><span><span class="fx-check on"></span></span><span class="t">高等数学 · 第 15 讲<em>#301</em></span><span class="obj"><span class="fx-dot" style="background:#a16207"></span>课程</span><span class="due">08:00</span><span class="left">—</span><span class="pri l"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">课程表</span></div>
+                    <div class="fx-tr grp fw-tr"><span></span><span style="grid-column:2 / span 6">未排期 · 3</span></div>
+                    <div class="fx-tr fw-tr"><span><span class="fx-check"></span></span><span class="t">整理组会纪要<em>#313</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due" style="color:var(--ink-3)">未排</span><span class="left">—</span><span class="pri l"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">笔记</span></div>
+                    <div class="fx-tr fw-tr"><span><span class="fx-check"></span></span><span class="t">文献 3 篇<em>#311</em></span><span class="obj"><span class="fx-dot" style="background:#2457e6"></span>毕业论文</span><span class="due" style="color:var(--ink-3)">未排</span><span class="left">—</span><span class="pri m"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">手动</span></div>
+                    <div class="fx-tr fw-tr"><span><span class="fx-check"></span></span><span class="t">报名表备份<em>#310</em></span><span class="obj"><span class="fx-dot" style="background:#d9480f"></span>竞赛 2026</span><span class="due" style="color:var(--ink-3)">未排</span><span class="left">—</span><span class="pri l"><i></i></span><span class="obj" style="color:var(--ink-3);font-size:10.5px">手动</span></div>
+                    <div class="fx-add">＋ 新建事项 <span class="fx-kbd" style="margin-left:4px">N</span></div>
+                  </div>
+                </div>
+
+                <aside class="fx-insp fw-insp">
+                  <div class="fx-insp-head">
+                    <div class="k">INSPECTOR<span>#312</span></div>
+                    <div class="fx-insp-title" style="font-size:15px">给导师回信</div>
+                    <div class="fx-insp-tags"><span class="m-chip" style="height:19px;font-size:10px">毕业论文</span><span class="m-chip line" style="height:19px;font-size:10px">截止</span><span class="m-tag">今天 15:00</span><span class="m-tag" style="background:#fdecea;color:var(--bad)">剩 2 小时</span></div>
+                  </div>
+                  <div class="fx-insp-body" style="gap:13px">
+                    <dl class="fx-rows2" style="font-size:11.5px">
+                      <dt>状态</dt><dd>待办 · 未开始</dd>
+                      <dt>所属</dt><dd>毕业论文 / 阶段 2 · 报告</dd>
+                      <dt>截止</dt><dd class="m-num">2026-12-13 15:00</dd>
+                      <dt>提醒</dt><dd>提前 30 分钟 · 已开启</dd>
+                      <dt>来源</dt><dd>组会通知 · 12/11 14:22 收件</dd>
+                      <dt>关联</dt><dd>中期报告 · 材料清单</dd>
+                      <dt>创建</dt><dd class="m-num">12-11 14:22 · 修改 12-12 21:10</dd>
+                    </dl>
+                    <div>
+                      <div class="fx-sec">子项<span>1 / 3</span></div>
+                      <div class="fx-sub done"><span class="fx-check on" style="margin-left:0;width:12px;height:12px"></span><span class="tt">写好提纲</span></div>
+                      <div class="fx-sub"><span class="fx-check" style="margin-left:0;width:12px;height:12px"></span><span class="tt">补材料清单</span></div>
+                      <div class="fx-sub"><span class="fx-check" style="margin-left:0;width:12px;height:12px"></span><span class="tt">确认中期检查时间</span></div>
+                    </div>
+                    <div class="fx-tip" style="font-size:11px">
+                      <div class="h">建议 · 基于 3 条来源</div>
+                      周五与竞赛报名同一天，建议把回信拆到 14:00 前完成；周四晚有 2 小时空档可放“文献 3 篇”。
+                    </div>
+                    <div>
+                      <div class="fx-sec">活动<span>最近 4</span></div>
+                      <div class="fx-log" style="font-size:10px">
+                        <div><b>12-13 12:04</b> 从收件箱生成 · 归入毕业论文</div>
+                        <div><b>12-12 21:10</b> 截止由 18:00 改为 15:00</div>
+                        <div><b>12-11 14:22</b> 原文入档 · 来源组会通知</div>
+                        <div><b>12-11 14:20</b> 手动创建</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="fx-insp-foot"><span class="m-btn sm" style="flex:1">改期</span><span class="m-btn primary sm" style="flex:1">完成</span><span class="m-btn sm is-disabled">删除</span></div>
+                </aside>
+              </div>
+              <footer class="fx-cli">
+                <span class="p">:</span><span class="in">done 中期报告<u></u></span>
+                <span class="hint"><b>Tab</b> 补全</span><span class="hint"><b>↑↓</b> 历史</span><span class="hint"><b>Esc</b> 取消</span>
+                <span style="margin-left:auto">6 条 · 1 逾期</span><span style="color:var(--line-2)">|</span><span>本地优先</span><span style="color:var(--line-2)">|</span><span class="m-num">v0.9</span>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="demo-title" style="margin-bottom:10px">RESPONSIVE · 列的取舍顺序</div>
+      <div class="bp-list">
+        <div class="bp"><b>≥ 1600</b><span>全列：事项 / 对象 / 截止 / 剩余 / 优先 / 来源；检查器 380 常驻。</span></div>
+        <div class="bp"><b>1280–1599</b><span>隐藏“来源”列，检查器 340；树 240。</span></div>
+        <div class="bp"><b>1024–1279</b><span>检查器变右侧抽屉；树可折叠成 48px 图标栏。</span></div>
+        <div class="bp"><b>768–1023</b><span>表格只保留 事项 / 截止 / 优先；对象改行内小标签。</span></div>
+        <div class="bp"><b>&lt; 768</b><span>手机骨架：分段筛选 + 紧凑列表 + 底部命令条。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">08</span><h2>手机端设计稿</h2><p>390 × 844 · 分段筛选 + 紧凑行 + 底部命令条；触控目标不小于 40</p></div>
+    <div class="device">
+      <div class="device-cap"><b>手机端 · 竖版主界面</b><span>390 × 844 · 复用桌面 HTML/CSS</span><em>行高 44 / 命令条 40 / tab 52</em></div>
+      <div class="phone-shell">
+        <div class="notch"></div>
+        <div class="viewport phone">
+          <div class="stage phone" style="display:flex;flex-direction:column">
+            <div class="fp-status"><span>9:41</span><span>5G ▪ 82%</span></div>
+            <div class="fp-head">
+              <div><h2>今天</h2><div class="n">12-13 周六 · 6 条 · 1 逾期</div></div>
+              <div class="ic"><i>⌕</i><i>＋</i></div>
+            </div>
+            <div class="fp-seg"><span class="on">全部<b>6</b></span><span>事项<b>3</b></span><span>课程<b>3</b></span><span>逾期<b>1</b></span></div>
+
+            <div class="fp-list">
+              <div class="fp-grp">今天 · 进行中</div>
+              <div class="fp-row">
+                <span class="flag h"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">给导师回信</span><span class="mt"><span>毕业论文</span><span class="today">15:00 · 剩 2 时</span></span></span>
+              </div>
+              <div class="fp-row">
+                <span class="flag m"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">中期报告 · 2/4</span><span class="mt"><span>毕业论文</span><span>12-19 · 剩 5 天</span></span></span>
+              </div>
+              <div class="fp-row">
+                <span class="flag h"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">竞赛报名</span><span class="mt"><span>竞赛 2026</span><span class="late">逾期 1 天</span></span></span>
+              </div>
+              <div class="fp-row">
+                <span class="flag m"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">数据结构 · 作业 4</span><span class="mt"><span>课程</span><span>12-15 · 剩 2 天</span></span></span>
+              </div>
+              <div class="fp-grp">已闭合</div>
+              <div class="fp-row done">
+                <span class="flag"></span>
+                <span class="fx-check on ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">取快递</span><span class="mt"><span>生活</span><span>11:30</span></span></span>
+              </div>
+              <div class="fp-row done">
+                <span class="flag"></span>
+                <span class="fx-check on ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">高等数学 · 第 15 讲</span><span class="mt"><span>课程</span><span>08:00</span></span></span>
+              </div>
+              <div class="fp-grp">明天 · 2 处</div>
+              <div class="fp-row">
+                <span class="flag m"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">数据结构 · 作业 4</span><span class="mt"><span>课程</span><span>12-15 · 剩 2 天</span></span></span>
+              </div>
+              <div class="fp-row">
+                <span class="flag"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">写周记</span><span class="mt"><span>生活</span><span>无截止</span></span></span>
+              </div>
+              <div class="fp-grp">未排期 · 2</div>
+              <div class="fp-row">
+                <span class="flag m"></span>
+                <span class="fx-check ck" style="margin-left:0"></span>
+                <span class="bd"><span class="tt">文献 3 篇</span><span class="mt"><span>毕业论文</span><span>待排</span></span></span>
+              </div>
+            </div>
+
+            <div class="fp-cli">
+              <div class="box"><span class="p">:</span><span>输入命令，或长按记一条</span><u></u><kbd>⌘</kbd></div>
+              <div class="fp-tabs">
+                <div class="fp-tab on"><i></i>今天</div>
+                <div class="fp-tab"><i></i>事项</div>
+                <div class="fp-tab"><i></i>对象</div>
+                <div class="fp-tab"><i></i>我的</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">09</span><h2>交互状态示意</h2><p>反馈以 2px 描边与整行底色完成，不做位移动画</p></div>
+    <div class="state-grid">
+      <div class="state"><div class="demo"><span class="m-btn primary sm">默认</span><span class="m-btn primary sm is-hover">悬停</span><span class="m-btn primary sm is-active">按下</span></div><div class="cap"><b>按钮三态</b>悬停 +4% 亮度，按下内阴影，不位移。</div></div>
+      <div class="state"><div class="demo"><span class="m-btn primary sm is-focus">焦点</span><span class="m-btn sm is-disabled">禁用</span><span class="fx-kbd">⌘K</span></div><div class="cap"><b>焦点 / 禁用</b>焦点为 2px 蓝圈；禁用降低对比但保持可读。</div></div>
+      <div class="state"><div class="demo" style="flex-direction:column;align-items:stretch;gap:0"><div class="fx-demo-row"><span class="fx-check"></span><span>给导师回信</span><span class="n">15:00</span></div><div class="fx-demo-row sel"><span class="fx-check"></span><span style="color:var(--accent);font-weight:600">中期报告</span><span class="n">周五</span></div></div><div class="cap"><b>行选中</b>整行浅蓝 + 左侧 2px 蓝条，键盘上下移动同一效果。</div></div>
+      <div class="state"><div class="demo"><div style="width:100%;border:1px solid var(--accent);border-radius:4px;padding:6px 8px;font-size:11.5px;background:#fff;display:flex;align-items:center">中期报告 · 第 2 阶段<span style="width:1px;height:13px;background:var(--accent);margin-left:2px;display:block"></span><span class="fx-kbd" style="margin-left:auto">↵ 保存</span></div></div><div class="cap"><b>行内编辑</b>单元格直接变输入框，回车保存，Esc 还原。</div></div>
+      <div class="state"><div class="demo" style="flex-direction:column;align-items:stretch;gap:4px"><div class="fx-demo-row sel" style="opacity:.9"><span class="fx-check on"></span><span>已选 3 条</span><span class="n">批量</span></div><div style="display:flex;gap:5px"><span class="m-btn sm">改期</span><span class="m-btn sm">归入</span><span class="m-btn sm">闭合</span></div></div><div class="cap"><b>多选</b>Shift 连选后出现批量条，替换工具栏而非浮层。</div></div>
+      <div class="state"><div class="demo"><div style="width:100%;border:1px dashed var(--accent);background:var(--accent-soft);height:30px;display:flex;align-items:center;padding:0 10px;font-size:10.5px;color:var(--accent)">插入到 12-14 之前</div></div><div class="cap"><b>拖拽排序</b>蓝色插入线，落点即结果，不显示幽灵卡。</div></div>
+      <div class="state"><div class="demo"><div class="m-toast" style="height:30px;border-radius:4px;font-size:11px"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>已闭合 1 条<u>撤销</u><span style="font-family:var(--font-num);font-size:9.5px;color:var(--ink-3)">Ctrl Z</span></div></div><div class="cap"><b>操作反馈</b>状态行同步更新，Toast 带撤销与快捷键提示。</div></div>
+      <div class="state"><div class="demo"><div class="m-empty" style="width:100%"><div style="font-size:11.5px;color:var(--ink-2)">没有符合条件的事项</div><div style="font-size:10px">试试去掉“逾期”筛选，或按 N 新建</div></div></div><div class="cap"><b>空结果</b>明确指出是哪条筛选导致的，并给出快捷键。</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">10</span><h2>可落地性</h2><p>改动集中在视图层；表格与命令行都可增量接入</p></div>
+    <div class="notes">
+      <div class="note"><h3>优势</h3><p>单位屏幕信息量最高，操作路径最短；对象树与批量操作能直接支撑期末与冲刺；专业感强，适合展示“这是个真工具”。</p></div>
+      <div class="note"><h3>适用人群</h3><p>重度用户、开发者、习惯键盘的人；大屏与多窗口场景；也适合作为默认外观之外的“专业模式”。</p></div>
+      <div class="note"><h3>后续迭代</h3><p>命令面板与命令行的统一、可保存的筛选视图、列宽拖拽与列配置落库、分组规则（对象/标签/日期）。</p></div>
+      <div class="note"><h3>代价与风险</h3><p>新手第一眼压力大，需要“精简模式”兜底；小字号不利于长时间阅读；命令行与快捷键增加学习曲线与测试面。</p></div>
+    </div>
+    <div class="panel" style="margin-top:16px;overflow:auto">
+      <table class="tokens">
+        <tr><th>端</th><th>落地方式</th><th>改动范围</th><th>验证</th></tr>
+        <tr><td>电脑端</td><td>表格视图替换现有列表，对象树复用对象仓储；命令行先接 3 个命令</td><td>视图层、快捷键、检查器</td><td>桌面隔离交互、键盘遍历与 1280 宽度</td></tr>
+        <tr><td>网页端</td><td>Token 映射 Tailwind；表格用 CSS Grid，列按断点隐藏</td><td>栅格、列配置</td><td>1920 / 1440 / 1024 三档</td></tr>
+        <tr><td>手机端</td><td>行改造为 44 高触控行，命令条简化为输入框 + 长按菜单</td><td>手势、触控目标</td><td>真机点按精度与键盘遮挡</td></tr>
+        <tr><td>风险控制</td><td>保留“精简模式”开关，默认按用户首次使用来源决定密度</td><td>设置项</td><td>两种模式切换后数据一致</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="site-foot"><span>几微 · 多端视觉方案 · 05 锋线</span><span>示例资料均为虚构 · 静态稿未接入业务数据</span></footer>
+</main>
+</body>
+</html>

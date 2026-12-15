@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案二 · 织夜 | 几微多端视觉方案</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* ——— 方案令牌：织夜 / Night Loom ——— */
+:root{
+  --bg:#121116; --surface:#1a1920; --elev:#242230; --sunken:#2b2937;
+  --line:#2c2b36; --line-2:#3e3c4b;
+  --ink-1:#ece8e2; --ink-2:#a9a5ad; --ink-3:#807c88;
+  --accent:#d08a4e; --accent-2:#86b3a8; --accent-soft:#33291f; --on-accent:#1a1209;
+  --ok:#6fbf9a; --bad:#e0736f; --warn:#d8b26a;
+  --r-1:10px; --r-2:14px; --r-3:18px; --r-4:24px; --r-check:50%;
+  --font-ui:"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --font-display:"Segoe UI Variable Display","Bahnschrift","Segoe UI",system-ui,sans-serif;
+  --shadow-3:0 30px 70px -34px #000;
+  --m-fs:13px; --side-w:72px; --rail-w:320px; --top-h:52px; --bottom-h:34px;
+}
+
+/* 图标栏 */
+.z-rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 0;border-right:1px solid var(--line)}
+.z-logo{width:36px;height:36px;border-radius:12px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:14px;font-weight:700;margin-bottom:12px}
+.z-icon{width:48px;height:46px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink-3);font-size:9px}
+.z-icon .g{width:15px;height:15px;border:1.5px solid currentColor;display:block}
+.z-icon .g.circle{border-radius:50%}
+.z-icon .g.sq{border-radius:4px}
+.z-icon .g.line{border:0;border-top:1.5px solid currentColor;height:10px;border-radius:0}
+.z-icon.on{color:var(--accent);background:var(--accent-soft)}
+.z-icon.mid{margin-top:10px}
+.z-rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;align-items:center}
+
+/* 命令条 */
+.z-top{height:52px;display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:#17161c}
+.z-cmd{display:flex;align-items:center;gap:9px;height:32px;width:520px;padding:0 12px;border:1px solid var(--line-2);border-radius:10px;background:#1e1c25;color:var(--ink-3);font-size:11.5px}
+.z-cmd b{color:var(--accent);font-family:var(--font-num);font-weight:400}
+.z-cmd kbd{margin-left:auto;font-family:var(--font-num);font-size:9px;border:1px solid var(--line-2);border-radius:4px;padding:1px 5px;color:var(--ink-3)}
+.z-week{font-size:11px;color:var(--ink-3);letter-spacing:.08em}
+.z-top .m-avatar{background:#2f2b3a;color:var(--accent-2)}
+
+/* 中央 */
+.z-main{flex:1;min-height:0;padding:22px 26px 18px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.z-main::before{content:"";position:absolute;left:-10%;top:-40%;width:70%;height:90%;background:radial-gradient(circle at 40% 40%,rgba(208,138,78,.12),transparent 62%);pointer-events:none}
+.z-main::after{content:"";position:absolute;right:-6%;bottom:-30%;width:60%;height:70%;background:radial-gradient(circle at 60% 60%,rgba(134,179,168,.09),transparent 64%);pointer-events:none}
+.z-when{display:flex;align-items:baseline;gap:12px;position:relative;z-index:1}
+.z-when h2{font-family:var(--font-display);font-size:24px;font-weight:600;letter-spacing:.01em}
+.z-when span{font-size:11px;color:var(--ink-3);letter-spacing:.1em}
+.z-when .right{margin-left:auto;display:flex;gap:6px}
+
+.z-focus{position:relative;z-index:1;background:linear-gradient(180deg,#282430,#1d1b24);border:1px solid #3b3542;border-radius:var(--r-4);padding:24px 26px;box-shadow:var(--shadow-3)}
+.z-focus .fk{display:flex;align-items:center;gap:9px;font-size:10px;letter-spacing:.22em;color:var(--accent)}
+.z-focus .fk i{display:block;width:20px;height:1px;background:var(--accent);opacity:.7}
+.z-focus h3{font-family:var(--font-display);font-size:32px;line-height:1.15;font-weight:600;letter-spacing:-.01em;margin-top:12px}
+.z-focus .fm{display:flex;align-items:center;gap:14px;margin-top:9px;font-size:11.5px;color:var(--ink-2)}
+.z-focus .fm b{color:var(--bad);font-weight:600}
+.z-focus .fnote{margin-top:14px;padding:12px 13px;border-radius:var(--r-2);background:rgba(0,0,0,.22);border:1px solid #332f3a;font-size:11.5px;line-height:1.7;color:var(--ink-2)}
+.z-focus .fact{display:flex;gap:8px;margin-top:16px;align-items:center}
+.z-focus .fact .m-btn{height:34px;padding:0 16px;border-radius:12px}
+.z-focus .count{margin-left:auto;text-align:right}
+.z-focus .count b{display:block;font-family:var(--font-num);font-size:20px;color:var(--ink-1)}
+.z-focus .count span{font-size:9.5px;letter-spacing:.14em;color:var(--ink-3)}
+
+.z-sec{position:relative;z-index:1;display:flex;align-items:center;gap:10px;margin-top:2px}
+.z-sec .m-label{letter-spacing:.22em}
+.z-sec .more{margin-left:auto;font-size:10.5px;color:var(--ink-3)}
+.z-next{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.z-card{background:var(--elev);border:1px solid var(--line);border-radius:var(--r-3);padding:13px 14px;display:flex;flex-direction:column;gap:5px}
+.z-card .zt{font-family:var(--font-num);font-size:10.5px;color:var(--accent);letter-spacing:.06em}
+.z-card b{font-size:12.5px;font-weight:600;line-height:1.4}
+.z-card span{font-size:10.5px;color:var(--ink-3)}
+
+/* 候场栏 */
+.z-rail-r{display:flex;flex-direction:column;padding:16px 16px 14px;gap:12px;background:var(--surface)}
+.z-rail-r h4{font-size:11px;letter-spacing:.2em;color:var(--ink-3);font-weight:500}
+.z-queue{display:flex;flex-direction:column;gap:2px}
+.z-q{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;gap:9px;align-items:center;padding:9px 8px;border-radius:10px;font-size:11.5px}
+.z-q .qt{font-family:var(--font-num);font-size:10px;color:var(--ink-3)}
+.z-q b{display:block;font-weight:500;color:var(--ink-1);font-size:12px;line-height:1.45}
+.z-q span{display:block;font-size:10px;color:var(--ink-3);margin-top:1px}
+.z-q .bar{width:2px;height:22px;border-radius:2px;background:var(--line-2)}
+.z-q.on{background:var(--accent-soft)}
+.z-q.on .bar{background:var(--accent)}
+.z-q.dim{opacity:.55}
+.z-inbox{margin-top:auto;border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.z-inbox .row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink-2)}
+.z-inbox .row .m-tag{margin-left:auto}
+
+/* 网页端 */
+.zw-top{height:56px;display:flex;align-items:center;gap:14px;padding:0 32px;border-bottom:1px solid var(--line);background:#17161c}
+.zw-shell{flex:1;min-height:0;display:flex}
+.zw-stage{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;padding:30px 0;overflow:hidden}
+.zw-stage::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 0%,rgba(208,138,78,.1),transparent 70%)}
+.zw-center{position:relative;z-index:1;width:760px;display:flex;flex-direction:column;gap:16px}
+.zw-aside{width:360px;border-left:1px solid var(--line);background:var(--surface);padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.zw-mid{width:96px;border-right:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px}
+
+/* 手机端 */
+.zp-status{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 5px;font-size:10px;color:var(--ink-3)}
+.zp-head{padding:10px 20px 0;display:flex;align-items:baseline;gap:8px}
+.zp-head h2{font-family:var(--font-display);font-size:22px;font-weight:600}
+.zp-head span{margin-left:auto;font-size:10px;color:var(--ink-3);letter-spacing:.08em}
+.zp-focus{margin:16px 16px 0;border-radius:24px;border:1px solid #3b3542;background:linear-gradient(180deg,#2a2632,#1d1b24);padding:20px;box-shadow:0 26px 50px -30px #000}
+.zp-focus .fk{font-size:9px;letter-spacing:.22em;color:var(--accent);display:flex;align-items:center;gap:8px}
+.zp-focus .fk i{width:18px;height:1px;background:var(--accent)}
+.zp-focus h3{font-family:var(--font-display);font-size:24px;line-height:1.2;margin-top:10px}
+.zp-focus .fm{font-size:11px;color:var(--ink-2);margin-top:6px}
+.zp-focus .fm b{color:var(--bad)}
+.zp-focus .fact{display:flex;gap:8px;margin-top:16px;align-items:center}
+.zp-focus .count{margin-left:auto;text-align:right}
+.zp-focus .count b{display:block;font-family:var(--font-num);font-size:17px}
+.zp-focus .count span{font-size:9px;color:var(--ink-3);letter-spacing:.12em}
+.zp-sec{padding:18px 20px 8px;display:flex;align-items:center}
+.zp-sec .m-label{letter-spacing:.2em}
+.zp-sec span{margin-left:auto;font-size:10px;color:var(--ink-3)}
+.zp-list{padding:0 16px;display:flex;flex-direction:column;gap:7px}
+.zp-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--elev);font-size:11.5px}
+.zp-item .qt{font-family:var(--font-num);font-size:9.5px;color:var(--ink-3)}
+.zp-item b{font-weight:500}
+.zp-item span{margin-left:auto;font-size:10px;color:var(--ink-3)}
+.zp-tabs{margin-top:auto;height:62px;display:flex;align-items:center;border-top:1px solid var(--line);background:var(--surface);padding:0 8px 8px}
+.zp-tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;color:var(--ink-3)}
+.zp-tab.on{color:var(--accent)}
+.zp-tab i{width:15px;height:15px;border:1.4px solid currentColor;border-radius:4px;display:block}
+.zp-fab{width:48px;height:48px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-size:11px;font-weight:700;margin:0 6px 4px;box-shadow:0 10px 24px -10px rgba(208,138,78,.8)}
+
+/* 演示面 */
+.demo-sheet{background:var(--bg);border:1px solid var(--g-line);border-radius:10px;padding:18px;color:var(--ink-1);display:flex;flex-direction:column;gap:12px;min-height:150px}
+.demo-title{font-size:10px;letter-spacing:.2em;color:var(--ink-3);margin-bottom:2px}
+.z-li{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:10px;border:1px solid transparent;font-size:12px;color:var(--ink-1)}
+.z-li small{display:block;font-size:10px;color:var(--ink-3)}
+.z-li.hover{background:var(--sunken)}
+.z-li.on{background:var(--accent-soft);border-color:#4a3b2c}
+.z-li.focus{outline:2px solid var(--accent);outline-offset:1px}
+</style>
+</head>
+<body data-scheme="zhiye">
+
+<header class="topbar">
+  <a class="brand" href="index.html"><i></i>几微 · 风格方案</a>
+  <nav class="tabs">
+    <a href="01-chenzhi.html">01 澄纸</a>
+    <a href="02-zhiye.html" class="on">02 织夜</a>
+    <a href="03-lianyi.html">03 涟漪</a>
+    <a href="04-yutu.html">04 舆图</a>
+    <a href="05-fengxian.html">05 锋线</a>
+  </nav>
+  <a class="back" href="index.html">总览 ↗</a>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <p class="kicker"><i></i>方案 二 / SCHEME 02</p>
+    <h1>织夜<em>NIGHT LOOM · 一束光一件事</em></h1>
+    <p class="lede">
+      把环境光调暗，只让眼下这一件被照亮。铜色是线头，青色是经线，其余都在候场。
+      <b>一次只处理一件事，处理完，下一件自动走到台前</b>。几微的“按需组装”在这里变成“按需上场”。
+    </p>
+    <ul class="hero-tags">
+      <li>深色优先</li><li>单焦点</li><li>夜间与专注场景</li><li>品牌记忆点强</li><li>动效参与信息表达</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">01</span><h2>定位</h2><p>为夜间、长时间、需要沉浸的独立工作时段设计</p></div>
+    <div class="cols four">
+      <div class="panel spec">
+        <h3>核心设计理念</h3>
+        <p><b>光的优先级就是事项的优先级。</b>深色画布降低环境噪音，焦点卡承担唯一强对比；铜色只标记“此刻该做什么”，青色标记“接下来”。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用场景</h3>
+        <p>夜间自习、项目冲刺、写作与复盘；单人或小组专注时段；投屏演示时的“舞台式”呈现。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用人群</h3>
+        <p>夜间工作者、创作者、竞赛与毕业季冲刺的学生；喜欢“氛围感”但要求信息准确的用户。</p>
+      </div>
+      <div class="panel spec">
+        <h3>与产品的关系</h3>
+        <p>承接早期“夜场”方向的单焦点经验，作为<b>可选外观</b>接入现有主题系统，不替换澄纸默认值。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">02</span><h2>色彩系统</h2><p>近黑分层 + 铜色主强调 + 青色副强调；正文对比度不低于 4.5:1</p></div>
+    <div class="sw-grid">
+      <div class="sw"><i style="background:#121116"></i><div><b>canvas 夜色</b><span>#121116</span><em>画布</em></div></div>
+      <div class="sw"><i style="background:#1a1920"></i><div><b>surface 面板</b><span>#1A1920</span><em>侧栏、命令条</em></div></div>
+      <div class="sw"><i style="background:#242230"></i><div><b>elev 卡面</b><span>#242230</span><em>候场卡、浮层</em></div></div>
+      <div class="sw"><i style="background:#2b2937"></i><div><b>sunken 凹面</b><span>#2B2937</span><em>悬停、内嵌</em></div></div>
+      <div class="sw"><i style="background:#2c2b36"></i><div><b>line 分隔</b><span>#2C2B36</span><em>1px 结构线</em></div></div>
+      <div class="sw"><i style="background:#3e3c4b"></i><div><b>line-strong</b><span>#3E3C4B</span><em>卡边、字段</em></div></div>
+      <div class="sw"><i style="background:#ece8e2"></i><div><b>ink-1 正文</b><span>#ECE8E2</span><em>标题</em></div></div>
+      <div class="sw"><i style="background:#a9a5ad"></i><div><b>ink-2 次要</b><span>#A9A5AD</span><em>说明</em></div></div>
+      <div class="sw"><i style="background:#807c88"></i><div><b>ink-3 元信息</b><span>#807C88</span><em>时间、标签</em></div></div>
+      <div class="sw"><i style="background:#d08a4e"></i><div><b>accent 铜</b><span>#D08A4E</span><em>此刻、主按钮</em></div></div>
+      <div class="sw"><i style="background:#86b3a8"></i><div><b>accent-2 经线青</b><span>#86B3A8</span><em>接下来、副操作</em></div></div>
+      <div class="sw"><i style="background:#33291f"></i><div><b>accent-soft</b><span>#33291F</span><em>选中、焦点底</em></div></div>
+      <div class="sw"><i style="background:#6fbf9a"></i><div><b>ok 完成</b><span>#6FBF9A</span><em>完成</em></div></div>
+      <div class="sw"><i style="background:#e0736f"></i><div><b>bad 警示</b><span>#E0736F</span><em>截止、失败</em></div></div>
+    </div>
+    <div class="panel" style="margin-top:14px;overflow:auto">
+      <table class="tokens">
+        <tr><th>语义令牌</th><th>取值</th><th>使用范围</th><th>约束</th></tr>
+        <tr><td><code>--accent / --accent-2</code></td><td>铜 #D08A4E / 青 #86B3A8</td><td>焦点卡、主按钮、候选队列</td><td>同一屏铜色面积不超过 12%</td></tr>
+        <tr><td><code>--accent-soft</code></td><td>#33291F</td><td>选中项、命令条焦点</td><td>不与 bad 红同时大面积出现</td></tr>
+        <tr><td>环境光</td><td>径向渐变 8–12% 透明度</td><td>中央区左上暖光、右下冷光</td><td>不做循环呼吸动画</td></tr>
+        <tr><td>正文对比</td><td>ink-1 on surface ≥ 12:1</td><td>标题、正文</td><td>ink-3 仅用于 10–11px 辅助字</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">03</span><h2>字体层级</h2><p>显示层用窄体数字感字形，正文 13/20，时间全部等宽</p></div>
+    <div class="panel">
+      <div class="type-row"><span class="t-name">DISPLAY / 焦点</span><span class="t-demo" style="font-family:var(--font-display);font-size:32px;font-weight:600">给导师回信</span><span class="t-spec">32 / 38 · 600 · -.01em</span></div>
+      <div class="type-row"><span class="t-name">TITLE / 页面</span><span class="t-demo" style="font-size:23px;font-weight:600">周六 · 夜晚</span><span class="t-spec">23 / 30 · 600</span></div>
+      <div class="type-row"><span class="t-name">SECTION / 队列</span><span class="t-demo" style="font-size:13px;font-weight:600">接下来</span><span class="t-spec">13 / 20 · 600</span></div>
+      <div class="type-row"><span class="t-name">BODY / 正文</span><span class="t-demo">确认中期检查时间，附上第三阶段材料。</span><span class="t-spec">13 / 20 · 400</span></div>
+      <div class="type-row"><span class="t-name">META / 元信息</span><span class="t-demo" style="font-size:11.5px;color:var(--ink-3)">截止 15:00 · 毕业论文</span><span class="t-spec">11.5 / 18 · 400</span></div>
+      <div class="type-row"><span class="t-name">LABEL / 标签</span><span class="t-demo" style="font-size:10px;letter-spacing:.22em;color:var(--accent)">NOW / 此刻</span><span class="t-spec">10 / 16 · .22em</span></div>
+      <div class="type-row"><span class="t-name">NUM / 倒计时</span><span class="t-demo m-num" style="font-size:20px">00:40</span><span class="t-spec">20 / 24 · tabular</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">04</span><h2>间距、圆角与层次</h2><p>更大的圆角与更深的层次；阴影只在焦点卡与浮层出现</p></div>
+    <div class="cols two">
+      <div class="panel">
+        <div class="demo-title">SPACING SCALE · 4px 基准</div>
+        <div class="scale-row">
+          <div class="unit"><b style="width:4px;height:4px"></b><span>4</span></div>
+          <div class="unit"><b style="width:8px;height:8px"></b><span>8</span></div>
+          <div class="unit"><b style="width:12px;height:12px"></b><span>12</span></div>
+          <div class="unit"><b style="width:16px;height:16px"></b><span>16</span></div>
+          <div class="unit"><b style="width:24px;height:24px"></b><span>24</span></div>
+          <div class="unit"><b style="width:32px;height:32px"></b><span>32</span></div>
+          <div class="unit"><b style="width:48px;height:48px"></b><span>48</span></div>
+          <div class="unit"><b style="width:64px;height:64px"></b><span>64</span></div>
+        </div>
+        <p class="cz-swatch-note" style="margin-top:14px;color:var(--ink-3)">焦点卡内边距 24–26；队列行 9–10；舞台留白 22–30。</p>
+      </div>
+      <div class="panel">
+        <div class="demo-title">RADIUS · 10 / 14 / 18 / 24</div>
+        <div class="radius-row">
+          <div class="unit"><i style="border-radius:10px"></i><span>sm 10</span></div>
+          <div class="unit"><i style="border-radius:14px"></i><span>md 14</span></div>
+          <div class="unit"><i style="border-radius:18px"></i><span>lg 18</span></div>
+          <div class="unit"><i style="border-radius:24px"></i><span>xl 24</span></div>
+          <div class="unit"><i style="border-radius:999px"></i><span>pill</span></div>
+        </div>
+        <p class="cz-swatch-note" style="margin-top:14px;color:var(--ink-3)">按钮 12、候选卡 18、焦点卡 24；图标按钮为 12。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">05</span><h2>组件样式</h2><p>暗底上的按钮与字段：边界清晰、发光克制、状态可辨</p></div>
+    <div class="cols three">
+      <div class="demo-sheet">
+        <div class="demo-title">BUTTONS</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="m-btn primary">开始专注</span><span class="m-btn">稍后</span><span class="m-btn ghost">跳过</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="m-btn sm">小号</span><span class="m-btn sm is-disabled">已停用</span></div>
+        <p class="m-meta">主按钮铜底深字；悬停加 6% 亮度，按下压 1px。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FIELDS</div>
+        <div class="m-input">输入命令或搜索…</div>
+        <div class="m-input is-focus">› 新建 事项 给导师回信</div>
+        <div class="m-input" style="border-color:var(--bad);color:var(--ink-2)">截止时间不能为空</div>
+        <p class="m-meta" style="color:var(--bad)">错误红边 + 文案；焦点为铜色边框与 3px 低透明光晕。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">CHIPS / TAGS</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="m-chip" style="background:#33291f;color:#d08a4e">此刻</span><span class="m-chip" style="background:#233029;color:#86b3a8">接下来</span><span class="m-chip line" style="color:var(--ink-2)">候选 3</span></div>
+        <div class="m-div"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="m-tag" style="background:#1f3329;color:#6fbf9a">完成</span><span class="m-tag" style="background:#3a2326;color:#e0736f">截止</span><span class="m-tag">来源 · 群</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">QUEUE ROW</div>
+        <div class="z-li hover"><span style="width:2px;height:20px;border-radius:2px;background:var(--line-2)"></span><span><span>中期报告 · 2/4</span><small>16:30 · 毕业论文</small></span><span class="m-tag" style="margin-left:auto">候选</span></div>
+        <div class="z-li on"><span style="width:2px;height:20px;border-radius:2px;background:var(--accent)"></span><span><span>给导师回信</span><small>15:00 · 正在处理</small></span><span class="m-tag" style="margin-left:auto;background:#33291f;color:#d08a4e">此刻</span></div>
+        <div class="z-li dim"><span style="width:2px;height:20px;border-radius:2px;background:var(--line-2)"></span><span><span>竞赛报名</span><small>19:00 · 提醒</small></span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FOCUS CARD</div>
+        <div style="border:1px solid #3b3542;border-radius:18px;background:linear-gradient(180deg,#2a2632,#1d1b24);padding:14px">
+          <div style="font-size:9px;letter-spacing:.22em;color:var(--accent)">NOW</div>
+          <div style="font-family:var(--font-display);font-size:19px;margin-top:6px">给导师回信</div>
+          <div class="m-meta" style="margin-top:4px">截止 15:00 · 剩 40 分</div>
+        </div>
+        <p class="m-meta">同一时刻只有一张焦点卡；完成退场后才补位。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FEEDBACK</div>
+        <div class="m-toast"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>已完成，下一件 16:30<u>撤销</u></div>
+        <div class="m-toast" style="border-color:#4a2c2e"><span style="width:6px;height:6px;border-radius:50%;background:var(--bad)"></span>保存失败，草稿已保留</div>
+        <p class="m-meta">完成态用绿色勾与短横线；失败必须保留草稿。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">06</span><h2>电脑端设计稿</h2><p>1440 × 900 · 图标导航 72 / 焦点舞台 / 候场队列 320 / 底部状态</p></div>
+    <div class="device">
+      <div class="device-cap"><b>电脑端 · 主界面「此刻」</b><span>1440 × 900 · Electron</span><em>导航 72 / 舞台自适应 / 候场 320 / 状态 34</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">几微 · 此刻</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport">
+          <div class="stage desktop">
+            <div class="m-app">
+              <div class="m-body">
+                <aside class="m-side z-rail">
+                  <div class="z-logo">几</div>
+                  <a class="z-icon on"><i class="g circle"></i><span>此刻</span></a>
+                  <a class="z-icon"><i class="g sq"></i><span>日历</span></a>
+                  <a class="z-icon"><i class="g line"></i><span>事项</span></a>
+                  <a class="z-icon"><i class="g sq"></i><span>课程</span></a>
+                  <a class="z-icon mid"><i class="g circle"></i><span>对象</span></a>
+                  <a class="z-icon"><i class="g sq"></i><span>笔记</span></a>
+                  <a class="z-icon"><i class="g line"></i><span>收件</span></a>
+                  <div class="z-rail-foot">
+                    <a class="z-icon"><i class="g circle"></i><span>助手</span></a>
+                    <span class="m-avatar">A</span>
+                  </div>
+                </aside>
+
+                <div class="m-main">
+                  <header class="z-top">
+                    <div class="z-cmd"><b>›</b>输入命令或搜索…<kbd>Ctrl K</kbd></div>
+                    <span class="z-week">第 15 周 · 周六</span>
+                    <button class="m-btn sm">助手</button>
+                    <button class="m-btn primary sm">记录</button>
+                  </header>
+
+                  <div class="z-main">
+                    <div class="z-when">
+                      <h2>此刻 14:20</h2><span>距离下一件 40 分钟</span>
+                      <div class="right"><span class="m-chip" style="background:#233029;color:#86b3a8">专注关闭</span><span class="m-chip line">今天 4/7</span></div>
+                    </div>
+
+                    <div class="z-focus">
+                      <div class="fk"><i></i>NOW · 下一件</div>
+                      <h3>给导师回信</h3>
+                      <div class="fm"><span>截止 <b>今天 15:00</b></span><span>·</span><span>对象 毕业论文</span><span>·</span><span>来源 邮件</span></div>
+                      <div class="fnote">确认中期检查时间，并附上第三阶段材料清单。助手已整理好正文与附件清单。</div>
+                      <div class="fact">
+                        <button class="m-btn primary">开始 20 分钟</button>
+                        <button class="m-btn">稍后</button>
+                        <button class="m-btn ghost">看原文</button>
+                        <div class="count"><b class="m-num">00:40</b><span>剩余</span></div>
+                      </div>
+                    </div>
+
+                    <div class="z-sec"><span class="m-label">接下来</span><span class="more">2 件 · 1 个提醒</span></div>
+                    <div class="z-next">
+                      <div class="z-card"><span class="zt">16:30</span><b>中期报告 · 第 2/4 阶段</b><span>毕业论文 · 周五前初稿</span></div>
+                      <div class="z-card"><span class="zt">19:00</span><b>竞赛报名截止</b><span>来源群消息 · 已设提醒</span></div>
+                      <div class="z-card"><span class="zt">今晚</span><b>待安排 3 件</b><span>整理材料 · 复习 · 回执</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <aside class="m-rail z-rail-r">
+                  <h4>候场 · 今天</h4>
+                  <div class="z-queue">
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>高等数学</b><span>08:00 · 已完成</span></div></div>
+                    <div class="z-q dim"><span class="bar"></span><div class="qt"><b>数据结构</b><span>10:00 · 已完成</span></div></div>
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>与沈岳吃午饭</b><span>12:10 · 50 分钟</span></div></div>
+                    <div class="z-q on"><span class="bar"></span><div class="qt"><b>给导师回信</b><span>15:00 · 正在处理</span></div></div>
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>中期报告</b><span>16:30 · 2/4 阶段</span></div></div>
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>竞赛报名截止</b><span>19:00 · 提醒</span></div></div>
+                  </div>
+                  <div class="z-inbox">
+                    <div class="row"><span class="m-label">收件箱</span><span style="margin-left:auto;font-size:10px;color:var(--ink-3)">3</span></div>
+                    <div class="row">组会通知 · 群<span class="m-tag">未整理</span></div>
+                    <div class="row">报名表链接 · 网页<span class="m-tag">未整理</span></div>
+                    <div class="row">导师邮件 · 邮件<span class="m-tag">已关联</span></div>
+                    <button class="m-btn sm" style="margin-top:4px">逐条整理</button>
+                  </div>
+                </aside>
+              </div>
+              <footer class="m-bottom">
+                <span>本地 · 已保存 12:04</span><span>今天 7 件 · 完成 4</span><span>提醒 1</span>
+                <span style="margin-left:auto">专注模式 关闭</span><span>Ctrl K 命令</span>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">07</span><h2>网页端设计稿</h2><p>1920 × 1080 · 中央 760 焦点列，两侧留白与光晕吸收宽屏</p></div>
+    <div class="device">
+      <div class="device-cap"><b>网页端 · 标准浏览器 1920</b><span>1920 × 1080 · React / PWA</span><em>图标栏 96 / 焦点 760 / 候场 360</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">ZWeave 本地预览 · 此刻</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport web">
+          <div class="stage web">
+            <div class="m-app">
+              <header class="zw-top">
+                <span class="z-logo" style="margin:0;width:30px;height:30px;border-radius:10px;font-size:12px">几</span>
+                <span style="font-size:12px;letter-spacing:.12em;color:var(--ink-2)">几微 · 此刻</span>
+                <div class="z-cmd" style="width:560px;margin-left:26px"><b>›</b>输入命令或搜索…<kbd>Ctrl K</kbd></div>
+                <span class="z-week" style="margin-left:auto">第 15 周 · 周六</span>
+                <button class="m-btn sm">助手</button>
+                <button class="m-btn primary sm">记录</button>
+                <span class="m-avatar">A</span>
+              </header>
+              <div class="zw-shell">
+                <aside class="zw-mid">
+                  <a class="z-icon on"><i class="g circle"></i><span>此刻</span></a>
+                  <a class="z-icon"><i class="g sq"></i><span>日历</span></a>
+                  <a class="z-icon"><i class="g line"></i><span>事项</span></a>
+                  <a class="z-icon"><i class="g sq"></i><span>课程</span></a>
+                  <a class="z-icon"><i class="g circle"></i><span>对象</span></a>
+                  <a class="z-icon"><i class="g sq"></i><span>笔记</span></a>
+                  <div class="z-rail-foot"><a class="z-icon"><i class="g circle"></i><span>助手</span></a></div>
+                </aside>
+                <main class="zw-stage">
+                  <div class="zw-center">
+                    <div class="z-when">
+                      <h2>此刻 14:20</h2><span>距离下一件 40 分钟</span>
+                      <div class="right"><span class="m-chip" style="background:#233029;color:#86b3a8">专注关闭</span><span class="m-chip line">今天 4/7</span></div>
+                    </div>
+                    <div class="z-focus">
+                      <div class="fk"><i></i>NOW · 下一件</div>
+                      <h3>给导师回信</h3>
+                      <div class="fm"><span>截止 <b>今天 15:00</b></span><span>·</span><span>对象 毕业论文</span><span>·</span><span>来源 邮件</span></div>
+                      <div class="fnote">确认中期检查时间，并附上第三阶段材料清单。助手已整理好正文与附件清单。</div>
+                      <div class="fact">
+                        <button class="m-btn primary">开始 20 分钟</button>
+                        <button class="m-btn">稍后</button>
+                        <button class="m-btn ghost">看原文</button>
+                        <div class="count"><b class="m-num">00:40</b><span>剩余</span></div>
+                      </div>
+                    </div>
+                    <div class="z-sec"><span class="m-label">接下来</span><span class="more">2 件 · 1 个提醒</span></div>
+                    <div class="z-next">
+                      <div class="z-card"><span class="zt">16:30</span><b>中期报告 · 第 2/4 阶段</b><span>毕业论文</span></div>
+                      <div class="z-card"><span class="zt">19:00</span><b>竞赛报名截止</b><span>已设提醒</span></div>
+                      <div class="z-card"><span class="zt">今晚</span><b>待安排 3 件</b><span>材料 · 复习 · 回执</span></div>
+                    </div>
+                  </div>
+                </main>
+                <aside class="zw-aside">
+                  <h4 style="font-size:11px;letter-spacing:.2em;color:var(--ink-3)">候场 · 今天</h4>
+                  <div class="z-queue">
+                    <div class="z-q dim"><span class="bar"></span><div class="qt"><b>高等数学</b><span>08:00 · 已完成</span></div></div>
+                    <div class="z-q dim"><span class="bar"></span><div class="qt"><b>数据结构</b><span>10:00 · 已完成</span></div></div>
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>与沈岳吃午饭</b><span>12:10 · 50 分钟</span></div></div>
+                    <div class="z-q on"><span class="bar"></span><div class="qt"><b>给导师回信</b><span>15:00 · 正在处理</span></div></div>
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>中期报告</b><span>16:30 · 2/4 阶段</span></div></div>
+                    <div class="z-q"><span class="bar"></span><div class="qt"><b>竞赛报名截止</b><span>19:00 · 提醒</span></div></div>
+                  </div>
+                  <div class="z-inbox">
+                    <div class="row"><span class="m-label">收件箱</span><span style="margin-left:auto;font-size:10px;color:var(--ink-3)">3</span></div>
+                    <div class="row">组会通知 · 群<span class="m-tag">未整理</span></div>
+                    <div class="row">报名表链接 · 网页<span class="m-tag">未整理</span></div>
+                    <div class="row">导师邮件 · 邮件<span class="m-tag">已关联</span></div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="demo-title" style="margin-bottom:10px">RESPONSIVE · 宽屏吸收方式</div>
+      <div class="bp-list">
+        <div class="bp"><b>≥ 1600</b><span>焦点列固定 760，候场栏常驻；两侧留白交给光晕，不做拉伸。</span></div>
+        <div class="bp"><b>1280–1599</b><span>候场栏降到 320；焦点列随窗口收缩但不低于 640。</span></div>
+        <div class="bp"><b>1024–1279</b><span>候场栏变成“下一件”横向条，压在焦点卡下方；图标栏收起。</span></div>
+        <div class="bp"><b>768–1023</b><span>单列居中 620；命令条缩成图标 + 搜索。</span></div>
+        <div class="bp"><b>&lt; 768</b><span>切换手机骨架：全屏焦点卡 + 底部四入口 + 记录按钮。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">08</span><h2>手机端设计稿</h2><p>390 × 844 · 一张卡占屏，上下滑动即换场</p></div>
+    <div class="device">
+      <div class="device-cap"><b>手机端 · 竖版主界面</b><span>390 × 844 · 深色优先</span><em>状态区 44 / 焦点卡自适应 / 底栏 62</em></div>
+      <div class="phone-shell">
+        <div class="notch"></div>
+        <div class="viewport phone">
+          <div class="stage phone" style="display:flex;flex-direction:column">
+            <div class="zp-status"><span>9:41</span><span>5G ▪ 82%</span></div>
+            <div class="zp-head"><h2>此刻</h2><span>周六 · 第 15 周</span></div>
+            <div class="zp-focus">
+              <div class="fk"><i></i>NOW · 下一件</div>
+              <h3>给导师回信</h3>
+              <div class="fm">截止 <b>今天 15:00</b> · 毕业论文</div>
+              <div style="margin-top:12px;font-size:10.5px;line-height:1.65;color:var(--ink-2)">确认中期检查时间，并附上第三阶段材料清单。</div>
+              <div class="fact">
+                <button class="m-btn primary" style="height:32px">开始 20 分钟</button>
+                <button class="m-btn" style="height:32px">稍后</button>
+                <div class="count"><b class="m-num">00:40</b><span>剩余</span></div>
+              </div>
+            </div>
+            <div class="zp-sec"><span class="m-label">接下来</span><span>向左滑动换场</span></div>
+            <div class="zp-list">
+              <div class="zp-item"><span class="qt">16:30</span><b>中期报告 · 2/4</b><span>论文</span></div>
+              <div class="zp-item"><span class="qt">19:00</span><b>竞赛报名截止</b><span>提醒</span></div>
+              <div class="zp-item"><span class="qt">今晚</span><b>待安排 3 件</b><span>稍后</span></div>
+            </div>
+            <div class="zp-tabs">
+              <div class="zp-tab on"><i></i>此刻</div>
+              <div class="zp-tab"><i></i>日历</div>
+              <div class="zp-fab">记录</div>
+              <div class="zp-tab"><i></i>对象</div>
+              <div class="zp-tab"><i></i>更多</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">09</span><h2>交互状态示意</h2><p>暗色环境里，用亮度与边界表达状态，不靠大面积换色</p></div>
+    <div class="state-grid">
+      <div class="state"><div class="demo"><span class="m-btn primary">默认</span><span class="m-btn primary is-hover">悬停</span><span class="m-btn primary is-active">按下</span></div><div class="cap"><b>按钮三态</b>铜底深字，悬停 +6% 亮度，按下位移 1px。</div></div>
+      <div class="state"><div class="demo"><span class="m-btn primary is-focus">键盘焦点</span><span class="m-btn sm is-disabled">禁用</span></div><div class="cap"><b>焦点 / 禁用</b>焦点为铜色 2px 外轮廓；禁用降到 40% 亮度并保留文案。</div></div>
+      <div class="state"><div class="demo"><div class="m-input" style="width:100%">命令条</div><div class="m-input is-focus" style="width:100%">› 新建 事项</div></div><div class="cap"><b>命令条</b>聚焦后光晕 3px，`›` 变铜色，提示命令语法。</div></div>
+      <div class="state"><div class="demo"><div class="z-li on" style="width:100%"><span style="width:2px;height:20px;border-radius:2px;background:var(--accent)"></span><span><span>给导师回信</span><small>正在处理</small></span></div></div><div class="cap"><b>候场选中</b>左侧铜色线 + 深铜底，与“此刻”卡同色系。</div></div>
+      <div class="state"><div class="demo"><div class="z-li" style="width:100%;opacity:.55"><span style="width:2px;height:20px;border-radius:2px;background:#6fbf9a"></span><span><span style="text-decoration:line-through">数据结构</span><small>已完成 · 可撤销</small></span></div></div><div class="cap"><b>完成退场</b>勾与划线同时出现，行降到 55%，5 秒内可撤销。</div></div>
+      <div class="state"><div class="demo"><div style="width:100%;border:1px dashed #4a4152;border-radius:14px;padding:12px;background:#1e1c25;font-size:11px"><div style="font-weight:600">中期报告</div><div class="m-meta">拖到 21:00 · 松手确认</div></div></div><div class="cap"><b>换场拖拽</b>虚线目标框 + 半透明卡；松手前不写数据。</div></div>
+      <div class="state"><div class="demo"><div class="m-toast"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>已完成<u>撤销</u></div></div><div class="cap"><b>完成提示</b>底部居中，5 秒后自动收起，并补位下一件。</div></div>
+      <div class="state"><div class="demo"><div class="m-empty" style="width:100%"><div style="width:26px;height:1px;background:#4a4152"></div><div style="font-size:12px;color:var(--ink-2)">今天已清空</div><div class="m-meta">明天的第一件会在 0 点上台</div></div></div><div class="cap"><b>空场</b>不说“没有数据”，而是说明下一件何时上场。</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">10</span><h2>可落地性</h2><p>作为可选外观接入，先验证夜间阅读，再决定是否设为推荐</p></div>
+    <div class="notes">
+      <div class="note"><h3>优势</h3><p>记忆点强，适合传播与演示；单焦点降低决策成本；暗色对夜间与 OLED 友好；与“按需组装”叙事贴合。</p></div>
+      <div class="note"><h3>适用人群</h3><p>夜间工作者、创作者、冲刺期学生；也适合作为“专注模式”的专用外观，而非全天默认。</p></div>
+      <div class="note"><h3>后续迭代</h3><p>昼夜自动切换、专注计时与环境音、焦点卡完成后的过场、助手以“侧幕”形式出现。</p></div>
+      <div class="note"><h3>代价与风险</h3><p>长文阅读与打印不友好；白天强光下对比不足；需维护第二套颜色对比校验；渐变光晕在低端机上要可关闭。</p></div>
+    </div>
+    <div class="panel" style="margin-top:16px;overflow:auto">
+      <table class="tokens">
+        <tr><th>端</th><th>落地方式</th><th>改动范围</th><th>验证</th></tr>
+        <tr><td>电脑端</td><td>新增 <code>studio-night</code> 主题 + 单焦点布局，接入现有主题列表</td><td>appearanceTokens 增加一组 seed；今天页焦点卡</td><td>与现有暗色主题对比检查、减少动态效果</td></tr>
+        <tr><td>网页端</td><td>延用同一令牌；焦点列 760 固定，两侧光晕用 CSS 渐变</td><td>壳层 + 主题变量</td><td>1920 / 1280 / 390 对比度抽查</td></tr>
+        <tr><td>手机端</td><td>复用桌面暗色令牌，焦点卡改为整屏滑动</td><td>手势、底栏、记录按钮</td><td>真机亮度与夜间可读性</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="site-foot"><span>几微 · 多端视觉方案 · 02 织夜</span><span>示例资料均为虚构 · 静态稿未接入业务数据</span></footer>
+</main>
+</body>
+</html>

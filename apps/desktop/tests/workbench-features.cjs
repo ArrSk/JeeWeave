@@ -35,7 +35,7 @@ app.whenReady().then(async()=>{
   await waitFor('!!document.querySelector("#desktop-demo-plans")');
   if(process.env.JEEWEAVE_UI_SCOPE==='today'){
     const {today}=await import('../../../shared/packages/core/src/semester-calendar.mjs');
-    const {addDays}=await import('../calendar.mjs');
+    const {addDays}=await import('../src/features/calendar/calendar.mjs');
     const day=today(),yesterday=addDays(day,-1),tomorrow=addDays(day,1);
     const tasks=[{id:'due',title:'今天提交报告：逐项核对实验结果与参考资料，再整理需要讨论的问题和后续安排',date:day,note:'核对内容后提交。'},
       {id:'late',title:'昨天未完成的作业',date:yesterday},
@@ -118,7 +118,7 @@ app.whenReady().then(async()=>{
   const overviewBefore=await overviewCount();assert.equal(typeof overviewBefore,'number');
   const originalPlanCount=JSON.parse(todayBackup['jiwei-desktop-plans']||'[]').filter(item=>!item.done).length;
   try {
-    await run(`(async()=>{const{today}=await import('../../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./calendar.mjs');const day=today();
+    await run(`(async()=>{const{today}=await import('../../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./src/features/calendar/calendar.mjs');const day=today();
       const tasks=JSON.parse(localStorage.getItem('jiwei-desktop-tasks')||'[]');tasks.push(
         {id:'today-service-same',title:'今日接口·待办',date:day},
         {id:'today-service-overdue',title:'今日接口·逾期',date:addDays(day,-1)},
@@ -138,7 +138,7 @@ app.whenReady().then(async()=>{
     await click('[data-view="plans"]');await click('[data-task-toggle="today-service-same"]');await click('[data-view="today"]');
     text=await todayText();assert.equal(text.includes('今日接口·待办'),false);assert.ok(text.includes('今日接口·无期限计划'),'same id in the other collection remains visible');
     assert.equal(await overviewCount(),overviewBefore+4,'completion changes the overview without affecting the other collection with the same id');
-    await run(`(async()=>{const{readModules}=await import('./modules.mjs');const p=readModules(localStorage);p.enabled.tasks=false;p.enabled.plans=true;localStorage.setItem('jiwei-desktop-modules-v1',JSON.stringify(p));return true})()`);
+    await run(`(async()=>{const{readModules}=await import('./src/plugins/modules.mjs');const p=readModules(localStorage);p.enabled.tasks=false;p.enabled.plans=true;localStorage.setItem('jiwei-desktop-modules-v1',JSON.stringify(p));return true})()`);
     await reloadToday();text=await todayText();assert.ok(text.includes('今日接口·无期限计划'));assert.equal(text.includes('今日接口·逾期'),false);
     assert.equal(await run('JSON.parse(localStorage.getItem("jiwei-desktop-modules-v1")).enabled.tasks'),false,'query preserves the legacy single-sided switch');
     assert.equal(await overviewCount(),originalPlanCount+1,'legacy plan-only switch excludes tasks from the overview');
@@ -151,7 +151,7 @@ app.whenReady().then(async()=>{
     await reloadToday();text=await todayText();assert.ok(text.includes('今日接口·逾期'));assert.equal(text.includes('今日接口·隐藏示例'),false);
     assert.equal(await overviewCount(),5,'ordinary mode counts the five unfinished real records and hides every imported example');
     // Exercise the course consumer with the same isolated cache and restore below.
-    const courseFixture=await run(`(async()=>{const{today,weekdayOf,mondayOf}=await import('../../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./calendar.mjs');const{createTimetableStore}=await import('./timetable-store.mjs');const{changeOccurrence}=await import('./course-occurrences.mjs');const day=today(),startDate=mondayOf(day),future=addDays(day,7),store=createTimetableStore(localStorage),first=store.current().id;
+    const courseFixture=await run(`(async()=>{const{today,weekdayOf,mondayOf}=await import('../../shared/packages/core/src/semester-calendar.mjs');const{addDays}=await import('./src/features/calendar/calendar.mjs');const{createTimetableStore}=await import('./src/features/courses/timetable-store.mjs');const{changeOccurrence}=await import('../../shared/packages/features/courses/course-occurrences.mjs');const day=today(),startDate=mondayOf(day),future=addDays(day,7),store=createTimetableStore(localStorage),first=store.current().id;
       store.update({name:'今日课程接口',startDate,totalWeeks:4,adjustments:[],courses:[
         {id:'today-course-out',title:'今日课程·调出',weekday:weekdayOf(day),periodStart:1,periodEnd:2,weeks:[1]},
         {id:'today-course-cancel',title:'今日课程·停课',weekday:weekdayOf(day),periodStart:3,periodEnd:4,weeks:[1]},
@@ -180,7 +180,7 @@ app.whenReady().then(async()=>{
     } finally {await run('Storage.prototype.getItem=window.__todayGetItem;delete window.__todayGetItem;delete window.__todayCourseReads;true');}
     await click('[data-view="plans"]');await click('[data-view="today"]');assert.ok((await todayText()).includes('今日课程·调入'));
     // An old button must not open a course with the same ID in a newly selected table.
-    await run(`(async()=>{const{createTimetableStore}=await import('./timetable-store.mjs');window.__oldTodayCourse=document.querySelector('[data-today-adjust="today-course-in"]');const store=createTimetableStore(localStorage);store.create({name:'同编号另一表',startDate:${JSON.stringify(courseFixture.startDate)},totalWeeks:4});store.update({courses:[{id:'today-course-in',title:'另一表同编号课程',weekday:(await import('../../shared/packages/core/src/semester-calendar.mjs')).weekdayOf(${JSON.stringify(courseFixture.day)}),periodStart:1,periodEnd:2,weeks:[]}]});return true})()`);
+    await run(`(async()=>{const{createTimetableStore}=await import('./src/features/courses/timetable-store.mjs');window.__oldTodayCourse=document.querySelector('[data-today-adjust="today-course-in"]');const store=createTimetableStore(localStorage);store.create({name:'同编号另一表',startDate:${JSON.stringify(courseFixture.startDate)},totalWeeks:4});store.update({courses:[{id:'today-course-in',title:'另一表同编号课程',weekday:(await import('../../shared/packages/core/src/semester-calendar.mjs')).weekdayOf(${JSON.stringify(courseFixture.day)}),periodStart:1,periodEnd:2,weeks:[]}]});return true})()`);
     const switched=await run('localStorage.getItem("jiwei-desktop-timetables-v1")');
     await run('window.__oldTodayCourse.click();delete window.__oldTodayCourse;true');
     assert.equal(await run('document.querySelector(".main").dataset.activeView'),'today');assert.ok((await todayText()).includes('另一表同编号课程'));
@@ -228,9 +228,9 @@ app.whenReady().then(async()=>{
   await run(`document.getAnimations().filter(a=>a.id==='desktop-page-enter').forEach(a=>a.finish());true`);
   assert.equal(await run(`document.getAnimations().filter(a=>a.id==='desktop-page-enter').length`),0);
   assert.equal(await run(`getComputedStyle(document.querySelector('[data-page="courses"]')).transform`),'none');
-  const reduced=await run(`(async()=>{const{createPageMotion}=await import('./page-motion.mjs');const e=document.createElement('div');let result;e.animate=(frames,options)=>{result={frames,options};return{cancel(){}}};createPageMotion(()=>true)(e);return result;})()`);
+  const reduced=await run(`(async()=>{const{createPageMotion}=await import('./src/ui/page-motion.mjs');const e=document.createElement('div');let result;e.animate=(frames,options)=>{result={frames,options};return{cancel(){}}};createPageMotion(()=>true)(e);return result;})()`);
   assert.equal(reduced,undefined,'reduced motion does not animate');
-  const light=await run(`(async()=>{const{createPageMotion}=await import('./page-motion.mjs');const e=document.createElement('div');let result,cancelled=0;e.animate=(frames,options)=>{result={frames,options};return{cancel(){cancelled++}}};const play=createPageMotion(()=>false);play(e);play(e);return{...result,cancelled};})()`);
+  const light=await run(`(async()=>{const{createPageMotion}=await import('./src/ui/page-motion.mjs');const e=document.createElement('div');let result,cancelled=0;e.animate=(frames,options)=>{result={frames,options};return{cancel(){cancelled++}}};const play=createPageMotion(()=>false);play(e);play(e);return{...result,cancelled};})()`);
   assert.equal(light.options.duration,380);assert.equal(light.frames.some(frame=>'filter'in frame),false);assert.equal(light.frames.at(-1).transform,'translate(0)');assert.equal(light.cancelled,1);
   await window.loadFile(path.resolve(__dirname,'../prototype.html'));await waitFor('!!document.querySelector("#desktop-demo-web")');
   await click('[data-view="web-capture"]');
@@ -238,7 +238,7 @@ app.whenReady().then(async()=>{
   await click('[data-view="plans"]');
   assert.equal(await run(`document.querySelector('#desktop-plan-list').textContent.includes('已核对的报名任务')`),true);
   window.setSize(1280,900);
-  assert.equal(await run(`document.querySelector('.brand').textContent.trim()`),'JeeWeave·几微');
+  assert.equal(await run(`document.querySelector('.brand').textContent.trim()`),'ZWeave·几微');
   assert.equal(await run(`document.querySelector('.brand img').naturalWidth`)>0,true);
   // Collection + ID identifies an item: old stores can legally share an ID.
   await click('[data-task-edit="real-plan"]');

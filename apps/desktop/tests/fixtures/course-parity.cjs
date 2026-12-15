@@ -60,7 +60,7 @@ module.exports=async({run,click,disk,shot,window})=>{
   await run('document.querySelector("#desktop-file-preview [data-close-tool]").click();true');assert.equal(active().courses.length,before+1);
   await run(`document.querySelector('#desktop-semester-form [name=name]').value=${JSON.stringify(previousName)};document.querySelector('#desktop-semester-form').requestSubmit();true`);
   // Explicit ICS export uses the active course projection; roundtrip adds nothing.
-  const ics=await run(`(async()=>{const m=await import('./course-files.mjs');const t=JSON.parse(localStorage.getItem('jiwei-desktop-timetables-v1'));return m.exportCourseIcs(t.tables.find(table=>table.id===t.activeId))})()`);
+  const ics=await run(`(async()=>{const m=await import('./src/features/courses/course-files.mjs');const t=JSON.parse(localStorage.getItem('jiwei-desktop-timetables-v1'));return m.exportCourseIcs(t.tables.find(table=>table.id===t.activeId))})()`);
   await click('#desktop-open-course-settings');await click('#desktop-open-import');await pickFile(ics,'roundtrip.ics');await wait('!document.querySelector("#desktop-file-preview").hidden');
   assert.equal(await run('document.querySelector("#desktop-file-summary").textContent.includes("待修正 0 行")'),true);
   await click('#desktop-confirm-course-file');assert.equal(active().courses.length,before+1);

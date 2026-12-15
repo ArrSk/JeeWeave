@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>方案一 · 澄纸 | 几微多端视觉方案</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* ——— 方案令牌：澄纸 / Paper Weave ——— */
+:root{
+  --bg:#f1efe9; --surface:#faf9f7; --elev:#ffffff; --sunken:#edecea;
+  --line:#dbdad9; --line-2:#b7b6b4;
+  --ink-1:#1b1d21; --ink-2:#515254; --ink-3:#75767a;
+  --accent:#3a4a93; --accent-2:#9a3b4e; --accent-soft:#ebebef; --on-accent:#ffffff;
+  --ok:#167a54; --bad:#c13041; --warn:#8c6313;
+  --r-1:8px; --r-2:10px; --r-3:14px; --r-4:18px; --r-check:50%;
+  --font-ui:"Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI",system-ui,sans-serif;
+  --font-display:"Iowan Old Style","Palatino Linotype",Palatino,"Songti SC",Georgia,serif;
+  --shadow-3:0 18px 40px -24px rgba(27,29,33,.35);
+  --m-fs:13px; --side-w:224px; --rail-w:300px; --top-h:48px; --bottom-h:32px;
+}
+
+/* ——— 桌面外壳 ——— */
+.cz-side{padding:18px 12px 14px}
+.cz-brand{display:flex;align-items:center;gap:10px;padding:0 6px 16px}
+.cz-mark{width:30px;height:30px;border-radius:9px;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:var(--font-display);font-size:15px}
+.cz-brand b{display:block;font-size:13px;letter-spacing:.08em;line-height:1.2}
+.cz-brand span{display:block;font-size:9px;letter-spacing:.26em;color:var(--ink-3);margin-top:2px}
+.cz-nav{display:flex;flex-direction:column;gap:1px}
+.cz-nav .m-label{margin:14px 9px 5px}
+.cz-side-foot{margin-top:auto;display:flex;align-items:center;gap:7px;padding:11px 9px 0;border-top:1px solid var(--line);font-size:10px;color:var(--ink-3)}
+.cz-dot{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+
+.cz-crumb{font-size:11.5px;color:var(--ink-3)}
+.cz-crumb i{font-style:normal;margin:0 6px;opacity:.45}
+.cz-crumb b{color:var(--ink-1);font-weight:600}
+.cz-search{margin-left:auto;display:flex;align-items:center;gap:10px;width:236px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--elev);color:var(--ink-3);font-size:11px}
+.cz-search kbd{margin-left:auto;font-family:var(--font-num);font-size:9px;border:1px solid var(--line);border-radius:4px;padding:1px 4px;color:var(--ink-3)}
+
+.cz-main{flex:1;min-height:0;padding:22px 26px 18px;display:flex;flex-direction:column;gap:16px}
+.cz-head{display:flex;align-items:flex-end;gap:16px;flex:0 0 auto}
+.cz-date{font-family:var(--font-display);font-size:31px;line-height:1.08;font-weight:400;letter-spacing:.01em;margin-top:2px}
+.cz-head .m-label{letter-spacing:.24em}
+.cz-filters{margin-left:auto;display:flex;gap:6px}
+.cz-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(228px,.8fr);gap:18px}
+
+/* 时间线 */
+.cz-timeline{display:flex;flex-direction:column;min-height:0}
+.cz-ev{display:grid;grid-template-columns:50px 12px minmax(0,1fr);gap:10px;padding:9px 2px 9px 0;border-bottom:1px solid var(--line)}
+.cz-ev .t{font-family:var(--font-num);font-size:10.5px;color:var(--ink-3);text-align:right;padding-top:2px}
+.cz-ev .rule{position:relative}
+.cz-ev .rule::before{content:"";position:absolute;left:5px;top:5px;bottom:5px;width:1px;background:var(--line-2);opacity:.5}
+.cz-ev .h{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;line-height:1.5}
+.cz-ev .s{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:10.5px;color:var(--ink-3)}
+.cz-ev.course .h::before{content:"";width:3px;height:11px;border-radius:2px;background:var(--c,#3a4a93);flex:0 0 auto}
+.cz-ev.over{opacity:.55}
+.cz-ev.over .h{text-decoration:line-through;text-decoration-color:var(--line-2)}
+.cz-prog{width:64px;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+.cz-prog i{display:block;height:100%;width:50%;background:var(--accent)}
+
+.cz-aside{display:flex;flex-direction:column;gap:10px;min-height:0}
+.cz-card{background:var(--elev);border:1px solid var(--line);border-radius:var(--r-3);padding:13px 14px}
+.cz-now{display:flex;flex-direction:column;gap:8px}
+.cz-now .big{font-family:var(--font-display);font-size:27px;line-height:1.1;font-weight:400}
+.cz-now .big span{font-size:11px;font-family:var(--font-ui);color:var(--ink-3);letter-spacing:.08em;margin-left:6px}
+.cz-now .next{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2)}
+.cz-now .next b{color:var(--ink-1);font-weight:600}
+.cz-mini{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:11px;color:var(--ink-2)}
+.cz-mini:first-of-type{border-top:0}
+.cz-mini .m-tag{margin-left:auto}
+
+/* 右栏详情 */
+.cz-rail{display:flex;flex-direction:column}
+.cz-rail-head{padding:15px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;gap:8px}
+.cz-rail-head h4{font-size:13px;font-weight:600;line-height:1.45}
+.cz-rail-head .m-meta{margin-top:3px}
+.cz-rail-head .x{margin-left:auto;color:var(--ink-3);font-size:13px}
+.cz-rail-body{padding:14px 16px;display:flex;flex-direction:column;gap:13px;min-height:0}
+.cz-field{display:grid;grid-template-columns:56px minmax(0,1fr);gap:8px;font-size:11px;line-height:1.6}
+.cz-field span{color:var(--ink-3)}
+.cz-field b{font-weight:500;color:var(--ink-1)}
+.cz-note{background:var(--sunken);border-radius:var(--r-1);padding:10px 11px;font-size:11px;line-height:1.7;color:var(--ink-2)}
+.cz-ai{border:1px solid var(--line);border-radius:var(--r-2);padding:11px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.cz-ai .ai-top{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--ink-3)}
+.cz-ai .ai-top b{color:var(--ink-1);font-size:11px;font-weight:600}
+.cz-ai .ai-body{font-size:11px;line-height:1.65;color:var(--ink-2)}
+.cz-ai .ai-act{display:flex;gap:6px}
+.cz-rail-foot{margin-top:auto;padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px}
+
+/* 网页端 */
+.wb-top{height:54px;display:flex;align-items:center;gap:14px;padding:0 26px;border-bottom:1px solid var(--line);background:var(--surface)}
+.wb-brand{display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.08em}
+.wb-brand .cz-mark{width:24px;height:24px;border-radius:7px;font-size:12px}
+.wb-nav{display:flex;gap:2px;margin-left:26px}
+.wb-nav a{font-size:12px;color:var(--ink-2);padding:6px 11px;border-radius:7px}
+.wb-nav a.on{background:var(--accent-soft);color:var(--ink-1);font-weight:500}
+.wb-top .cz-search{width:280px;margin-left:auto}
+.wb-shell{flex:1;min-height:0;display:flex}
+.wb-side{width:240px;border-right:1px solid var(--line);background:var(--surface);padding:18px 12px}
+.wb-main{flex:1;min-width:0;padding:26px 32px;display:flex;flex-direction:column;gap:18px}
+.wb-main-inner{width:1180px;max-width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px;min-height:0;flex:1}
+.wb-week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.wb-day{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--surface);display:flex;flex-direction:column;gap:3px}
+.wb-day.on{background:var(--elev);border-color:var(--line-2);box-shadow:0 2px 10px -6px rgba(27,29,33,.4)}
+.wb-day em{font-style:normal;font-size:9.5px;letter-spacing:.14em;color:var(--ink-3)}
+.wb-day b{font-size:15px;font-family:var(--font-display);font-weight:400}
+.wb-day i{display:block;height:2px;border-radius:2px;background:var(--accent);margin-top:4px;opacity:.75}
+.wb-day.idle i{background:var(--line-2);opacity:.35}
+.wb-cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) var(--rail-w);gap:20px}
+.wb-rail{background:var(--surface);border-left:1px solid var(--line);padding:18px 18px}
+
+/* 手机端 */
+.ph-status{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 22px 5px;font-size:10px;color:var(--ink-3)}
+.ph-head{padding:8px 18px 0;display:flex;align-items:baseline;gap:9px}
+.ph-head h2{font-family:var(--font-display);font-size:24px;font-weight:400}
+.ph-head span{margin-left:auto;font-size:10px;color:var(--ink-3)}
+.ph-seg{display:flex;gap:4px;padding:14px 16px 8px}
+.ph-seg span{flex:1;height:29px;line-height:29px;text-align:center;border-radius:8px;font-size:11.5px;color:var(--ink-2);background:var(--sunken)}
+.ph-seg .on{background:var(--accent);color:#fff}
+.ph-sum{margin:6px 16px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--elev);display:flex;align-items:center;gap:10px}
+.ph-sum b{font-size:12px}
+.ph-sum span{font-size:10.5px;color:var(--ink-3);margin-left:auto}
+.ph-list{padding:0 16px;display:flex;flex-direction:column;overflow:hidden}
+.ph-ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:9px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
+.ph-ev .t{font-family:var(--font-num);font-size:10px;color:var(--ink-3);padding-top:2px}
+.ph-ev .h{font-size:12.5px;font-weight:600;line-height:1.4}
+.ph-ev .s{font-size:10px;color:var(--ink-3);margin-top:2px}
+.ph-ev .m-check{margin-top:1px}
+.ph-capture{margin:10px 16px 8px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--elev);display:flex;align-items:center;padding:0 12px;color:var(--ink-3);font-size:11.5px;gap:8px}
+.ph-capture kbd{margin-left:auto;font-family:var(--font-num);font-size:9px;border:1px solid var(--line);border-radius:4px;padding:1px 4px}
+.ph-tabs{margin-top:auto;height:56px;display:flex;border-top:1px solid var(--line);background:var(--surface);padding-bottom:6px}
+.ph-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:9px;color:var(--ink-3);letter-spacing:.04em}
+.ph-tab.on{color:var(--accent)}
+.ph-tab i{width:15px;height:15px;border:1.4px solid currentColor;border-radius:4px;display:block}
+
+/* 组件与状态演示面 */
+.demo-sheet{background:var(--bg);border:1px solid var(--g-line);border-radius:10px;padding:18px;color:var(--ink-1);display:flex;flex-direction:column;gap:12px;min-height:150px}
+.demo-sheet .m-label{color:var(--ink-3)}
+.demo-title{font-size:10px;letter-spacing:.2em;color:var(--ink-3);margin-bottom:2px}
+.cz-li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:9px;align-items:center;padding:8px 9px;border-radius:8px;border:1px solid transparent;font-size:12px}
+.cz-li small{font-size:10px;color:var(--ink-3);display:block}
+.cz-li.hover{background:var(--sunken)}
+.cz-li.on{background:var(--accent-soft);border-color:var(--line)}
+.cz-li.done .tt{text-decoration:line-through;color:var(--ink-3)}
+.cz-swatch-note{font-size:11.5px;color:var(--ink-2);line-height:1.7}
+
+/* 响应式说明 */
+.bp-list{display:flex;flex-direction:column;gap:9px}
+.bp{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;font-size:12px;color:var(--ink-2)}
+.bp b{font-family:var(--font-num);font-size:10.5px;color:var(--g-ink);letter-spacing:.05em}
+</style>
+</head>
+<body data-scheme="chenzhi">
+
+<header class="topbar">
+  <a class="brand" href="index.html"><i></i>几微 · 风格方案</a>
+  <nav class="tabs">
+    <a href="01-chenzhi.html" class="on">01 澄纸</a>
+    <a href="02-zhiye.html">02 织夜</a>
+    <a href="03-lianyi.html">03 涟漪</a>
+    <a href="04-yutu.html">04 舆图</a>
+    <a href="05-fengxian.html">05 锋线</a>
+  </nav>
+  <a class="back" href="index.html">总览 ↗</a>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <p class="kicker"><i></i>方案 一 / SCHEME 01</p>
+    <h1>澄纸<em>PAPER WEAVE · 纸面经纬</em></h1>
+    <p class="lede">
+      以暖灰纸面和细分隔线组织一天。界面像一本摊开的手账：课程是压在纸上的色线，事项是可以勾掉的一行，
+      助手只在需要时递来一张草稿。<b>不追求视觉冲击，追求第二天还愿意打开</b>。
+    </p>
+    <ul class="hero-tags">
+      <li>延续现有基线</li><li>阅读优先</li><li>低视觉噪音</li><li>三端实现成本最低</li><li>日间 / 室内光环境</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">01</span><h2>定位</h2><p>适合把几微当作长期工作台、而非一次性打卡工具的人</p></div>
+    <div class="cols four">
+      <div class="panel spec">
+        <h3>核心设计理念</h3>
+        <p><b>纸面即工作面。</b>只用三层纸面层次、1px 细线和一个靛蓝强调色完成全部信息分级；动效只表达进入、完成与安排，不做持续装饰。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用场景</h3>
+        <p>课程表阅读、事项整理、长文笔记、周复盘与资料沉淀；白天、室内、长时间连续使用。</p>
+      </div>
+      <div class="panel spec">
+        <h3>适用人群</h3>
+        <p>大学生、教师、研究者与长期使用者；对“工具感”敏感、反感花哨的成年人；需要打印或投屏的场景。</p>
+      </div>
+      <div class="panel spec">
+        <h3>与产品的关系</h3>
+        <p>直接深化现有 <b>澄纸 / 墨夜</b>。保留七种布局、十七套主题与用户偏好，属于<b>零迁移</b>方案，风险最低。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">02</span><h2>色彩系统</h2><p>暖灰纸面 + 靛蓝线头，状态色只出现在真正需要区分的地方</p></div>
+    <div class="sw-grid">
+      <div class="sw"><i style="background:#f1efe9"></i><div><b>canvas 画布</b><span>#F1EFE9</span><em>工作面底色</em></div></div>
+      <div class="sw"><i style="background:#faf9f7"></i><div><b>surface 面板</b><span>#FAF9F7</span><em>侧栏、面板</em></div></div>
+      <div class="sw"><i style="background:#ffffff"></i><div><b>elev 纸面</b><span>#FFFFFF</span><em>字段、浮层、卡片</em></div></div>
+      <div class="sw"><i style="background:#edecea"></i><div><b>sunken 凹面</b><span>#EDECEA</span><em>悬停、标签底</em></div></div>
+      <div class="sw"><i style="background:#dbdad9"></i><div><b>line 分隔线</b><span>#DBDAD9</span><em>内容分隔</em></div></div>
+      <div class="sw"><i style="background:#b7b6b4"></i><div><b>line-strong 轮廓</b><span>#B7B6B4</span><em>字段边界</em></div></div>
+      <div class="sw"><i style="background:#1b1d21"></i><div><b>ink-1 正文</b><span>#1B1D21</span><em>标题与正文</em></div></div>
+      <div class="sw"><i style="background:#515254"></i><div><b>ink-2 次要</b><span>#515254</span><em>说明文字</em></div></div>
+      <div class="sw"><i style="background:#75767a"></i><div><b>ink-3 元信息</b><span>#75767A</span><em>时间、占位</em></div></div>
+      <div class="sw"><i style="background:#3a4a93"></i><div><b>accent 靛蓝</b><span>#3A4A93</span><em>主按钮、选中线头</em></div></div>
+      <div class="sw"><i style="background:#ebebef"></i><div><b>accent-soft</b><span>#EBEBEF</span><em>选中底色</em></div></div>
+      <div class="sw"><i style="background:#167a54"></i><div><b>ok 完成</b><span>#167A54</span><em>完成、成功</em></div></div>
+      <div class="sw"><i style="background:#c13041"></i><div><b>bad 警示</b><span>#C13041</span><em>截止、删除</em></div></div>
+      <div class="sw"><i style="background:#8c6313"></i><div><b>warn 提醒</b><span>#8C6313</span><em>假设、提醒</em></div></div>
+    </div>
+    <div class="panel" style="margin-top:14px;overflow:auto">
+      <table class="tokens">
+        <tr><th>语义令牌</th><th>取值</th><th>使用范围</th><th>禁止</th></tr>
+        <tr><td><code>--bg / --surface / --elev</code></td><td>三层暖灰纸面</td><td>画布 → 面板 → 字段与浮层</td><td>不用透明度模拟层级</td></tr>
+        <tr><td><code>--line / --line-2</code></td><td>#DBDAD9 / #B7B6B4</td><td>1px 分隔与字段轮廓</td><td>不用阴影替代分隔线</td></tr>
+        <tr><td><code>--accent / --accent-soft</code></td><td>#3A4A93 / #EBEBEF</td><td>主按钮、选中导航、焦点线头</td><td>不做大面积色块铺底</td></tr>
+        <tr><td><code>--ok / --bad / --warn</code></td><td>完成 / 截止 / 提醒</td><td>状态文字 + 细边或短横线</td><td>不能只靠颜色表达状态</td></tr>
+        <tr><td>课程色线</td><td>八色低饱和</td><td>课次左侧 3px 竖线与底部线段</td><td>不恢复整块高饱和色底</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">03</span><h2>字体层级</h2><p>本地系统字体栈，不加载网络字体；数字等宽，正文 13/20</p></div>
+    <div class="panel">
+      <div class="type-row"><span class="t-name">DISPLAY / 日期</span><span class="t-demo" style="font-family:var(--font-display);font-size:31px;line-height:1.1">12 月 13 日</span><span class="t-spec">31 / 34 · 400 · -.01em</span></div>
+      <div class="type-row"><span class="t-name">TITLE / 页面</span><span class="t-demo" style="font-size:22px;font-weight:600;letter-spacing:-.01em">今天 · 第 15 周</span><span class="t-spec">22 / 30 · 600</span></div>
+      <div class="type-row"><span class="t-name">SECTION / 面板</span><span class="t-demo" style="font-size:15px;font-weight:600">给导师回信</span><span class="t-spec">15 / 22 · 600</span></div>
+      <div class="type-row"><span class="t-name">BODY / 正文</span><span class="t-demo">确认中期检查的时间，并附上第三阶段材料。</span><span class="t-spec">13 / 20 · 400</span></div>
+      <div class="type-row"><span class="t-name">META / 元信息</span><span class="t-demo" style="font-size:12px;color:var(--ink-3)">截止今天 15:00 · 毕业论文</span><span class="t-spec">12 / 18 · 400</span></div>
+      <div class="type-row"><span class="t-name">LABEL / 标签</span><span class="t-demo" style="font-size:11px;letter-spacing:.16em;color:var(--ink-3)">第 15 周 · 周六</span><span class="t-spec">11 / 16 · .16em</span></div>
+      <div class="type-row"><span class="t-name">NUM / 数字</span><span class="t-demo m-num" style="font-size:13px">08:00 &nbsp;4/7 &nbsp;2 小时 40 分</span><span class="t-spec">tabular-nums · 等宽</span></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">04</span><h2>间距、圆角与层次</h2><p>以 4px 为基准；圆角克制，阴影几乎不参与信息表达</p></div>
+    <div class="cols two">
+      <div class="panel">
+        <div class="demo-title">SPACING SCALE · 4px 基准</div>
+        <div class="scale-row">
+          <div class="unit"><b style="width:4px;height:4px"></b><span>4</span></div>
+          <div class="unit"><b style="width:8px;height:8px"></b><span>8</span></div>
+          <div class="unit"><b style="width:12px;height:12px"></b><span>12</span></div>
+          <div class="unit"><b style="width:16px;height:16px"></b><span>16</span></div>
+          <div class="unit"><b style="width:24px;height:24px"></b><span>24</span></div>
+          <div class="unit"><b style="width:32px;height:32px"></b><span>32</span></div>
+          <div class="unit"><b style="width:48px;height:48px"></b><span>48</span></div>
+          <div class="unit"><b style="width:64px;height:64px"></b><span>64</span></div>
+        </div>
+        <p class="cz-swatch-note" style="margin-top:14px">行内 4–8，组件内 12–16，区块间 24–32，页面留白 26–40。</p>
+      </div>
+      <div class="panel">
+        <div class="demo-title">RADIUS · 6 / 8 / 10 / 14 / 18</div>
+        <div class="radius-row">
+          <div class="unit"><i style="border-radius:6px"></i><span>xs 6</span></div>
+          <div class="unit"><i style="border-radius:8px"></i><span>sm 8</span></div>
+          <div class="unit"><i style="border-radius:10px"></i><span>md 10</span></div>
+          <div class="unit"><i style="border-radius:14px"></i><span>lg 14</span></div>
+          <div class="unit"><i style="border-radius:18px"></i><span>xl 18</span></div>
+        </div>
+        <p class="cz-swatch-note" style="margin-top:14px">按钮 8、字段 10、卡片 14、弹层 18；复选框 50%，与事项行圆点一致。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">05</span><h2>组件样式</h2><p>同一套原生字段与命令的视觉封装，不新增组件库</p></div>
+    <div class="cols three">
+      <div class="demo-sheet">
+        <div class="demo-title">BUTTONS</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="m-btn primary">新建事项</span><span class="m-btn">次要</span><span class="m-btn ghost">取消</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><span class="m-btn sm">小号 26</span><span class="m-btn sm is-disabled">已停用</span></div>
+        <p class="m-meta">主按钮 30 / 26 两档；悬停亮度 .97，按下内阴影 1px。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FIELDS</div>
+        <div class="m-input">标题</div>
+        <div class="m-input is-focus">给导师回信</div>
+        <div class="m-input" style="border-color:var(--bad);color:var(--ink-2);box-shadow:0 0 0 3px #f5e7e7">截止时间不能为空</div>
+        <p class="m-meta" style="color:var(--bad)">错误 = 红边 + 文字说明，不只变色。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">CHIPS / TAGS</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="m-chip">今天 6</span><span class="m-chip line">课程 3</span><span class="m-chip line">事项 3</span><span class="m-tag">来源 · 邮件</span></div>
+        <div class="m-div"></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="m-tag" style="background:#e6f0ea;color:#167a54">已完成</span><span class="m-tag" style="background:#f5e7e7;color:#c13041">截止</span><span class="m-tag" style="background:#f3eee3;color:#8c6313">提醒</span></div>
+        <p class="m-meta">标签高度 18–22，颜色只做辅助。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">LIST ROW</div>
+        <div class="cz-li hover"><span class="m-check"></span><span><span class="tt">与沈岳吃午饭</span><small>12:10 · 生活 · 50 分钟</small></span><span class="m-tag">事项</span></div>
+        <div class="cz-li on"><span class="m-check"></span><span><span class="tt">给导师回信</span><small>15:00 · 毕业论文</small></span><span class="m-tag">选中</span></div>
+        <div class="cz-li done"><span class="m-check done"></span><span><span class="tt">提交实验记录</span><small>09:20 已完成</small></span><span class="m-tag">撤销</span></div>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">CARD / COURSE</div>
+        <div class="cz-card" style="padding:11px 12px">
+          <div class="m-label">08:00 – 09:40</div>
+          <div style="display:flex;align-items:center;gap:7px;margin-top:4px;font-size:12.5px;font-weight:600"><span style="width:3px;height:12px;border-radius:2px;background:#3a4a93"></span>高等数学</div>
+          <div class="m-meta" style="margin-top:2px">教 2-201 · 张明 · 第 3–16 周</div>
+        </div>
+        <p class="m-meta">课程卡保留真实网格定位，不做无语义的展示卡。</p>
+      </div>
+      <div class="demo-sheet">
+        <div class="demo-title">FEEDBACK</div>
+        <div class="m-toast"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>已加入今天<u>撤销</u></div>
+        <div class="m-toast" style="border-color:#f0d6d9"><span style="width:6px;height:6px;border-radius:50%;background:var(--bad)"></span>保存失败，已保留草稿</div>
+        <p class="m-meta">完成 Toast 停留 5 秒；失败必须说明数据仍在。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">06</span><h2>电脑端设计稿</h2><p>1440 × 900 · 左导航 / 中时间线 / 右详情 / 底部状态线</p></div>
+    <div class="device">
+      <div class="device-cap"><b>电脑端 · 主界面「今天」</b><span>1440 × 900 · Electron 原生 HTML/CSS</span><em>导航 224 / 内容自适应 / 详情 300 / 状态栏 32</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">几微 · 我的工作空间 · 今天</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport">
+          <div class="stage desktop">
+            <div class="m-app">
+              <div class="m-body">
+                <aside class="m-side cz-side">
+                  <div class="cz-brand"><span class="cz-mark">几</span><div><b>几微</b><span>JEEWEAVE</span></div></div>
+                  <nav class="cz-nav">
+                    <p class="m-label">时间</p>
+                    <a class="m-navitem on"><span class="dot"></span>今天<span class="cnt">6</span></a>
+                    <a class="m-navitem"><span class="dot"></span>日历</a>
+                    <a class="m-navitem"><span class="dot"></span>事项<span class="cnt">28</span></a>
+                    <a class="m-navitem"><span class="dot"></span>课程表</a>
+                    <p class="m-label">记录</p>
+                    <a class="m-navitem"><span class="dot"></span>笔记<span class="cnt">12</span></a>
+                    <a class="m-navitem"><span class="dot"></span>对象<span class="cnt">8</span></a>
+                    <a class="m-navitem"><span class="dot"></span>收件箱<span class="cnt">3</span></a>
+                    <p class="m-label">协助</p>
+                    <a class="m-navitem"><span class="dot"></span>助手</a>
+                    <a class="m-navitem"><span class="dot"></span>设置</a>
+                  </nav>
+                  <div class="cz-side-foot"><span class="cz-dot"></span>本地工作空间 · 已保存</div>
+                </aside>
+
+                <div class="m-main">
+                  <header class="m-top">
+                    <div class="cz-crumb">我的工作空间 <i>/</i> <b>今天</b></div>
+                    <div class="cz-search">查找事项、笔记或命令 <kbd>Ctrl K</kbd></div>
+                    <button class="m-btn ghost sm">助手</button>
+                    <button class="m-btn primary sm">新建</button>
+                  </header>
+
+                  <div class="cz-main">
+                    <div class="cz-head">
+                      <div>
+                        <p class="m-label">第 15 周 · 周六</p>
+                        <h2 class="cz-date">12 月 13 日</h2>
+                      </div>
+                      <div class="cz-filters"><span class="m-chip">全部 6</span><span class="m-chip line">课程 3</span><span class="m-chip line">事项 3</span></div>
+                    </div>
+
+                    <div class="cz-cols">
+                      <section class="cz-timeline">
+                        <div class="cz-ev course" style="--c:#3a4a93">
+                          <span class="t">08:00</span><span class="rule"></span>
+                          <div><div class="h">高等数学</div><div class="s">教 2-201 · 张明 · 第 3–16 周<span class="m-tag">课程</span></div></div>
+                        </div>
+                        <div class="cz-ev course" style="--c:#3f7a6a">
+                          <span class="t">10:00</span><span class="rule"></span>
+                          <div><div class="h">数据结构</div><div class="s">教 4-108 · 李婷 · 单周<span class="m-tag">课程</span></div></div>
+                        </div>
+                        <div class="cz-ev over">
+                          <span class="t">11:30</span><span class="rule"></span>
+                          <div><div class="h"><span class="m-check done"></span>取快递</div><div class="s">已完成 11:42 · 生活</div></div>
+                        </div>
+                        <div class="cz-ev">
+                          <span class="t">12:10</span><span class="rule"></span>
+                          <div><div class="h"><span class="m-check"></span>与沈岳吃午饭</div><div class="s">50 分钟 · 生活 · 他说想聊实习</div></div>
+                        </div>
+                        <div class="cz-ev">
+                          <span class="t">15:00</span><span class="rule"></span>
+                          <div><div class="h"><span class="m-check"></span>给导师回信</div><div class="s">截止今天 15:00 · 毕业论文 · <span style="color:var(--bad)">剩 40 分</span></div></div>
+                        </div>
+                        <div class="cz-ev">
+                          <span class="t">16:30</span><span class="rule"></span>
+                          <div><div class="h">中期报告 · 第 2/4 阶段</div><div class="s"><span class="cz-prog"><i></i></span>周五前完成初稿 · 毕业论文</div></div>
+                        </div>
+                        <div class="cz-ev">
+                          <span class="t">19:00</span><span class="rule"></span>
+                          <div><div class="h">竞赛报名截止</div><div class="s">来源：群消息 · 竞赛 2026 <span class="m-tag" style="background:#f3eee3;color:#8c6313">提醒</span></div></div>
+                        </div>
+                      </section>
+
+                      <aside class="cz-aside">
+                        <div class="cz-card cz-now">
+                          <div class="m-label">此刻</div>
+                          <div class="big">14:20<span>周六</span></div>
+                          <div class="next"><span class="m-check"></span>下一件 <b>15:00 给导师回信</b></div>
+                          <button class="m-btn sm" style="align-self:flex-start">打开原事项</button>
+                        </div>
+                        <div class="cz-card">
+                          <div style="display:flex;align-items:center;gap:8px"><span class="m-label">待安排</span><span class="m-meta" style="margin-left:auto">3</span></div>
+                          <div class="cz-mini" style="margin-top:6px">整理竞赛材料<span class="m-tag">本周</span></div>
+                          <div class="cz-mini">复习第 6 章<span class="m-tag">未定</span></div>
+                          <div class="cz-mini">回执确认<span class="m-tag">待定</span></div>
+                        </div>
+                        <div class="cz-card">
+                          <div style="display:flex;align-items:center;gap:8px"><span class="m-label">收件箱</span><span class="m-meta" style="margin-left:auto">3 条</span></div>
+                          <div class="cz-mini" style="margin-top:6px">组会通知（群）<span class="m-tag">未整理</span></div>
+                          <div class="cz-mini">报名表链接（网页）<span class="m-tag">未整理</span></div>
+                          <div class="cz-mini">导师邮件（邮件）<span class="m-tag">已关联</span></div>
+                          <button class="m-btn sm" style="margin-top:9px">逐条整理</button>
+                        </div>
+                      </aside>
+                    </div>
+                  </div>
+                </div>
+
+                <aside class="m-rail cz-rail">
+                  <div class="cz-rail-head">
+                    <div>
+                      <h4>给导师回信</h4>
+                      <div class="m-meta">事项 · 毕业论文 · 今天 15:00 截止</div>
+                    </div>
+                    <span class="x">✕</span>
+                  </div>
+                  <div class="cz-rail-body">
+                    <div class="cz-field"><span>截止</span><b style="color:var(--bad)">今天 15:00</b></div>
+                    <div class="cz-field"><span>执行</span><b>今天 15:00 – 15:20</b></div>
+                    <div class="cz-field"><span>对象</span><b>毕业论文</b></div>
+                    <div class="cz-field"><span>来源</span><b>邮件 · 12 月 11 日</b></div>
+                    <div class="m-div"></div>
+                    <div class="cz-note">确认中期检查时间，并附上第三阶段材料清单。老师提到下周三前给答复。</div>
+                    <div class="cz-ai">
+                      <div class="ai-top"><span class="cz-mark" style="width:18px;height:18px;border-radius:6px;font-size:10px">AI</span><b>助手草稿</b><span style="margin-left:auto">3 条来源</span></div>
+                      <div class="ai-body">已从邮件与组会通知整理出：回信正文、材料清单、下周三提醒。不会自动写入。</div>
+                      <div class="ai-act"><button class="m-btn sm primary">逐条确认</button><button class="m-btn sm">先放着</button></div>
+                    </div>
+                  </div>
+                  <div class="cz-rail-foot"><button class="m-btn primary sm" style="flex:1">完成</button><button class="m-btn sm">改期</button></div>
+                </aside>
+              </div>
+
+              <footer class="m-bottom">
+                <span>已保存到本地 · 12:04</span><span>今天 6 件</span><span>未整理 3</span>
+                <span style="margin-left:auto">助手就绪</span><span>Ctrl K 命令</span><span>本地优先</span>
+              </footer>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">07</span><h2>网页端设计稿</h2><p>1920 × 1080 · 内容区 1180 居中，用周条与三栏吸收宽屏</p></div>
+    <div class="device">
+      <div class="device-cap"><b>网页端 · 标准浏览器 1920</b><span>1920 × 1080 · React / PWA</span><em>侧栏 240 / 内容 1180 / 详情 300</em></div>
+      <div class="frame">
+        <div class="frame-bar"><div class="lights"><i></i><i></i><i></i></div><div class="addr">ZWeave 本地预览 · 今天</div><span style="font-size:10px">— ▢ ✕</span></div>
+        <div class="viewport web">
+          <div class="stage web">
+            <div class="m-app">
+              <header class="wb-top">
+                <span class="cz-mark">几</span><span class="wb-brand">几微</span>
+                <nav class="wb-nav"><a class="on">今天</a><a>日历</a><a>事项</a><a>课程表</a><a>对象</a><a>笔记</a><a>助手</a></nav>
+                <div class="cz-search">查找事项、笔记或命令 <kbd>Ctrl K</kbd></div>
+                <button class="m-btn primary sm">新建</button>
+                <span class="m-avatar">A</span>
+              </header>
+              <div class="wb-shell">
+                <aside class="wb-side">
+                  <nav class="cz-nav">
+                    <p class="m-label">本周</p>
+                    <a class="m-navitem on"><span class="dot"></span>第 15 周<span class="cnt">12/8–12/14</span></a>
+                    <a class="m-navitem"><span class="dot"></span>第 14 周</a>
+                    <a class="m-navitem"><span class="dot"></span>第 13 周</a>
+                    <p class="m-label">对象</p>
+                    <a class="m-navitem"><span class="dot"></span>毕业论文<span class="cnt">9</span></a>
+                    <a class="m-navitem"><span class="dot"></span>竞赛 2026<span class="cnt">4</span></a>
+                    <a class="m-navitem"><span class="dot"></span>高等数学<span class="cnt">6</span></a>
+                    <p class="m-label">记录</p>
+                    <a class="m-navitem"><span class="dot"></span>收件箱<span class="cnt">3</span></a>
+                    <a class="m-navitem"><span class="dot"></span>笔记<span class="cnt">12</span></a>
+                    <a class="m-navitem"><span class="dot"></span>提醒<span class="cnt">2</span></a>
+                  </nav>
+                  <div class="cz-side-foot"><span class="cz-dot"></span>本地工作空间</div>
+                </aside>
+
+                <div class="wb-main">
+                  <div class="wb-main-inner">
+                    <div class="cz-head">
+                      <div><p class="m-label">第 15 周 · 周六</p><h2 class="cz-date">12 月 13 日</h2></div>
+                      <div class="cz-filters"><span class="m-chip">今天 6</span><span class="m-chip line">课程 3</span><span class="m-chip line">事项 3</span></div>
+                    </div>
+                    <div class="wb-week">
+                      <div class="wb-day"><em>周一</em><b>8</b><i style="width:40%"></i></div>
+                      <div class="wb-day"><em>周二</em><b>9</b><i style="width:64%"></i></div>
+                      <div class="wb-day"><em>周三</em><b>10</b><i style="width:52%"></i></div>
+                      <div class="wb-day"><em>周四</em><b>11</b><i style="width:70%"></i></div>
+                      <div class="wb-day"><em>周五</em><b>12</b><i style="width:46%"></i></div>
+                      <div class="wb-day on"><em>周六</em><b>13</b><i style="width:58%"></i></div>
+                      <div class="wb-day idle"><em>周日</em><b>14</b><i style="width:18%"></i></div>
+                    </div>
+                    <div class="wb-cols">
+                      <section class="cz-timeline">
+                        <div class="cz-ev course" style="--c:#3a4a93"><span class="t">08:00</span><span class="rule"></span><div><div class="h">高等数学</div><div class="s">教 2-201 · 张明<span class="m-tag">课程</span></div></div></div>
+                        <div class="cz-ev course" style="--c:#3f7a6a"><span class="t">10:00</span><span class="rule"></span><div><div class="h">数据结构</div><div class="s">教 4-108 · 李婷<span class="m-tag">课程</span></div></div></div>
+                        <div class="cz-ev"><span class="t">12:10</span><span class="rule"></span><div><div class="h"><span class="m-check"></span>与沈岳吃午饭</div><div class="s">50 分钟 · 生活</div></div></div>
+                        <div class="cz-ev"><span class="t">15:00</span><span class="rule"></span><div><div class="h"><span class="m-check"></span>给导师回信</div><div class="s">截止今天 15:00 · 毕业论文</div></div></div>
+                        <div class="cz-ev"><span class="t">16:30</span><span class="rule"></span><div><div class="h">中期报告 · 第 2/4 阶段</div><div class="s"><span class="cz-prog"><i></i></span>周五前初稿</div></div></div>
+                        <div class="cz-ev"><span class="t">19:00</span><span class="rule"></span><div><div class="h">竞赛报名截止</div><div class="s">来源：群消息 <span class="m-tag" style="background:#f3eee3;color:#8c6313">提醒</span></div></div></div>
+                      </section>
+                      <section style="display:flex;flex-direction:column;gap:12px;min-height:0">
+                        <div class="cz-card cz-now">
+                          <div class="m-label">此刻</div>
+                          <div class="big">14:20</div>
+                          <div class="next"><span class="m-check"></span>下一件 <b>15:00 给导师回信</b></div>
+                        </div>
+                        <div class="cz-card" style="flex:1">
+                          <div class="m-label">周末待安排</div>
+                          <div class="cz-mini" style="margin-top:8px">整理竞赛材料<span class="m-tag">本周</span></div>
+                          <div class="cz-mini">复习第 6 章<span class="m-tag">未定</span></div>
+                          <div class="cz-mini">回执确认<span class="m-tag">待定</span></div>
+                          <div class="m-div"></div>
+                          <div class="m-label">最近笔记</div>
+                          <div class="cz-mini" style="margin-top:6px">组会纪要 · 12/11<span class="m-tag">论文</span></div>
+                          <div class="cz-mini">竞赛报名要求<span class="m-tag">竞赛</span></div>
+                        </div>
+                      </section>
+                      <aside class="wb-rail">
+                        <div style="display:flex;align-items:flex-start;gap:8px">
+                          <div><h4 style="font-size:13px;font-weight:600">给导师回信</h4><div class="m-meta" style="margin-top:3px">事项 · 毕业论文</div></div>
+                          <span class="x" style="margin-left:auto;color:var(--ink-3)">✕</span>
+                        </div>
+                        <div class="m-div" style="margin:12px 0"></div>
+                        <div style="display:flex;flex-direction:column;gap:10px">
+                          <div class="cz-field"><span>截止</span><b style="color:var(--bad)">今天 15:00</b></div>
+                          <div class="cz-field"><span>执行</span><b>今天 15:00 – 15:20</b></div>
+                          <div class="cz-field"><span>对象</span><b>毕业论文</b></div>
+                        </div>
+                        <div class="cz-note" style="margin-top:12px">确认中期检查时间，并附上第三阶段材料清单。</div>
+                        <button class="m-btn primary" style="width:100%;margin-top:12px">完成</button>
+                        <button class="m-btn" style="width:100%;margin-top:6px">改期</button>
+                      </aside>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <div class="demo-title" style="margin-bottom:10px">RESPONSIVE · 1920 → 390 的收放顺序</div>
+      <div class="bp-list">
+        <div class="bp"><b>≥ 1600</b><span>内容区固定 1180 居中，两侧留白吃掉多余宽度；周条 7 列，详情栏常驻。</span></div>
+        <div class="bp"><b>1280–1599</b><span>内容区随窗口收缩，详情栏降为 280；周条 7 列压缩，日期字号不变。</span></div>
+        <div class="bp"><b>1024–1279</b><span>详情栏改为覆盖式抽屉；主区变两列（时间线 + 待安排）。</span></div>
+        <div class="bp"><b>768–1023</b><span>左侧栏收起为图标栏 68；周条横向滚动。</span></div>
+        <div class="bp"><b>&lt; 768</b><span>改用手机骨架：顶部分段 + 单列列表 + 底栏，详情整页进入。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">08</span><h2>手机端设计稿</h2><p>390 × 844 · 单列阅读，底部四入口，记录常驻在拇指区</p></div>
+    <div class="device">
+      <div class="device-cap"><b>手机端 · 竖版主界面</b><span>390 × 844 · 复用桌面 HTML/CSS</span><em>安全区顶部 44 / 底栏 56</em></div>
+      <div class="phone-shell">
+        <div class="notch"></div>
+        <div class="viewport phone">
+          <div class="stage phone" style="display:flex;flex-direction:column">
+            <div class="ph-status"><span>9:41</span><span>5G ▪ 82%</span></div>
+            <div class="ph-head"><h2>今天</h2><span>12 月 13 日 · 第 15 周</span></div>
+            <div class="ph-seg"><span class="on">今天</span><span>事项</span><span>日历</span></div>
+            <div class="ph-sum"><span class="m-check"></span><b>下一件 15:00 给导师回信</b><span>剩 40 分</span></div>
+            <div class="ph-list">
+              <div class="ph-ev"><span class="t">08:00</span><div><div class="h" style="display:flex;align-items:center;gap:6px"><span style="width:3px;height:10px;border-radius:2px;background:#3a4a93;display:block"></span>高等数学</div><div class="s">教 2-201 · 张明</div></div></div>
+              <div class="ph-ev"><span class="t">10:00</span><div><div class="h" style="display:flex;align-items:center;gap:6px"><span style="width:3px;height:10px;border-radius:2px;background:#3f7a6a;display:block"></span>数据结构</div><div class="s">教 4-108 · 李婷</div></div></div>
+              <div class="ph-ev"><span class="t">12:10</span><div><div class="h">与沈岳吃午饭</div><div class="s">50 分钟 · 生活</div></div><span class="m-check"></span></div>
+              <div class="ph-ev"><span class="t">15:00</span><div><div class="h">给导师回信</div><div class="s" style="color:var(--bad)">截止今天 15:00 · 毕业论文</div></div><span class="m-check"></span></div>
+              <div class="ph-ev"><span class="t">16:30</span><div><div class="h">中期报告 · 2/4 阶段</div><div class="s"><span class="cz-prog"><i></i></span></div></div></div>
+              <div class="ph-ev"><span class="t">19:00</span><div><div class="h">竞赛报名截止</div><div class="s">来源：群消息</div></div><span class="m-tag" style="background:#f3eee3;color:#8c6313">提醒</span></div>
+            </div>
+            <div class="ph-capture">记一条…<kbd>按住说</kbd></div>
+            <div class="ph-tabs">
+              <div class="ph-tab on"><i></i>今天</div>
+              <div class="ph-tab"><i></i>事项</div>
+              <div class="ph-tab"><i></i>对象</div>
+              <div class="ph-tab"><i></i>更多</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">09</span><h2>交互状态示意</h2><p>焦点、完成、拖拽与失败都保留文字或线形提示，不依赖颜色单一通道</p></div>
+    <div class="state-grid">
+      <div class="state"><div class="demo">
+        <span class="m-btn primary">默认</span><span class="m-btn primary is-hover">悬停</span><span class="m-btn primary is-active">按下</span>
+      </div><div class="cap"><b>按钮三态</b>亮度 .97 / 内阴影 1px，不改布局尺寸。</div></div>
+      <div class="state"><div class="demo">
+        <span class="m-btn primary is-focus">键盘焦点</span><span class="m-btn sm is-disabled">禁用</span>
+      </div><div class="cap"><b>焦点与禁用</b>2px 靛蓝外轮廓偏移 3px；禁用用凹面底与 ink-3。</div></div>
+      <div class="state"><div class="demo">
+        <div class="m-input" style="width:100%">标题</div><div class="m-input is-focus" style="width:100%">正在输入</div>
+      </div><div class="cap"><b>字段</b>聚焦改边界并加 3px 焦点晕；标签不消失。</div></div>
+      <div class="state"><div class="demo">
+        <div class="cz-li on" style="width:100%"><span class="m-check"></span><span><span class="tt">给导师回信</span><small>15:00 · 已选中</small></span></div>
+      </div><div class="cap"><b>列表选中</b>accent-soft 底 + 左侧 2px 线头，键盘与鼠标一致。</div></div>
+      <div class="state"><div class="demo">
+        <div class="cz-li done" style="width:100%"><span class="m-check done"></span><span><span class="tt">提交实验记录</span><small>完成 · 可撤销 5 秒</small></span></div>
+      </div><div class="cap"><b>完成</b>勾选 + 划线 + 保留撤销入口，三项同时出现。</div></div>
+      <div class="state"><div class="demo">
+        <div style="width:100%;border:1px dashed var(--line-2);border-radius:10px;padding:10px;background:var(--elev);font-size:11px">
+          <div style="font-weight:600">中期报告</div><div class="m-meta">拖到 周四 19:00 · 松手确认</div>
+        </div>
+      </div><div class="cap"><b>拖拽安排</b>半透明纸片 + 目标时段虚线框，松手前不写数据。</div></div>
+      <div class="state"><div class="demo"><div class="m-toast"><span style="width:6px;height:6px;border-radius:50%;background:var(--ok)"></span>已加入今天<u>撤销</u></div></div><div class="cap"><b>撤销 Toast</b>5 秒后自动消失，Ctrl+Z 只作用于最近一次。</div></div>
+      <div class="state"><div class="demo"><div class="m-empty" style="width:100%"><div style="width:26px;height:1px;background:var(--line-2)"></div><div style="font-size:12px;color:var(--ink-2)">今天没有安排</div><div class="m-meta">从收件箱挑一件，或记一条</div></div></div><div class="cap"><b>空态</b>保留真实日期与入口，不用假数据填充。</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">10</span><h2>可落地性</h2><p>零迁移路径，先桌面验证再同步网页与手机</p></div>
+    <div class="notes">
+      <div class="note"><h3>优势</h3><p>与现有桌面设计系统同源，<b>不需要迁移用户偏好</b>；阅读舒适、长时间不累；打印与投屏可信；三端共用一套令牌。</p></div>
+      <div class="note"><h3>适用人群</h3><p>大学生、教师、研究者与长期沉淀型用户；也适合作为商用与家校场景的默认外观。</p></div>
+      <div class="note"><h3>后续迭代</h3><p>墨夜自动切换、纸纹强度可调、阅读字号联动；对象页可加“相关课程/笔记”索引列；主题市场沿用现有十七套预设。</p></div>
+      <div class="note"><h3>代价与风险</h3><p>差异化弱，年轻用户可能觉得素；深色模式下需要重新校验墨色对比；动效弱，难以形成传播记忆点。</p></div>
+    </div>
+    <div class="panel" style="margin-top:16px;overflow:auto">
+      <table class="tokens">
+        <tr><th>端</th><th>落地方式</th><th>改动范围</th><th>验证</th></tr>
+        <tr><td>电脑端</td><td>沿用 <code>appearanceTokens()</code> 与语义 CSS 变量，补卡片与状态样式</td><td>设计令牌 + 今天/事项/对象三页样式</td><td>现有 240 项桌面单测与隔离界面检查</td></tr>
+        <tr><td>网页端</td><td>同一组语义令牌映射到 Tailwind 主题，1920 内容栅格 1180</td><td>主题变量 + 壳层栅格 + 详情抽屉</td><td>1280 / 1920 / 390 三档浏览器检查</td></tr>
+        <tr><td>手机端</td><td>直接复用桌面 CSS 变量，底栏换成 56px 触摸条</td><td>顶部分段、列表行高、底栏安全区</td><td><code>node mobile/test-ui.mjs</code> 与真机触控</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <footer class="site-foot"><span>几微 · 多端视觉方案 · 01 澄纸</span><span>示例资料均为虚构 · 静态稿未接入业务数据</span></footer>
+</main>
+</body>
+</html>

@@ -216,7 +216,7 @@ function showWindow() {
 }
 function openPrototypeWindow() {
   if (prototypeWindow && !prototypeWindow.isDestroyed()) { prototypeWindow.show(); prototypeWindow.focus(); return; }
-  prototypeWindow = new BrowserWindow({ width: 1440, height: 900, minWidth: 980, minHeight: 680, title: '几微 · JeeWeave', icon: path.join(__dirname, 'assets/app-icon.png'), titleBarStyle: 'hidden', ...(process.platform !== 'darwin' ? { titleBarOverlay: { color:windowAppearance.background, symbolColor:windowAppearance.text, height:36 } } : {}), backgroundColor: windowAppearance.background, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') } });
+  prototypeWindow = new BrowserWindow({ width: 1440, height: 900, minWidth: 980, minHeight: 680, title: '几微 · ZWeave', icon: path.join(__dirname, 'assets/app-icon.png'), titleBarStyle: 'hidden', ...(process.platform !== 'darwin' ? { titleBarOverlay: { color:windowAppearance.background, symbolColor:windowAppearance.text, height:36 } } : {}), backgroundColor: windowAppearance.background, webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') } });
   lifecycle.bindMainWindow(prototypeWindow);
   prototypeWindow.on('closed', () => { prototypeWindow = undefined; });
   prototypeWindow.setMenu(null);
@@ -266,18 +266,18 @@ app.whenReady().then(async () => {
   if (!lock) return;
   // Keep every development entry (normal, debug and prototype) free of native menus.
   Menu.setApplicationMenu(null);
-  const { isModuleAvailable } = await import('./modules.mjs');
+  const { isModuleAvailable } = await import('./src/plugins/modules.mjs');
   chatMonitorAvailable = isModuleAvailable('chat-monitor');
-  const { validateWorkspace, readWorkspaceBackup, prepareWorkspaceRestore } = await import('./workspace-format.mjs');
+  const { validateWorkspace, readWorkspaceBackup, prepareWorkspaceRestore } = await import('./src/workspace/workspace-format.mjs');
   require('./workspace-transfer.cjs').recoverWorkspaceTransfer(storagePaths.root);
   workspaceFile = createWorkspaceFile(storagePaths.root, validateWorkspace);
   reminderPlatform=require('./reminder-platform.cjs').createReminderPlatform({root:storagePaths.root,enabled:()=>workspaceFile.read()?.data?.preferences?.modules?.enabled?.reminders!==false});
   workspaceTransfer = require('./workspace-transfer.cjs').createWorkspaceTransfer({root:storagePaths.root,version:require('../../package.json').version,read:()=>workspaceFile.read(),write:(value,options)=>workspaceFile.write(value,options),readBackup:readWorkspaceBackup,prepare:prepareWorkspaceRestore,reminders:reminderPlatform});
-  const { appearanceTokens, normalizeAppearance } = await import('./appearance.mjs');
+  const { appearanceTokens, normalizeAppearance } = await import('./src/ui/appearance.mjs');
   const preferences = workspaceFile.read()?.data.preferences;
   const tokens = appearanceTokens(normalizeAppearance(preferences?.appearance, preferences?.theme));
   windowAppearance = { background: tokens['--sidebar'], text: tokens['--text'] };
-  const { normalizeChat, normalizeChatEvent, sourceForEvent } = await import('./chat-monitor.mjs');
+  const { normalizeChat, normalizeChatEvent, sourceForEvent } = await import('./src/features/capture/chat-monitor.mjs');
   chatReceiver = createChatReceiver({ root: storagePaths.root, accept: (payload, transport) => {
     const workspace = workspaceFile.read();
     if (!chatMonitorAvailable || workspace?.data.preferences.modules.enabled['chat-monitor'] !== true) return null;
