@@ -1,5 +1,7 @@
 # 最近一次交接
 
+2026-12-15 · 共享层 #12 已合入。[客户端与文档 #13](https://github.com/ArrSk/JeeWeave/pull/13) 首轮 Windows 回归发现旧品牌断言，已按桌面实际展示名更新，隔离运行 workbench-features 通过。最终检查与合并状态见 PR。
+
 2026-12-15 · [停用 Pages](https://github.com/ArrSk/JeeWeave/pull/10) 和[课程提交](https://github.com/ArrSk/JeeWeave/pull/11)已合入。共享层见 [PR #12](https://github.com/ArrSk/JeeWeave/pull/12)。本地通过桌面 300 项、移动 9 项、附件往返、插件 11 项和 CLI 6 项。旧分支保留，未做真机验收或发布安装包。
 
 2026-12-15 · PR #9 的三项检查通过，按 merge commit 合入 main。a7edcc7 与预合并树一致，与 pc b502fb2 再演练无冲突。本地 pc 未切换，未提交改动未纳入演练。工作流与未跟踪的任务模板内容均已在 main，后续集成避免重复提交。下一步分批核对剩余差异，保留原分支，未验证手动发布审批。

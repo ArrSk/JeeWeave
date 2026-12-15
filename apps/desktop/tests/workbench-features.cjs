@@ -238,7 +238,7 @@ app.whenReady().then(async()=>{
   await click('[data-view="plans"]');
   assert.equal(await run(`document.querySelector('#desktop-plan-list').textContent.includes('已核对的报名任务')`),true);
   window.setSize(1280,900);
-  assert.equal(await run(`document.querySelector('.brand').textContent.trim()`),'JeeWeave·几微');
+  assert.equal(await run(`document.querySelector('.brand').textContent.trim()`),'ZWeave·几微');
   assert.equal(await run(`document.querySelector('.brand img').naturalWidth`)>0,true);
   // Collection + ID identifies an item: old stores can legally share an ID.
   await click('[data-task-edit="real-plan"]');
