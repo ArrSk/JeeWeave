@@ -53,6 +53,23 @@ export const homework = {
       return { record, summary };
     }
     api.command('homework.list', { label: '查看作业', run: list });
+    api.command('homework.show', { label: '阅览作业及截止和执行时段', run: list });
+    for (const [id, done, label] of [
+      ['homework.complete', true, '完成作业'],
+      ['homework.reopen', false, '恢复为待完成'],
+    ]) {
+      api.command(id, {
+        label,
+        usage: `/${id} --id 作业编号`,
+        params: { id: recordId },
+        prepare({ id: recordId }) {
+          const current = find(recordId);
+          if (Boolean(current.done) === done) throw Error(done ? '这份作业已经完成。' : '这份作业已是待完成。');
+          return { record: { ...current, done }, summary: `将「${current.title}」标为${done ? '已完成' : '待完成'}。` };
+        },
+        commit: update,
+      });
+    }
     api.command('homework.calendar', {
       label: '按日期查询作业截止与执行安排',
       params: { date: checkDate },

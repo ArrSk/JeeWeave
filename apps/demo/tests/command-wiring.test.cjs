@@ -102,7 +102,7 @@ test('the disabled-feature jump explains itself instead of failing silently', ()
   assert.match(app, /已关闭，已切换到功能管理/, 'go() reports why it redirected')
 })
 
-// 拆分 js/app/ 时踩过的两次回归（见 docs/design/开发问题与经验记录.md §3.1、§3.2）。
+// 拆分 js/app/ 时踩过的两次回归（见 docs/development/开发问题与经验记录.md §3.1、§3.2）。
 // 这里只读源码就能拦住，不需要启动 Electron。
 
 test('single-element $ is never used with collection methods', () => {

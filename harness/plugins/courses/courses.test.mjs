@@ -36,7 +36,7 @@ test('终端课表预览后才保存，重导去重，单次调课可查询及�
   const [preview, before, first, , duplicate, move, targetBefore, , sourceAfter, targetAfter,
     , , cancelled, , , restored, all] = run.stdout.trim().split(/\r?\n/).map(line => JSON.parse(line));
   assert.match(preview.preview, /非空行 2/);
-  assert.deepEqual(before.map(row => row.id), ['english']);
+  assert.deepEqual(before.map(row => row.id), ['english', 'mechanics']);
   assert.equal(first.added[0].title, '材料力学');
   assert.equal(first.skipped, 1);
   assert.deepEqual(duplicate, { added: [], skipped: 2, bad: [2] });

@@ -1,16 +1,16 @@
 # 几微 · 参赛前端 Demo
 
-本目录用于阿里天池高校创造力黑客松的 StudyHack 交付。它是独立的前端演示，与正式 `apps/web/` Web/PWA、`apps/mobile/` Android 和 `apps/desktop/` 桌面应用分开开发和交付。[赛事档案](../../showcases/2026-11-20_StudyHack参赛文档/README.md)
+本目录用于阿里天池高校创造力黑客松的 StudyHack 交付。它是独立的前端演示，与正式 `apps/web/` Web/PWA、`apps/mobile/` Android 和 `apps/desktop/` 桌面应用分开开发和交付。[赛事档案](../../showcases/studyhack/submission/README.md)
 
 | 路径 | 用途 |
 | --- | --- |
-| `jeeweave/workbench/` | 当前参赛工作台，构建到 `/`。`index.html` 管页面结构，`css/` 管样式，`js/app.js` 接线，`js/core.js`、`js/command-core.js`、`js/exam-plan.js` 承担各自的独立逻辑，`js/seed.js` 提供示例数据。 |
-| `jeeweave/concept/` | 旧版概念页，构建到 `/classic/`，供对照和回退。 |
-| `jeeweave/demo/` | 设计说明页面，发布在 `/about/`。 |
-| `jeeweave/teacher/` | 教师体验页，构建到 `/teacher/`。包含虚构调课、命令与表单双向编辑、组件开关和经验清单的操作示例。 |
-| `jeeweave/tests/` | 当前工作台、旧概念页和历史原型的测试。按下文选择入口。 |
-| `jeeweave/archive/` | [未纳入发布的原型和试验](archive/README.md)。 |
-| `jeeweave/dist/` | 本地静态构建产物。构建会重建此目录，由 Git 忽略。 |
+| `apps/demo/workbench/` | 当前参赛工作台，构建到 `/`。`index.html` 管页面结构，`css/` 管样式，`js/app.js` 接线，`js/core.js`、`js/command-core.js`、`js/exam-plan.js` 承担各自的独立逻辑，`js/seed.js` 提供示例数据。 |
+| `apps/demo/concept/` | 旧版概念页，构建到 `/classic/`，供对照和回退。 |
+| `apps/demo/demo/` | 设计说明页面，发布在 `/about/`。 |
+| `apps/demo/teacher/` | 教师体验页，构建到 `/teacher/`。包含虚构调课、命令与表单双向编辑、组件开关和经验清单的操作示例。 |
+| `apps/demo/tests/` | 当前工作台、旧概念页和历史原型的测试。按下文选择入口。 |
+| `apps/demo/archive/` | [未纳入发布的原型和试验](archive/README.md)。 |
+| `apps/demo/dist/` | 本地静态构建产物。构建会重建此目录，由 Git 忽略。 |
 
 ## 教师体验展示
 
@@ -135,7 +135,7 @@ unset admin_password
 在开发电脑的仓库根目录打开 PowerShell，构建并制作上传包。归档仅包含运行文件和静态产物。
 
 ```powershell
-node scripts/build-site.mjs
+node scripts/site/build-site.mjs
 if ($LASTEXITCODE -ne 0) { throw '前端构建失败' }
 $version = 'v20261209-43faa3cf'
 $name = "jeeweave-live-$version.tar.gz"
@@ -327,7 +327,7 @@ curl -fsS --resolve app.example.com:443:127.0.0.1 https://app.example.com/ |
 
 排课时同步提交课程、对象和待安排列表。从旧课表补录作业时，同步提交作业与课程归属。保存失败回滚本次所有变更。撤销作业会移除本次作业，补齐的课表归属可由后续作业复用。
 
-当前开发优先修复 Bug、完善已接通的功能。最终参赛前须实现并验收[评委体验流程](../../showcases/2026-11-20_StudyHack参赛文档/评委体验流程.md)。发布版本与线上验收见[交付记录](../../showcases/2026-11-20_StudyHack参赛文档/delivery.md)。
+当前开发优先修复 Bug、完善已接通的功能。最终参赛前须实现并验收[评委体验流程](../../showcases/studyhack/submission/评委体验流程.md)。发布版本与线上验收见[交付记录](../../showcases/studyhack/submission/delivery.md)。
 
 本地工作台支持编辑项目阶段、从联系人返回对象、按周／月／年翻看消费分析，以及为一位联系人维护多条联系方式。新增附件可在确认前统一选择归属，参赛演示仅保存文件索引。
 

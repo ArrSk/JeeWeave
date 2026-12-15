@@ -24,25 +24,24 @@ function parse(value, predicate, label) {
   return data;
 }
 
+export function expenseSummary(input) {
+  const { costs, period, offset = 0, today, budget } = parse(input, object, '消费分析参数');
+  if (!['week', 'month', 'year'].includes(period) || !Number.isSafeInteger(offset) || Math.abs(offset) > 100
+    || !isDate(today) || !Array.isArray(costs)
+    || !costs.every(row => object(row) && Number.isFinite(row.amount) && isDate(row.date)
+      && (row.category == null || typeof row.category === 'string'))) {
+    throw Error('请提供有效的周期、日期和账目。');
+  }
+  const summary = format.expenseSummary(costs, period, offset, today, budget);
+  return { ...summary, trend: format.expenseBuckets(costs, period, summary.range) };
+}
+
 const commands = {
   'exam.plan': {
     label: '计算复习安排',
     run: input => exam.planExam(parse(input, object, '备考参数')),
   },
-  'expense.summary': {
-    label: '计算支出、预算和支出分类',
-    run(input) {
-      const { costs, period, offset = 0, today, budget } = parse(input, object, '消费分析参数');
-      if (!['week', 'month', 'year'].includes(period) || !Number.isSafeInteger(offset) || Math.abs(offset) > 100
-        || !isDate(today) || !Array.isArray(costs)
-        || !costs.every(row => object(row) && Number.isFinite(row.amount) && isDate(row.date)
-          && (row.category == null || typeof row.category === 'string'))) {
-        throw Error('请提供有效的周期、日期和账目。');
-      }
-      const summary = format.expenseSummary(costs, period, offset, today, budget);
-      return { ...summary, trend: format.expenseBuckets(costs, period, summary.range) };
-    },
-  },
+  'expense.summary': { label: '计算支出、预算和支出分类', run: expenseSummary },
   'review.summary': {
     label: '生成轻复盘和随记草稿',
     run(input) {

@@ -1,6 +1,23 @@
 (function () {
   'use strict';
 
+  var SOURCE_OPTIONS = [
+    ['chat', '群消息'], ['email', '邮件'], ['web', '网页'],
+    ['voice', '语音'], ['photo', '拍照'], ['note', '其他']
+  ];
+
+  function prepareNotice(input, hasObject = () => false) {
+    var text = input.text.trim();
+    if (!text || text.length > 400) throw Error('请填写 1 到 400 字的原文。');
+    var objectId = input.object || '';
+    if (objectId && !hasObject(objectId)) throw Error('所属对象不存在。');
+    var source = input.source || 'note';
+    if (!SOURCE_OPTIONS.some(option => option[0] === source)) throw Error('收件来源无效。');
+    var remark = input.remark?.trim() || '';
+    if (remark.length > 120) throw Error('备注最多 120 字。');
+    return { source: source, text: text, meta: remark || '手动收进 · 今天', type: 'task', objectId: objectId };
+  }
+
   // 设置、备份、收件、模板/复盘与本地账户的入口。
   function install(api) {
     var $ = api.$;
@@ -144,21 +161,8 @@
        25. 收进来：新增一条收件
        ============================================================ */
 
-    var SOURCE_OPTIONS = [
-      ['chat', '群消息'], ['email', '邮件'], ['web', '网页'],
-      ['voice', '语音'], ['photo', '拍照'], ['note', '其他']
-    ];
-
     function prepareInbox(input) {
-      var text = input.text.trim();
-      if (!text || text.length > 400) throw Error('请填写 1 到 400 字的原文。');
-      var objectId = input.object || '';
-      if (objectId && !Object.hasOwn(api.OBJECTS, objectId)) throw Error('所属对象不存在。');
-      var source = input.source || 'note';
-      if (!SOURCE_OPTIONS.some(option => option[0] === source)) throw Error('收件来源无效。');
-      var remark = input.remark?.trim() || '';
-      if (remark.length > 120) throw Error('备注最多 120 字。');
-      return { source: source, text: text, meta: remark || '手动收进 · 今天', type: 'task', objectId: objectId };
+      return prepareNotice(input, id => Object.hasOwn(api.OBJECTS, id));
     }
 
     function saveInbox(fields) {
@@ -296,5 +300,6 @@
     return { openNewInbox: openNewInbox, prepareInbox: prepareInbox, saveInbox: saveInbox };
   }
 
-  window.JWAppSettingsEvents = { install: install };
+  if (typeof module === 'object' && module.exports) module.exports = { prepareNotice };
+  else window.JWAppSettingsEvents = { install: install };
 })();
