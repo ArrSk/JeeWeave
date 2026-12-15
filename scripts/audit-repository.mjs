@@ -53,8 +53,31 @@ for (const file of packageJson.build.files) {
   const code = fs.readFileSync(file, 'utf8');
   for (const match of code.matchAll(/(?:from\s*|require\(|import\()['"](\.[^'"]+)['"]/g)) {
     const target = path.relative(root, path.resolve(path.dirname(file), match[1])).replaceAll('\\', '/');
+    if (file.startsWith('shared/packages/features/') && !target.startsWith('shared/packages/')) {
+      throw Error('Shared business module depends on a client: ' + file + ' -> ' + target);
+    }
     if (!packageJson.build.files.includes(target)) throw Error('Runtime dependency absent from whitelist: ' + target);
   }
+}
+
+// Markdown 链接检查不会覆盖原型的资源引用或文档里的可执行命令。
+let htmlReferences = 0;
+const packaged = new Set(packageJson.build.files);
+const desktopEntry = 'apps/desktop/prototype.html';
+for (const file of files) {
+  if (file === desktopEntry || (file.startsWith('design/') && file.endsWith('.html'))) {
+    const html = fs.readFileSync(file, 'utf8');
+    for (const [, url] of html.matchAll(/<(?:link|script|img|a)\b[^>]*?\s(?:href|src)=["']([^"']+)["']/gi)) {
+      if (/^(?:[a-z]+:|#|\/\/)/i.test(url) || url.includes('${')) continue;
+      const target = path.relative(root, path.resolve(path.dirname(file), decodeURIComponent(url.split(/[?#]/)[0]))).replaceAll('\\', '/');
+      if (!files.includes(target)) throw Error('Missing HTML dependency: ' + file + ' -> ' + target);
+      if (file === desktopEntry && !packaged.has(target)) throw Error('Desktop resource absent from whitelist: ' + target);
+      htmlReferences++;
+    }
+  }
+  if (!file.endsWith('.md') || /^(docs\/(history|archive)\/|showcases\/)/.test(file)) continue;
+  const stale = fs.readFileSync(file, 'utf8').match(/(?:\bnode(?: --test)?|[ -]File)\s+(?:desktop|mobile|web)\/[\w./*-]+/);
+  if (stale) throw Error('Outdated command in ' + file + ': ' + stale[0]);
 }
 
 const bad = files.filter((file) => /(^|\/)(node_modules|\.cache|backups|release|dist|desktop\/data|apps\/desktop\/data|accounts\.local)(\/|$)|\.(?:exe|asar|db|sqlite|key|pfx|pem)$/.test(file));
@@ -65,6 +88,7 @@ console.log(
   JSON.stringify({
     files: files.length,
     localLinks: links,
+    htmlReferences,
     brokenLinks,
     packagingInputs: packageJson.build.files.length,
     indexCoverage: 'directory',

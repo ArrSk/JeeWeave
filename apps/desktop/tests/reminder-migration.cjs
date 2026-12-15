@@ -25,7 +25,7 @@ if(!process.versions.electron){
     for(let i=0;i<150;i++){win=BrowserWindow.getAllWindows().find(w=>!w.isDestroyed());if(win&&await win.webContents.executeJavaScript('Boolean(document.querySelector("#desktop-module-reminders"))').catch(()=>false))break;await wait();}
     assert.ok(win);const errors=[];win.webContents.on('console-message',event=>{if(event.level==='error')errors.push(event.message);});
     const run=code=>win.webContents.executeJavaScript(code),click=selector=>run('document.querySelector('+JSON.stringify(selector)+').click();true');
-    const {emptyWorkspace}=await import('../workspace-format.mjs');
+    const {emptyWorkspace}=await import('../src/workspace/workspace-format.mjs');
     const id='cccccccc-cccc-4ccc-cccc-cccccccccccc',day=new Date().toLocaleDateString('sv-SE');
     const incoming=path.join(output,'incoming.jiwei'),exported=path.join(output,'exported.jiwei');
     const local=await run('jeeWeaveDesktop.assistant("reminder-add",{title:"原注意事项",mode:"attention"})');

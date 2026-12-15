@@ -155,7 +155,7 @@ export function SettingsPage({ onClose, onOpenTimetableSettings, mode = 'sheet' 
         <section>
           <h3 className="mb-2 text-xs font-medium text-muted">关于</h3>
           <p className="text-[11px] leading-relaxed text-muted">
-            几微 · JeeWeave —— 面向大学生的课程表应用。目前提供今天、课程表和计划，
+            几微 · ZWeave —— 面向大学生的课程表应用。目前提供今天、课程表和计划，
             数据全部存在本机，不做任何上传。建议定期到上方「备份与恢复」导出备份。
           </p>
         </section>

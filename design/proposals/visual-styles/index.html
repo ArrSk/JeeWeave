@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>几微 · 多端视觉风格方案 · 总览</title>
+<link rel="stylesheet" href="assets/base.css">
+<style>
+:root{ --m-fs:13px; }
+.hero h1{font-size:clamp(40px,5.4vw,64px)}
+.lede{max-width:74ch}
+
+/* 方案卡 */
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.gallery .card:first-child{grid-column:1 / -1}
+@media(max-width:860px){.gallery{grid-template-columns:1fr}.gallery .card:first-child{grid-column:auto}}
+
+.card{display:block;border:1px solid var(--g-line);border-radius:14px;background:var(--g-panel);overflow:hidden;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--g-line-2);transform:translateY(-2px)}
+.band{height:66px;display:flex}
+.band i{display:block;flex:1}
+.band i.w2{flex:2}
+.card-body{padding:18px 20px 20px}
+.card-top{display:flex;align-items:baseline;gap:10px}
+.card-top .no{font-family:var(--font-num);font-size:10px;letter-spacing:.2em;color:var(--g-ink-3)}
+.card-top h2{font-size:22px;font-weight:600;letter-spacing:.02em}
+.card-top em{font-style:normal;font-size:11px;letter-spacing:.18em;color:var(--g-ink-3);margin-left:auto}
+.card p{font-size:13px;line-height:1.75;color:var(--g-ink-2);margin-top:9px;max-width:60ch}
+.card-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+.card-meta span{font-size:10.5px;color:var(--g-ink-3);border:1px solid var(--g-line);border-radius:4px;padding:2px 7px}
+.card-foot{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--g-line);font-size:11px;color:var(--g-ink-3)}
+.card-foot b{color:var(--g-ink-2);font-weight:500}
+.card-foot .go{margin-left:auto;color:var(--g-ink);font-size:11.5px}
+.card:hover .go{text-decoration:underline;text-underline-offset:3px}
+
+/* 选型 */
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.pick{grid-template-columns:1fr}}
+.pick .panel{padding:18px}
+.pick h3{font-size:12px;font-weight:600;letter-spacing:.04em;margin-bottom:6px}
+.pick .who{font-size:10.5px;letter-spacing:.16em;color:var(--g-ink-3);margin-bottom:10px}
+.pick p{font-size:12.5px;line-height:1.75;color:var(--g-ink-2)}
+.pick p b{color:var(--g-ink)}
+.pick .to{margin-top:12px;font-size:11px;color:var(--g-ink-3)}
+.pick .to a{color:var(--g-ink);border-bottom:1px solid var(--g-line-2);padding-bottom:1px}
+
+/* 路线 */
+.road{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:64px minmax(0,1fr) 210px;gap:18px;padding:16px 0;border-top:1px solid var(--g-line);align-items:start}
+.step:last-child{border-bottom:1px solid var(--g-line)}
+.step .n{font-family:var(--font-num);font-size:10px;letter-spacing:.18em;color:var(--g-ink-3);padding-top:2px}
+.step h3{font-size:13.5px;font-weight:600}
+.step p{font-size:12.5px;color:var(--g-ink-2);line-height:1.75;margin-top:5px}
+.step .out{font-size:11px;color:var(--g-ink-3);text-align:right;line-height:1.7}
+@media(max-width:760px){.step{grid-template-columns:40px minmax(0,1fr)}.step .out{display:none}}
+
+.tips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.tips{grid-template-columns:1fr}}
+</style>
+</head>
+<body data-scheme="index">
+
+<header class="topbar">
+  <a class="brand" href="index.html"><i></i>几微 · 风格方案</a>
+  <nav class="tabs">
+    <a href="01-chenzhi.html">01 澄纸</a>
+    <a href="02-zhiye.html">02 织夜</a>
+    <a href="03-lianyi.html">03 涟漪</a>
+    <a href="04-yutu.html">04 舆图</a>
+    <a href="05-fengxian.html">05 锋线</a>
+  </nav>
+  <a class="back" href="#matrix">对比矩阵 ↓</a>
+</header>
+
+<main class="page">
+
+  <section class="hero">
+    <p class="kicker"><i></i>JEEWEAVE · VISUAL DIRECTIONS</p>
+    <h1>五套方向<em>FIVE DIRECTIONS FOR ONE PRODUCT</em></h1>
+    <p class="lede">
+      几微是本地优先的学习与个人工作台：课程表、事项、对象、笔记、收件箱在同一条数据上生长。
+      它不需要一副“效率工具”的通用脸，所以这次不做换色，而是给出<b>五种不同的世界观</b>——
+      从纸笔到夜航，从水面到地图，从表格到锋线。每套都完整覆盖电脑端、网页端与手机端，
+      并用同一批虚构资料（毕业论文、竞赛、课程、组会）验证跨端一致。
+    </p>
+    <ul class="hero-tags">
+      <li>5 套方案 × 3 端 = 15 张设计稿</li><li>设计令牌驱动，可映射 Tailwind</li><li>纯本地渲染，无外链资源</li><li>示例资料均为虚构</li>
+    </ul>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">01</span><h2>五套方案</h2><p>每页含定位、色彩、字体、间距、组件、三端稿、交互状态与落地说明</p></div>
+    <div class="gallery">
+
+      <a class="card" href="01-chenzhi.html">
+        <div class="band">
+          <i class="w2" style="background:#f1efe9"></i><i style="background:#faf9f7"></i><i style="background:#3a4a93"></i><i style="background:#9a3b4e"></i><i style="background:#dbdad9"></i><i style="background:#1b1d21"></i>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><span class="no">01</span><h2>澄纸</h2><em>PAPER WEAVE</em></div>
+          <p>暖纸底、靛蓝主色、衬线标题。左文字侧栏 + 今天时间线 + 右详情卡，底部一行状态。像一本摊开的手账，安静但不松散。</p>
+          <div class="card-meta"><span>纸感</span><span>衬线标题</span><span>中等密度</span><span>默认外观候选</span></div>
+          <div class="card-foot"><b>适合</b> 大学生日常、长文与笔记并重<span class="go">查看三端稿 ↗</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="02-zhiye.html">
+        <div class="band">
+          <i class="w2" style="background:#14141a"></i><i style="background:#1d1e26"></i><i style="background:#d08a4e"></i><i style="background:#86b3a8"></i><i style="background:#2c2d38"></i><i style="background:#f2ece2"></i>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><span class="no">02</span><h2>织夜</h2><em>NIGHT LOOM</em></div>
+          <p>近黑底、铜橙与青灰。图标栏 72 + 命令条 + 焦点卡 + 候场队列，底部一行状态灯。夜里长时间使用不刺眼，重点只有一个。</p>
+          <div class="card-meta"><span>深色</span><span>低亮度</span><span>焦点优先</span><span>夜间场景</span></div>
+          <div class="card-foot"><b>适合</b> 夜猫子、专注型使用者<span class="go">查看三端稿 ↗</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="03-lianyi.html">
+        <div class="band">
+          <i class="w2" style="background:#f3f8fa"></i><i style="background:#ffffff"></i><i style="background:#2f6f8f"></i><i style="background:#e2725b"></i><i style="background:#dcebf2"></i><i style="background:#16303c"></i>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><span class="no">03</span><h2>涟漪</h2><em>RIPPLE</em></div>
+          <p>冷白水面、湖蓝主色、珊瑚提醒。日轨 + 卡片流 + 对象环，记录条常驻。大圆角与软阴影把“开始使用”的门槛压到最低。</p>
+          <div class="card-meta"><span>明亮</span><span>卡片流</span><span>低门槛</span><span>推广友好</span></div>
+          <div class="card-foot"><b>适合</b> 轻量用户、新手首次体验<span class="go">查看三端稿 ↗</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="04-yutu.html">
+        <div class="band">
+          <i class="w2" style="background:#efe9dc"></i><i style="background:#f7f3e8"></i><i style="background:#4a5a3f"></i><i style="background:#a8452f"></i><i style="background:#d8cfbc"></i><i style="background:#23201a"></i>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><span class="no">04</span><h2>舆图</h2><em>ATLAS</em></div>
+          <p>土纸、墨、苔绿与朱砂。课程是地块，事项是界标，逾期是未闭合的边界。左图例 + 中央图幅 + 右检视，把一周摊成一张可读的地形。</p>
+          <div class="card-meta"><span>纸与测绘</span><span>空间化</span><span>对象优先</span><span>长周期</span></div>
+          <div class="card-foot"><b>适合</b> 研究生、长期项目与周复盘<span class="go">查看三端稿 ↗</span></div>
+        </div>
+      </a>
+
+      <a class="card" href="05-fengxian.html">
+        <div class="band">
+          <i class="w2" style="background:#f6f7f9"></i><i style="background:#ffffff"></i><i style="background:#2457e6"></i><i style="background:#d9480f"></i><i style="background:#e2e5ea"></i><i style="background:#12161c"></i>
+        </div>
+        <div class="card-body">
+          <div class="card-top"><span class="no">05</span><h2>锋线</h2><em>FRONTLINE</em></div>
+          <p>冷灰与纯白、单一蓝、橙只标风险。左对象树 + 高密度表格 + 右检查器 + 底部命令行。一屏 20 条，手不离键盘。</p>
+          <div class="card-meta"><span>高密度</span><span>键盘优先</span><span>专业感</span><span>大屏</span></div>
+          <div class="card-foot"><b>适合</b> 重度用户、期末与项目冲刺<span class="go">查看三端稿 ↗</span></div>
+        </div>
+      </a>
+
+    </div>
+  </section>
+
+  <section class="section" id="matrix">
+    <div class="section-head"><span class="no">02</span><h2>对比矩阵</h2><p>用同一组维度横向比较，避免只凭喜好选型</p></div>
+    <div class="panel" style="overflow:auto">
+      <table class="matrix">
+        <tr>
+          <th>方案</th><th>气质</th><th>主色 / 次色</th><th>信息密度</th><th>学习成本</th><th>典型人群</th><th>实现成本</th><th>主要风险</th>
+        </tr>
+        <tr>
+          <td><a href="01-chenzhi.html">01 澄纸</a></td><td>安静、耐读、像手账</td>
+          <td><span class="sw-mini"><i style="background:#f1efe9"></i><i style="background:#3a4a93"></i><i style="background:#9a3b4e"></i></span>靛蓝 / 绛红</td>
+          <td>中</td><td>低</td><td>大学生、笔记型用户</td><td>低</td><td>偏文气，专业工具感不足</td>
+        </tr>
+        <tr>
+          <td><a href="02-zhiye.html">02 织夜</a></td><td>克制、沉、专注</td>
+          <td><span class="sw-mini"><i style="background:#14141a"></i><i style="background:#d08a4e"></i><i style="background:#86b3a8"></i></span>铜橙 / 青灰</td>
+          <td>中高</td><td>中</td><td>夜间使用者、专注型</td><td>中</td><td>白天与投影环境对比度差</td>
+        </tr>
+        <tr>
+          <td><a href="03-lianyi.html">03 涟漪</a></td><td>轻、亲和、愿意点</td>
+          <td><span class="sw-mini"><i style="background:#f3f8fa"></i><i style="background:#2f6f8f"></i><i style="background:#e2725b"></i></span>湖蓝 / 珊瑚</td>
+          <td>低</td><td>最低</td><td>轻量用户、新手</td><td>低</td><td>密度低，重度用户翻得累</td>
+        </tr>
+        <tr>
+          <td><a href="04-yutu.html">04 舆图</a></td><td>纸感、测绘、有归属</td>
+          <td><span class="sw-mini"><i style="background:#efe9dc"></i><i style="background:#4a5a3f"></i><i style="background:#a8452f"></i></span>苔绿 / 朱砂</td>
+          <td>中高</td><td>最高</td><td>研究生、长期项目</td><td>高</td><td>小字号与拖拽交互的实现成本</td>
+        </tr>
+        <tr>
+          <td><a href="05-fengxian.html">05 锋线</a></td><td>快、准、专业工具</td>
+          <td><span class="sw-mini"><i style="background:#f6f7f9"></i><i style="background:#2457e6"></i><i style="background:#d9480f"></i></span>蓝 / 橙</td>
+          <td>最高</td><td>高</td><td>重度用户、开发者</td><td>中高</td><td>新手压力大，需要精简模式</td>
+        </tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">03</span><h2>选型建议</h2><p>不建议“一套通吃”；更现实的是默认 + 可选 + 专业三层</p></div>
+    <div class="pick">
+      <div class="panel">
+        <div class="who">场景 A · 面向校园推广</div>
+        <h3>默认用涟漪，进阶可切澄纸</h3>
+        <p>第一次打开就要敢记一条。涟漪的低密度与常驻记录条能直接降低流失；<b>澄纸作为“我会认真整理”的升级外观</b>，满足希望长期使用的人。</p>
+        <div class="to">看 03 与 01 的三端稿 → <a href="03-lianyi.html">涟漪</a> / <a href="01-chenzhi.html">澄纸</a></div>
+      </div>
+      <div class="panel">
+        <div class="who">场景 B · 学业与论文为主</div>
+        <h3>主推舆图，配织夜</h3>
+        <p>对象、阶段、周承载量是这类用户的核心信息，舆图把它们变成空间关系；<b>织夜承接夜间写作</b>，两套共用同一套对象与周视图，只是明暗与密度不同。</p>
+        <div class="to">看 04 与 02 的三端稿 → <a href="04-yutu.html">舆图</a> / <a href="02-zhiye.html">织夜</a></div>
+      </div>
+      <div class="panel">
+        <div class="who">场景 C · 重度与专业</div>
+        <h3>默认真线，澄纸做轻量开关</h3>
+        <p>期末周、项目冲刺、外接显示器的人，需要一张能扫的表格与一条命令行。<b>锋线作为“专业模式”</b>，澄纸作为“精简模式”，切换只换呈现、不换数据。</p>
+        <div class="to">看 05 与 01 的三端稿 → <a href="05-fengxian.html">锋线</a> / <a href="01-chenzhi.html">澄纸</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">04</span><h2>落地路线</h2><p>先令牌，再壳层，最后视图；每一步都可单独回退</p></div>
+    <div class="road">
+      <div class="step">
+        <div class="n">STEP 01</div>
+        <div>
+          <h3>抽取语义令牌，不动现有界面</h3>
+          <p>把每套方案的色、字、圆角、间距落成 --bg / --surface / --ink / --accent 等语义变量，先只映射到现有壳层，确认暗色与浅色都能跑通。</p>
+        </div>
+        <div class="out">产出：tokens.css + 映射表<br>风险：低，可随时撤回</div>
+      </div>
+      <div class="step">
+        <div class="n">STEP 02</div>
+        <div>
+          <h3>做一套端到端：先选一套做完三端</h3>
+          <p>建议先做澄纸或涟漪中的一套，把壳层、今天页、记录条、详情栏在三端都改完，验证同一份数据在 1440 / 1920 / 390 下都不溢出、不遮挡。</p>
+        </div>
+        <div class="out">产出：一套完整主题<br>验证：三档宽度 + 键盘遮挡</div>
+      </div>
+      <div class="step">
+        <div class="n">STEP 03</div>
+        <div>
+          <h3>再加第二套，验证令牌是否真的够用</h3>
+          <p>选气质相反的一套（如澄纸 + 织夜）。如果第二套只需改令牌就能完成，说明抽象成立；若大量改结构，说明令牌层级还缺组件层。</p>
+        </div>
+        <div class="out">产出：主题切换能力<br>风险：组件层令牌可能不足</div>
+      </div>
+      <div class="step">
+        <div class="n">STEP 04</div>
+        <div>
+          <h3>视图级差异单独做，不做成主题</h3>
+          <p>舆图的周图幅、锋线的表格与命令行属于<b>视图</b>而非配色，应作为独立视图开发，让任何主题都能选用，避免“选了锋线就只能表格”。</p>
+        </div>
+        <div class="out">产出：视图与主题解耦<br>风险：中，需要先定视图接口</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">05</span><h2>怎么评审这五套</h2><p>先看结构，再看细节；先看自己的真实一周，再看示例假数据</p></div>
+    <div class="tips">
+      <div class="panel spec">
+        <h3>建议的评审顺序</h3>
+        <ul>
+          <li>先看手机端，检查单手操作、关键信息和新增功能的入口。</li>
+          <li>再看电脑端，检查高频操作和多栏布局。</li>
+          <li>最后看网页端 1920，确认大屏不是把桌面稿拉宽。</li>
+          <li>横向对比时只看矩阵，不回到页面，避免被细节带跑。</li>
+        </ul>
+      </div>
+      <div class="panel spec">
+        <h3>建议的评审问题</h3>
+        <ul>
+          <li>这套默认打开时，第一眼能不能回答“我现在该做什么”？</li>
+          <li>一屏之内能不能看到“这周有多满”，而不是逐日点开？</li>
+          <li>想改期、想闭合、想归入对象，需要几次点击？</li>
+          <li>如果只能留一套，最舍不得哪一套的哪一部分？</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><span class="no">06</span><h2>边界说明</h2><p>这些是设计稿，不是已完成的功能</p></div>
+    <div class="notes">
+      <div class="note"><h3>交付范围</h3><p>五个独立 HTML 页面 + 一份共用样式，纯静态、离线可看；未接入任何业务数据，也未改动产品代码。</p></div>
+      <div class="note"><h3>资料性质</h3><p>稿中课程、导师回信、竞赛报名、组会通知等均为<b>虚构示例</b>，用于检验排版与信息层级，不代表真实账号内容。</p></div>
+      <div class="note"><h3>技术约束</h3><p>只用系统字体与 CSS 绘制图形，无外链图片、无网络字体；图标为几何占位，正式落地需替换为项目现有图标集。</p></div>
+      <div class="note"><h3>未覆盖</h3><p>未包含日历月视图、课程表编辑、备份恢复、设置页与引导流程；这些需在选定方向后单独出稿。</p></div>
+    </div>
+  </section>
+
+  <footer class="site-foot"><span>几微 · 多端视觉方案 · 总览</span><span>五套方案 · 十五张设计稿 · 静态稿未接入业务数据</span></footer>
+</main>
+</body>
+</html>

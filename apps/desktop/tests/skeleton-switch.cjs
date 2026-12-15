@@ -265,7 +265,7 @@ if (!process.versions.electron) {
     assert.equal(await run('document.querySelector(".loom-toast").hidden'),true,'撤销后收起撤销条');
     assert.match(await run('document.querySelector(".loom-feedback").textContent'),/已撤销/);
     // P1 2026-11-08：Alt↑↓ 与拖动都按一刻钟平移同一段执行时间，撤销条放回原时段。
-    const { moveStamp } = await import('../item-move.mjs');
+    const { moveStamp } = await import('../src/features/tasks/item-move.mjs');
     const movableSel = '.loom-warp .loom-paper[data-loom-move]:not([data-loom-move=""])';
     assert.ok(await run(`!!document.querySelector('${movableSel}')`),'今天有时间可挪的纸条');
     const moveId = await run(`document.querySelector('${movableSel}').dataset.id`);
@@ -653,7 +653,7 @@ if (!process.versions.electron) {
     await call('reminders.cancel',quiet.id);
     await call('plugins.set','reminders',false);
     assert.equal(await run(`(async()=>{
-      const {installReminderUI}=await import('./reminder-ui.mjs');let release;
+      const {installReminderUI}=await import('./src/ui/reminder-ui.mjs');let release;
       const row={id:'isolated-delay',title:'原提醒',mode:'silent',date:${JSON.stringify(new Date(Date.now()+86400000).toLocaleDateString('sv-SE'))},daily:false,archived:false};
       const ui=installReminderUI({todayPanel:document.createElement('section'),bridge:{assistant:async(action)=>action==='reminders-list'?{ok:true,rows:[row]}:new Promise(resolve=>{release=()=>resolve({ok:true,row});})}});
       try{
@@ -699,7 +699,7 @@ if (!process.versions.electron) {
     // Reference is isolated and read-only; close it before cleanup.
     if(process.env.JEEWEAVE_TEST_NO_CAPTURE!=='1'&&process.env.JEEWEAVE_NEXT002_SHOTS!=='1') {
     const reference=new BrowserWindow({width:1440,height:960,show:false,webPreferences:{offscreen:true,backgroundThrottling:false,contextIsolation:true,sandbox:true,partition:'loom-design-reference'}});
-    await reference.loadFile(path.resolve(__dirname,'../design-lab/jingwei.html'));await sleep(1400);
+    await reference.loadFile(path.resolve(__dirname,'../../../design/prototypes/design-lab/jingwei.html'));await sleep(1400);
     fs.writeFileSync(path.join(dir,'jingwei-reference-1440.png'),(await reference.webContents.capturePage()).toPNG());reference.destroy();
     require('node:child_process').execFileSync('python',['-c',"from PIL import Image,ImageDraw; import sys; from pathlib import Path; p=Path(sys.argv[1]); a=Image.open(p/'jingwei-repaired-today-1440.png').convert('RGB'); b=Image.open(p/'jingwei-reference-1440.png').convert('RGB'); a.thumbnail((720,480)); b.thumbnail((720,480)); c=Image.new('RGB',(1464,520),'white'); c.paste(a,(8,32)); c.paste(b,(736,32)); d=ImageDraw.Draw(c); d.text((8,8),'Current desktop - real service data',fill='black'); d.text((736,8),'Design reference - static demo',fill='black'); c.save(p/'jingwei-comparison.png')",dir],{windowsHide:true});
     }

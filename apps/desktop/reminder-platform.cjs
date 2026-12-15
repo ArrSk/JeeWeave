@@ -24,7 +24,7 @@ function createReminderPlatform({root,scheduler,platform=process.platform,enable
     check();
     if(action==='reminders-list')return {ok:true,rows:rows().map(row=>{let fired=null;try{fired=JSON.parse(fs.readFileSync(path.join(root,'reminder-receipts',row.id+'.json'),'utf8').replace(/^\uFEFF/,''));}catch{}return {...row,lastFired:fired?.fired||row.lastFired||null,delivered:Boolean((!row.mode||row.mode==='timed')&&!row.daily&&(fired?.fired||row.lastFired||0)>=row.at)};})};
     if(action==='reminder-add')return serial(async()=>{
-      const {validateReminder}=await import('./reminder-core.mjs');const intent=validateReminder({action:'reminder',...p});if(intent.action!=='reminder')throw Error('提醒格式无效');
+      const {validateReminder}=await import('../../shared/packages/features/reminders/reminder-core.mjs');const intent=validateReminder({action:'reminder',...p});if(intent.action!=='reminder')throw Error('提醒格式无效');
       const old=rows();if(old.length>=200)throw Error('请先清理旧提醒，最多保留200条');
       const row={id:randomUUID(),title:intent.title,at:intent.at,daily:intent.daily,mode:intent.mode,date:intent.date,archived:false};if(row.mode==='timed')row.taskName=taskName(row.id);
       atomic(rowsFile,JSON.stringify([...old,row],null,2));
@@ -32,7 +32,7 @@ function createReminderPlatform({root,scheduler,platform=process.platform,enable
       return {ok:true,row};
     });
     if(action==='reminder-update')return serial(async()=>{
-      const {validateReminder,reminderRevision}=await import('./reminder-core.mjs');
+      const {validateReminder,reminderRevision}=await import('../../shared/packages/features/reminders/reminder-core.mjs');
       const all=rows(),index=all.findIndex(row=>row.id===p.id),previous=all[index];
       if(!previous)throw Error('提醒已不存在，请重新打开列表。');
       if(typeof p.expected!=='string'||p.expected!==reminderRevision(previous))throw Error('提醒已变化，请重新打开后修改。');

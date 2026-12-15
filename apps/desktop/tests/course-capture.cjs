@@ -7,7 +7,7 @@ app.on('window-all-closed', () => {});
 const timeout = setTimeout(() => { console.error('FAIL: course capture timed out'); app.exit(1); }, 15000);
 const escape = value => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 app.whenReady().then(async () => {
-  const { prepareCapturedCourses } = await import('../course-import.mjs');
+  const { prepareCapturedCourses } = await import('../../../shared/packages/features/courses/course-import.mjs');
   const window = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
   const capture = async html => {
     await window.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);

@@ -97,3 +97,7 @@ verify-report.txt
 /apps/demo/tests/.verify-*.cjs
 /apps/demo/accounts.local/
 /apps/server/accounts.local/
+/apps/cli/data.local/
+
+# 本机 HTML 分享包，设计源文件在 design/ 中维护
+/.trae-html-share-packages/

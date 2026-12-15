@@ -20,7 +20,7 @@ function dataSnapshot() {
 const originalData = dataSnapshot();
 const buildInfo = JSON.parse(fs.readFileSync(path.join(input, 'BUILD-INFO.json'), 'utf8'));
 assert.equal(buildInfo.version, require('../../../package.json').version);
-assert.ok(buildInfo.files.some(file=>file.path==='apps/desktop/calendar-ui.mjs'));
+assert.ok(buildInfo.files.some(file=>file.path==='apps/desktop/src/ui/calendar-ui.mjs'));
 for (const row of fs.readFileSync(path.join(input, 'SHA256SUMS.txt'), 'utf8').trim().split(/\r?\n/)) { const [hash,file]=row.split('  '); assert.equal(require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(input,file))).digest('hex'),hash); }
 assert.deepEqual(originalData, [], 'distribution data folder must be empty before the first real launch');
 const verificationRoot=path.resolve(__dirname,'../.cache/verification');

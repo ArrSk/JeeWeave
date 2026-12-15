@@ -33,7 +33,7 @@ export function BottomNav({ activeId }: { activeId: ModuleId }) {
 
   return <>
     <aside className={'web-sidebar' + (collapsed ? ' is-collapsed' : '')}>
-      <div className="web-wordmark"><strong>JeeWeave <span>· 几微</span></strong></div>
+      <div className="web-wordmark"><strong>ZWeave <span>· 几微</span></strong></div>
       <button type="button" className="web-sidebar-toggle" aria-expanded={!collapsed} aria-label={collapsed ? '展开侧栏' : '收起侧栏'} onClick={() => setCollapsed(!collapsed)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" /></svg>
         <span>收起侧栏</span>

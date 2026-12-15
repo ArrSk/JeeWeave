@@ -37,7 +37,7 @@ data/
 
 开发者“清空所有数据”使用短暂的 `reset-request.json`，包含请求来源进程和工作区 revision；旧进程退出后、profile 和单实例锁初始化前执行。完整活动资料移动到 `backups/before-clear-…/data/`，该备份旁的 reset-manifest.json 记录清单及 complete/rolled-back/recovery-required 状态，原有 backups 不移动；不永久删除文件。请求的主进程来源、开发者开关、确认值和 revision 均检查，清空期间拒绝新业务写入；第二次启动若原进程仍存在则不提前处理。发生移动错误先回滚；未完整成功不加载新空数据覆盖旧资料。重置后的首次初始化跳过历史 profile 迁入，避免刚清空又恢复旧记录。
 
-重置不升级业务 schema。恢复业务 JSON 不恢复登录会话；全量恢复须退出应用后从备份 data 恢复原文件，保留当前 data 副本及历史 backups。测试入口为 `pnpm desktop:test:reset`，使用新建隔离目录实测自动重启，不访问真实 desktop/data。重启顺序依照 [Electron app 文档](https://www.electronjs.org/docs/latest/api/app#apprelaunchoptions)核实。
+重置不升级业务 schema。恢复业务 JSON 不恢复登录会话；全量恢复须退出应用后从备份 data 恢复原文件，保留当前 data 副本及历史 backups。测试入口为 `pnpm desktop:test:reset`，使用新建隔离目录实测自动重启，不访问真实 apps/desktop/data。重启顺序依照 [Electron app 文档](https://www.electronjs.org/docs/latest/api/app#apprelaunchoptions)核实。
 
 推荐在设置中导出 **.jiwei 迁移包**，到新版导入并确认预览；也可直接选择旧版应用/data 文件夹或业务 JSON。旧版不支持导出迁移包时，选择其 data 文件夹即可。只有 profile、尚无 workspace.json 的早期版本，需先在旧版导出 JSON；不猜读 Chromium 内部数据库。
 

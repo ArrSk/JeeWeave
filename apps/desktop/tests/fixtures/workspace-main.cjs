@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 app.disableHardwareAcceleration();
 require('../../main.cjs');
-const timeout = setTimeout(() => { console.error('FAIL: workspace flow timed out'); app.exit(1); }, 45000);
+const timeout = setTimeout(() => { console.error('FAIL: workspace flow timed out'); app.exit(1); }, process.env.JEEWEAVE_WORKSPACE_SLOW_TEST === '1' ? 120000 : 45000);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 app.whenReady().then(async () => {
   let window;
@@ -19,7 +19,7 @@ app.whenReady().then(async () => {
   await wait('!!document.querySelector("#desktop-developer-mode")');
   if(process.env.JEEWEAVE_WORKSPACE_TEST_STAGE==='transfer'){
     const {dialog}=require('electron'),root=process.env.JEEWEAVE_DATA_DIR,evidence=process.env.JEEWEAVE_WORKSPACE_TEST_EVIDENCE;
-    const {emptyWorkspace}=await import('../../workspace-format.mjs');
+    const {emptyWorkspace}=await import('../../src/workspace/workspace-format.mjs');
     const transferFile=path.join(evidence,'fixture.jiwei'),source=path.join(evidence,'old-app','data');
     fs.mkdirSync(path.join(source,'captures/web-captures/a'),{recursive:true});
     fs.writeFileSync(path.join(source,'captures/web-captures/a/page.html'),'虚构原文');

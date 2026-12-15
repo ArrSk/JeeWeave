@@ -60,7 +60,7 @@ if (!process.versions.electron) {
         fs.writeFileSync(path.join(shots, name + '.png'), (await win.webContents.capturePage()).toPNG());
       };
       const open = async (hash) => {
-        await win.loadFile(path.join(__dirname, '../design-lab/loom.html'), hash ? { hash } : undefined);
+        await win.loadFile(path.join(__dirname, '../../../design/prototypes/design-lab/loom.html'), hash ? { hash } : undefined);
         await delay(1100);
       };
       const goTo = async (id) => {

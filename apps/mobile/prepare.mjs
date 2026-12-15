@@ -18,20 +18,20 @@ for (const name of files) {
 let html = fs.readFileSync(path.join(root, 'apps/desktop/prototype.html'), 'utf8');
 html = html.replace(/<script type="module">[\s\S]*?<\/script>/, '')
   .replace('width=device-width, initial-scale=1', 'width=device-width, initial-scale=1, viewport-fit=cover')
-  .replace('几微 · JeeWeave 桌面工作台', '几微 · JeeWeave')
+  .replace('几微 · ZWeave 桌面工作台', '几微 · ZWeave')
   .replace('<html lang="zh-CN">', '<html lang="zh-CN" data-platform="android">')
-  .replace('<link rel="stylesheet" href="workbench.css" />', '<link rel="stylesheet" href="workbench.css" /><link rel="stylesheet" href="../../mobile.css" />')
+  .replace('<link rel="stylesheet" href="src/styles/workbench.css" />', '<link rel="stylesheet" href="src/styles/workbench.css" /><link rel="stylesheet" href="../../mobile.css" />')
   .replace('src="prototype-modules.js"', 'src="../../mobile-entry.mjs"');
 // No remote content or script can enter the native bridge's WebView.
 html = html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />`);
 fs.writeFileSync(path.join(out, 'apps/desktop/prototype.html'), html);
 const { readCoursePage } = require('../desktop/course-page.cjs');
 fs.writeFileSync(path.join(out, 'portal-reader.js'), `JSON.stringify((()=>{try{return (${readCoursePage.toString()})(true);}catch(error){const text=document.body?.innerText||'';return /周数[:：]/.test(text)?{ok:true,text,cards:[],sourceHtml:'',warning:'Android 正文回退'}:{ok:false,message:'请先登录并打开学生课表查询，再重试。'};}})())`);
-for (const name of ['assistant-core.mjs', 'assistant-ui.mjs', 'mobile-entry.mjs', 'mobile-layout.mjs', 'mobile.css', 'native-bridge.mjs', 'transfer.mjs']) fs.copyFileSync(path.join(root, 'apps', 'mobile', name), path.join(out, name));
-// Source imports point to ../desktop; generated entry modules live one level higher.
+for (const name of ['assistant-core.mjs', 'assistant-ui.mjs', 'mobile-entry.mjs', 'mobile-layout.mjs', 'mobile.css', 'native-bridge.mjs', 'transfer.mjs']) fs.copyFileSync(path.join(root, 'apps', 'mobile', 'src', name), path.join(out, name));
+// The generated bundle mirrors shared/ under its root.
 for (const name of ['assistant-core.mjs','native-bridge.mjs']) {
   const target=path.join(out,name);
-  fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll("'../desktop/","'./apps/desktop/"));
+  fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll("'../../../shared/","'./shared/"));
 }
 // Chrome 105 has :has/inert/structuredClone; dvh landed later, so retain vh declarations.
 const mobileCss=path.join(out,'mobile.css');

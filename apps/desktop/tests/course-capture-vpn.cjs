@@ -28,7 +28,7 @@ app.whenReady().then(async () => {
   await Promise.all([server, childServer].map(item => new Promise(resolve => item.listen(0, '127.0.0.1', resolve))));
   const base = `http://127.0.0.1:${server.address().port}`;
   childBase = `http://127.0.0.1:${childServer.address().port}`;
-  const { prepareCapturedCourses } = await import('../course-import.mjs');
+  const { prepareCapturedCourses } = await import('../../../shared/packages/features/courses/course-import.mjs');
   const window = new BrowserWindow({ show: false, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false } });
   await window.loadURL(`${base}/course`);
   // The old default-world reader reproduces Electron's generic Script failed error.

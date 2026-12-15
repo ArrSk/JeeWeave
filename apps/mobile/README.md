@@ -1,5 +1,7 @@
 # 几微 Android Beta
 
+开发时进入 [src](src/) 修改触控界面、布局与原生桥接。[tests](tests/) 放桥接、助手和迁移单测。准备资源、预览、模拟器与原生验证入口保留在本目录。生成后的 `dist/` 不手动编辑。
+
 Android 使用 Java Activity + 系统 WebView，复用 Desktop 的可信内置插件、HTML/CSS/ES Modules 与工作区模型；不需要电脑开服务器或 Google 服务。Web/React 仍是独立客户端。本地 Beta 参考 [DeepSeek 手机界面观察](../../docs/research/DeepSeek界面与交互观察.md)，当前包为 `apps/mobile/release/JeeWeave-0.3.0-mobile-beta.3.apk`，同目录有 SHA-256。
 
 ## 最新源码预览（2026-10-29，尚未打包）
@@ -21,9 +23,9 @@ Android 使用 Java Activity + 系统 WebView，复用 Desktop 的可信内置�
 
 只在电脑体验可直接使用自动打开的窗口。手机地址打不开时，检查手机/电脑是否在同一局域网；Windows若询问Node网络访问，按需允许当前私人网络，别关闭整个防火墙。校园/访客Wi-Fi可能禁止设备互访，可以让电脑连接手机热点后重试。启动窗口会显示当前地址，换网络后应关闭重开。
 
-这是同一套手机UI的浏览器预览：可体验课程、事项、日历、笔记、对象、主题与本地保存；电脑和手机各存一份预览资料，不自动同步，不读取 desktop/data，也不能用来验证 Android 教务登录、系统文件窗口、系统返回或后台行为。浏览器预览的导入导出仍会明确提示需APK；清除浏览器站点数据会删除预览记录。当前无需安装Android工具、启用USB调试或修改系统虚拟化。
+这是同一套手机UI的浏览器预览：可体验课程、事项、日历、笔记、对象、主题与本地保存；电脑和手机各存一份预览资料，不自动同步，不读取 apps/desktop/data，也不能用来验证 Android 教务登录、系统文件窗口、系统返回或后台行为。浏览器预览的导入导出仍会明确提示需APK；清除浏览器站点数据会删除预览记录。当前无需安装Android工具、启用USB调试或修改系统虚拟化。
 
-预览只提供 mobile/dist 中的生成资源，无工作区读取/上传接口。需要单独保留服务而不打开电脑窗口时，可运行 node mobile/preview.mjs --server-only，按Ctrl+C停止。端口默认4175；端口占用会提示，不自动换地址以免把旧预览数据误认为丢失。
+预览只提供 apps/mobile/dist 中的生成资源，无工作区读取/上传接口。需要单独保留服务而不打开电脑窗口时，可运行 node apps/mobile/preview.mjs --server-only，按Ctrl+C停止。端口默认4175；端口占用会提示，不自动换地址以免把旧预览数据误认为丢失。
 
 ## 安装与兼容
 
@@ -90,22 +92,22 @@ flowchart TD
 
 ```powershell
 # 官方 JDK21 / SDK35，仅放项目缓存，不改 PATH
-pwsh -NoProfile -File mobile/setup-tools.ps1
+pwsh -NoProfile -File apps/mobile/setup-tools.ps1
 # 可选 adb、模拟器与 Android15 镜像，下载约1.3GB
-pwsh -NoProfile -File mobile/setup-tools.ps1 -AndroidTests
+pwsh -NoProfile -File apps/mobile/setup-tools.ps1 -AndroidTests
 # 当前应用 APK
-pwsh -NoProfile -File mobile/build.ps1
+pwsh -NoProfile -File apps/mobile/build.ps1
 # 独立“几微验证”副本，不覆盖用户应用或资料
-pwsh -NoProfile -File mobile/build.ps1 -TestBed
+pwsh -NoProfile -File apps/mobile/build.ps1 -TestBed
 # JS 与附件原生逻辑、双向迁移
-node mobile/prepare.mjs
-node --test mobile/bridge.test.mjs
-pwsh -NoProfile -File mobile/native-files-test.ps1 -WithDesktopRoundtrip
-node mobile/test-ui.mjs
+node apps/mobile/prepare.mjs
+node --test apps/mobile/tests/bridge.test.mjs
+pwsh -NoProfile -File apps/mobile/native-files-test.ps1 -WithDesktopRoundtrip
+node apps/mobile/test-ui.mjs
 # 只编译原生测试 APK，不接触手机
-pwsh -NoProfile -File mobile/android-test.ps1 -BuildOnly -Physical
+pwsh -NoProfile -File apps/mobile/android-test.ps1 -BuildOnly -Physical
 # 得到用户明确授权且设备已调试连接后，传入 adb 实际显示的设备编号
-pwsh -NoProfile -File mobile/android-test.ps1 -Physical -Serial <设备编号>
+pwsh -NoProfile -File apps/mobile/android-test.ps1 -Physical -Serial <设备编号>
 ```
 
 构建使用 javac/D8/AAPT2/zipalign/apksigner，无额外生产框架；打包前规范化 Windows AAPT2 资产分隔符，签名后逐文件比对。测试专用 org.json20250517 从 Maven Central 下载到忽略缓存并校验，不加入正式 APK；附件逻辑在 JVM 的实际文件上验证，不能代替 Android Activity 实测。原生测试另成 APK，正式包不含测试类或测试入口。默认测试脚本只允许专用模拟器；物理设备使用 -Physical 时只安装/清空 cn.jeeweave.mobile.testbed，不清空用户主应用。

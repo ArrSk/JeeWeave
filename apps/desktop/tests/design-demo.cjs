@@ -6,7 +6,8 @@ if(!process.versions.electron){
  const base=path.resolve(__dirname,'../.cache/verification');
  const temporary=path.join(base,'design-demo-test');
  if(path.dirname(temporary)!==base||path.basename(temporary)!=='design-demo-test')throw Error('Unsafe cleanup directory');
- const child=spawn(require('electron'),[__filename],{stdio:'inherit',windowsHide:true});
+ const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
+ const child=spawn(require('electron'),[__filename],{stdio:'inherit',windowsHide:true,env});
  const timer=setTimeout(()=>child.kill(),95000);
  child.on('error',e=>console.error(e));
  child.on('close',code=>{clearTimeout(timer);fs.rmSync(temporary,{recursive:true,force:true,maxRetries:20,retryDelay:150});process.exitCode=code??1;});
@@ -26,7 +27,7 @@ app.whenReady().then(async()=>{
  try{
   win=new BrowserWindow({width:1440,height:960,show:false,webPreferences:{offscreen:true,backgroundThrottling:false,sandbox:true,contextIsolation:true,session:session.fromPartition('design-demo-test')}});
   const errors=[];win.webContents.on('console-message',e=>{if(e.level==='error')errors.push(e.message)});
-  await win.loadFile(path.resolve(__dirname,'../design-demo/index.html'));
+  await win.loadFile(path.resolve(__dirname,'../../../design/prototypes/design-demo/index.html'));
   const run=c=>win.webContents.executeJavaScript(c);
   const click=s=>run(`document.querySelector(${JSON.stringify(s)}).click();true`);
   const capture=async name=>{if(process.env.JEEWEAVE_TEST_NO_CAPTURE==='1')return;await delay(450);fs.writeFileSync(path.join(temporary,name+'.png'),(await win.webContents.capturePage()).toPNG())};

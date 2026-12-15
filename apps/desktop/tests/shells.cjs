@@ -60,7 +60,7 @@ if (!process.versions.electron) {
         fs.writeFileSync(path.join(shots, n + '.png'), (await win.webContents.capturePage()).toPNG());
       };
       const open = async (file, hash) => {
-        await win.loadFile(path.join(__dirname, '../design-lab/' + file));
+        await win.loadFile(path.join(__dirname, '../../../design/prototypes/design-lab/' + file));
         if (hash) {
           // loadFile 的 hash 在某些版本上不生效，显式设一次再重载
           await win.webContents.executeJavaScript(`location.hash=${JSON.stringify('#' + hash)};true`).catch(() => {});
