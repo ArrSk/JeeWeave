@@ -23,7 +23,7 @@
 
 ### NEXT-007 · 先核对，再决定改动
 
-检查 `apps/desktop/assistant-core.mjs`、`assistant-plugin.mjs`、`assistant-platform.cjs`、`assistant-ui.mjs` 与已有测试；同步查看当前公共业务接口及契约文档。现有工作区含网页桥与助手相关未提交修改，先辨认边界，避免覆盖。
+检查 `shared/packages/features/assistant/assistant-core.mjs`、`assistant-plugin.mjs`、`assistant-platform.cjs`、`assistant-ui.mjs` 与已有测试；同步查看当前公共业务接口及契约文档。现有工作区含网页桥与助手相关未提交修改，先辨认边界，避免覆盖。
 
 至少覆盖下列样例；时间以固定测试时钟和明确时区推算，不将样例直接当成当前能力：
 

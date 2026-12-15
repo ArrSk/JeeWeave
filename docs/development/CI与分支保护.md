@@ -2,11 +2,16 @@
 
 2026-11-09：用户要求同步 main 回 pc，并补齐分支保护和 Windows 桌面自动验包。
 
+## 网页构建
+
+2026-12-15 已取消发布 GitHub Pages。[PR #10](https://github.com/ArrSk/JeeWeave/pull/10) 移除了部署工作流。Web 继续由 Core and Web 检查，不上传站点。
+
 ## 自动检查
 
 [quality.yml](../../.github/workflows/quality.yml) 在推送 main/pc、向 main 提交 PR 时运行，也可手动触发。必需检查不按文件路径过滤，因此仅修改文档的 PR 同样会产生检查结果，不会因跳过工作流而一直 Pending。
 
 - **Core and Web**：Ubuntu / Node 22，锁定依赖安装、仓库索引与依赖检查、类型检查、core/data/web 单测、网页构建和 smoke。
+- **Site workbench** 检查样式、命令与工作台构建。当前分支摘要未将它列为必需检查。
 - **Desktop Windows**：Windows / Node 22，桌面单测、真实工作区创建/迁移/重开、工作台和插件生命周期、课程导入、编辑器关联、四骨架及返回路径；随后生成免安装 Windows 包，验证普通启动与退出、提醒注册/取消，最后校验 ZIP 并对实际解压副本重复完整成品验收。
 
 继续复用现有隔离测试，不读取真实 data、登录态或密钥。ZIP 检查通过 [package-zip.cjs](../../apps/desktop/tests/package-zip.cjs) 管理专用目录，校验失败与子测试异常均清理；原 [package-smoke.cjs](../../apps/desktop/tests/package-smoke.cjs) 支持被该目录收纳。只保留无业务正文的 JSON 检查摘要，Actions artifact 保留 7 天，不上传测试截图、profile 或虚构原文，也不自动上传 Release。
@@ -24,7 +29,7 @@
 
 main 已按下列配置启用保护，`GET /branches/main/protection` 实测与表格一致。
 
-## main 保护配置
+## main 保护配置（首次启用时）
 
 配置目标为 main；pc 保留日常直接推送方式。
 
@@ -33,7 +38,7 @@ main 已按下列配置启用保护，`GET /branches/main/protection` 实测与�
 - 禁止强制推送与删除 main；不要求线性历史，保留正常 merge commit。
 - 当前由个人维护，批准人数设为 0，不要求作者无法自行满足的第二人审批，也不要求最近推送必须由他人批准。
 
-首次实跑通过后才把同名 GitHub Actions 检查设为 required；以后检查名变更时同步更新保护设置。Pages 部署工作流只针对 main 推送及相关路径，因此不将其“发布”任务设为 PR 必需检查。
+首次实跑通过后才把同名 GitHub Actions 检查设为 required；以后检查名变更时同步更新保护设置。
 
 ## 后续操作
 
