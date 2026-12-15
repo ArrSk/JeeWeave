@@ -2,6 +2,8 @@
 
 当前工作与下一步见 [PROGRESS](PROGRESS.md)。这里保留详细交接和历次验证记录。
 
+[Harness 课表插件](../harness/plugins/courses/README.md)复用了参赛 CSV 解析与桌面调停课规则。终端采用隔离示例；与各端真实课表的接入仍需宿主适配。
+
 PAYATHON 命令适配入口和现有能力覆盖见[功能接入台账](../harness/plugins/payathon/README.md)。定向测试通过 83 项，隔离账号与模拟支付通过 4 项。两个旧 Electron 界面脚本未通过，其断言分别依赖隐藏命令出现在公开目录、初始备考页存在六条范围记录。桌面侧先接查询和存储事务，再补页面里尚无命令的业务操作。
 
 `pc` 的 CI 安装策略显式跳过 `onnxruntime-node`、`protobufjs` 和 `sharp` 的安装脚本，保留未登记依赖的检查。站点构建复制 Transformers 已发布的浏览器资源。Windows ZIP 使用兼容的解压调用，成品测试从完整复制的新路径重开并核对持久化。`f2575a1` 的三项 GitHub 检查均通过，含解压 ZIP 的完整复验。[Actions](https://github.com/ArrSk/JeeWeave/actions/runs/48463679848)

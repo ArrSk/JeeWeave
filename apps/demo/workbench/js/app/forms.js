@@ -1,6 +1,30 @@
 (function () {
   'use strict';
 
+  function parseCourseCSV(text, periodCount) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
+    var courses = [], bad = [];
+    lines.forEach(function (line, i) {
+      var cols = line.split(',').map(function (c) { return c.trim(); });
+      if (cols.length < 6) { bad.push(i + 1); return; }
+      var day = parseInt(cols[3], 10) - 1;
+      var s = parseInt(cols[4], 10);
+      var en = parseInt(cols[5], 10);
+      if (!cols[0] || isNaN(day) || day < 0 || day > 6 || isNaN(s) || isNaN(en) ||
+          s < 1 || en > periodCount || en < s) { bad.push(i + 1); return; }
+      courses.push({
+        name: cols[0].slice(0, 30),
+        teacher: cols[1] || '',
+        room: cols[2] || '',
+        day: day, start: s, end: en,
+        weekFrom: 1, weekTo: 16,
+        color: 'course'
+      });
+    });
+
+    return { courses, bad };
+  }
+
   // 文件/账目/课表的导入表单与附件操作。
   function install(api) {
     var $ = api.$;
@@ -32,25 +56,10 @@
         return;
       }
 
-      var lines = text.split(/\r?\n/).filter(function (l) { return l.trim(); });
-      var courses = [], bad = [];
-      lines.forEach(function (line, i) {
-        var cols = line.split(',').map(function (c) { return c.trim(); });
-        if (cols.length < 6) { bad.push(i + 1); return; }
-        var day = parseInt(cols[3], 10) - 1;
-        var s = parseInt(cols[4], 10);
-        var en = parseInt(cols[5], 10);
-        if (!cols[0] || isNaN(day) || day < 0 || day > 6 || isNaN(s) || isNaN(en) ||
-            s < 1 || en > api.periodCount || en < s) { bad.push(i + 1); return; }
-        courses.push({
-          id: 'c-' + Date.now().toString(36) + '-' + i,
-          name: cols[0].slice(0, 30),
-          teacher: cols[1] || '',
-          room: cols[2] || '',
-          day: day, start: s, end: en,
-          weekFrom: 1, weekTo: 16,
-          color: 'course'
-        });
+      var parsed = parseCourseCSV(text, api.periodCount);
+      var bad = parsed.bad;
+      var courses = parsed.courses.map(function (course, i) {
+        return { ...course, id: 'c-' + Date.now().toString(36) + '-' + i };
       });
 
       var added = courses.length;
@@ -309,5 +318,6 @@
     return { openFileIndex, prepareFileIndex, saveFileIndex };
   }
 
-  window.JWAppForms = { install: install };
+  if (typeof module === 'object' && module.exports) module.exports = { parseCourseCSV };
+  else window.JWAppForms = { install: install };
 })();

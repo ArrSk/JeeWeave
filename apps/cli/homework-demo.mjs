@@ -1,5 +1,7 @@
 import { createInterface } from 'node:readline';
 import { createWorkbenchBase } from '../../harness/base/src/base.mjs';
+import { createCoursePlugin } from '../../harness/plugins/courses/courses.mjs';
+import core from '../demo/workbench/js/core.js';
 import { homework } from '../../harness/plugins/homework/homework.mjs';
 import { payathonRules } from '../../harness/plugins/payathon/rules.mjs';
 import { focusPlugin } from '../../harness/plugins/payathon/focus.mjs';
@@ -11,7 +13,17 @@ const notices = [{
   id: 'homework-demo-reschedule',
   text: '示例改期：写作提纲改到周日（11 月 15 日）交。',
 }];
-const course = { id: 'english', title: '大学英语' };
+const timetable = {
+  startDate: '2026-09-07',
+  totalWeeks: 16,
+  schedule: core.PERIODS.map(({ n, start, end }) => ({
+    index: n, start: core.fmtTime(start), end: core.fmtTime(end),
+  })),
+  courses: [{
+    id: 'english', title: '大学英语', teacher: '周老师', location: '教二311',
+    weekday: 2, periodStart: 3, periodEnd: 4, weeks: Array.from({ length: 16 }, (_, i) => i + 1),
+  }],
+};
 const inbox = {
   id: 'inbox', version: '1.0.0', hostApiVersion: 1,
   activate(api) {
@@ -20,22 +32,13 @@ const inbox = {
     api.command('inbox.list', { label: '查看示例原通知', run: () => structuredClone(notices) });
   },
 };
-const courses = {
-  id: 'courses', version: '1.0.0', hostApiVersion: 1,
-  activate(api) {
-    const get = id => id === course.id ? course : null;
-    api.provide('courses', { get }, 1);
-    api.command('courses.list', { label: '查看示例课程', run: () => [course] });
-  },
-};
-
 let snapshot = {
   version: 1,
   enabled: { inbox: true, courses: true, homework: true, 'payathon-rules': true, focus: true },
-  data: {},
+  data: { courses: timetable },
 };
 const base = createWorkbenchBase({
-  plugins: [inbox, courses, homework, payathonRules, focusPlugin],
+  plugins: [inbox, createCoursePlugin(timetable), homework, payathonRules, focusPlugin],
   storage: {
     load: () => snapshot,
     save: next => { snapshot = next; },
@@ -55,6 +58,8 @@ try {
         const result = base.execute(line);
         if (interactive && line.trim() === '/base.help') {
           for (const { label, usage } of result) console.log(`${usage}  ${label}`);
+        } else if (interactive && typeof result?.preview === 'string') {
+          console.log(result.preview);
         } else {
           console.log(JSON.stringify(result));
         }
